@@ -42,7 +42,9 @@ export interface PersistEvidenceOptions {
   now?: () => Date;
 }
 
-const defaultRunner: CommandRunner = async (cmd, args) => { await execFileAsync(cmd, args); };
+/** A stuck browser can't hang the step: the screenshot is killed after a minute. */
+export const SCREENSHOT_EXEC_OPTIONS = { timeout: 60_000, killSignal: "SIGKILL", maxBuffer: 10 * 1024 * 1024 } as const;
+const defaultRunner: CommandRunner = async (cmd, args) => { await execFileAsync(cmd, args, SCREENSHOT_EXEC_OPTIONS); };
 
 function assertHttpUrl(value: string, label: string): string {
   const trimmed = value.trim();
