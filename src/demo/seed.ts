@@ -1,41 +1,18 @@
 /**
- * The demo world, until lane 0's fixture lands: 7 workflows that read invoice.subscription
- * across 3 clients and 3 platforms, the Basil change, 2 past fixes for memory to match,
+ * The demo world: lane 0's fixture workflows (7 read invoice.subscription across 3 clients
+ * and 3 platforms), the Basil change, 2 past fixes for memory to match,
  * and 50 recorded runs of the live n8n workflow. `reset` empties the collections first.
  */
 import type { Db } from "mongodb";
 import { COLLECTIONS, collections } from "../core/db.ts";
-import type { Fix, Platform, Run, VendorChange, Workflow } from "../core/types.ts";
+import { DEMO_WORKFLOW_ID, OLD_PATH as FIELD, workflows } from "../core/fixtures.ts";
+import type { Fix, Run, VendorChange, Workflow } from "../core/types.ts";
 import { recordedInvoices } from "./proof.ts";
 
-const FIELD = "invoice.subscription";
 const at = (d: number, h = 9) => new Date(Date.UTC(2026, 11, d, h));
 
-const AFFECTED: [string, Platform, string][] = [
-  ["Acme Gym", "n8n", "Invoice to renewal deal"],
-  ["Acme Gym", "make", "Membership upgrade email"],
-  ["Acme Gym", "zapier", "Failed payment Slack alert"],
-  ["Basil Bakery", "n8n", "Subscription box shipping"],
-  ["Basil Bakery", "zapier", "Monthly revenue sheet"],
-  ["Northwind Physio", "make", "Plan renewal reminder"],
-  ["Northwind Physio", "n8n", "Invoice to accounting"],
-];
-
-const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-
-export function demoWorkflows(): Workflow[] {
-  return AFFECTED.map(([client, platform, name]) => ({
-    _id: `wf-${slug(client)}-${platform}-${slug(name)}`,
-    platform,
-    externalId: client === "Acme Gym" && platform === "n8n" ? "3uYBw1cQvJGTzd5G" : `ext-${slug(name)}`,
-    client,
-    name,
-    version: 1,
-    vendors: ["stripe"],
-    fieldPaths: [FIELD],
-    nodes: [{ name: "Map invoice", type: `${platform}.set`, vendor: "stripe", fieldPaths: [FIELD] }],
-  }));
-}
+/** Lane 0's 23 workflows across 3 clients; 7 of them read invoice.subscription. */
+export const demoWorkflows = (): Workflow[] => workflows();
 
 export const BASIL: VendorChange = {
   _id: "chg-stripe-basil",
@@ -74,12 +51,12 @@ export async function reset(db: Db): Promise<void> {
 
 export async function seed(db: Db): Promise<{ workflows: number; runs: number; fixes: number }> {
   const c = collections(db);
-  const workflows = demoWorkflows();
-  const runs = demoRuns(workflows[0]!._id);
+  const wfs = demoWorkflows();
+  const runs = demoRuns(DEMO_WORKFLOW_ID);
   const fixes = pastFixes();
-  await c.workflows.insertMany(workflows);
+  await c.workflows.insertMany(wfs);
   await c.vendorChanges.insertOne(BASIL);
   await c.fixes.insertMany(fixes);
   await c.runs.insertMany(runs);
-  return { workflows: workflows.length, runs: runs.length, fixes: fixes.length };
+  return { workflows: wfs.length, runs: runs.length, fixes: fixes.length };
 }
