@@ -4,7 +4,7 @@
  * RRF maths in the app when the server has no `$rankFusion`.
  */
 import { FIXES_SEARCH_INDEX, FIXES_VECTOR_INDEX } from "../core/db.ts";
-import type { Failure, Fix } from "../core/types.ts";
+import { MatchSchema, type Failure, type Fix, type Match } from "../core/types.ts";
 import type { InputType } from "../adapters/voyage.ts";
 import {
   exactTokens, isRankFusionUnavailable, lexicalPipeline, rankFusionPipeline, ranksFromScoreDetails, semanticPipeline,
@@ -112,4 +112,13 @@ export async function similar(
     ? "$rankFusion unavailable here; ran Atlas Search and Vector Search, fused in the app (RRF, k = 60)."
     : `$rankFusion unavailable and Vector Search failed (${String((sem.reason as Error)?.message ?? sem.reason).slice(0, 120)}); matched on Atlas Search alone.`;
   return { method: vectorOk ? "app-rrf" : "text-only", note, hits: newestOnTies(hits, weights) };
+}
+
+/** One `matches` document per hit, so the "matched" stage fires live over the change stream (#161). */
+export function toMatches(hits: SimilarHit[], on: { investigationId: string; failureId?: string; changeId?: string; now?: Date }): Match[] {
+  const createdAt = on.now ?? new Date();
+  return hits.map((h) => MatchSchema.parse({
+    _id: `match-${on.investigationId}-${h.fix._id}`, ...(on.failureId && { failureId: on.failureId }), ...(on.changeId && { changeId: on.changeId }),
+    fixId: h.fix._id, workflowId: h.fix.workflowId, label: h.label, ranks: h.ranks, fused: h.fused, score: h.score, createdAt,
+  }));
 }
