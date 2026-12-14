@@ -62,7 +62,8 @@ export function buildGraph(ports: AgentPorts, checkpointer: BaseCheckpointSaver)
     .addEdge("fix", "prove")
     .addEdge("prove", "approve")
     .addEdge("approve", "decide")
-    .addConditionalEdges("decide", (s) => (s.decision?.decision === "approved" ? "remember" : END), ["remember", END])
+    // Only a patch that is live on the platform enters the memory flywheel (#380).
+    .addConditionalEdges("decide", (s) => (s.decision?.decision === "approved" && s.applied?.applied ? "remember" : END), ["remember", END])
     .addEdge("remember", END)
     .compile({ checkpointer });
 }
