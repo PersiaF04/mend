@@ -1,0 +1,8 @@
+# Keep GitHub's language bar about the product code, not mockups or data.
+* text=auto eol=lf
+design/** linguist-documentation
+docs/** linguist-documentation
+fixtures/** linguist-generated
+docs/architecture/*.svg linguist-generated
+docs/architecture/*.excalidraw linguist-generated
+*.png binary
