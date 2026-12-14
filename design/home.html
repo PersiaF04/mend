@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mend: home</title>
+<meta name="claude:search" content="Mend, a demo of a tool that watches business automations and fixes them when they break. Three screens: a home page with a broken renewal alert, the fix shown as a before and after Slack message tested on 20 past alerts with an Approve button, and a fixed confirmation. Dark indigo app mock-up with yellow buttons.">
+<meta name="design-concept" content="The screen speaks to the person about their own world, like a family dashboard: a greeting, who fixed what, and the one thing that needs them; nothing on screen needs explaining">
+<meta name="design-signature" content="The broken message the team actually saw, 'Renewal due: undefined', sits right inside the Needs you card with one marigold button">
+<meta name="design-assets" content="Real cause: Stripe API version 2025-03-31.basil moved invoice.subscription; names, counts, times and amounts are example data, labelled on screen; Google Fonts Onest and JetBrains Mono (OFL)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;800&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mend.css">
+<style>
+.hello{display:grid;grid-template-columns:1fr auto;gap:48px;align-items:end;margin:16px 0 40px}
+.hello h1{max-width:20ch}
+.tally{display:flex;gap:12px}
+.tally div{background:var(--sunk);border-radius:var(--r2);padding:16px 24px;min-width:150px}
+.tally b{display:block;font:800 48px/1 var(--sans);letter-spacing:-.02em}
+.tally .m b{color:var(--held)}
+.tally span{font-size:16px;color:var(--ink-2)}
+.tally-note{font-size:15px;color:var(--ink-2);margin-top:8px;text-align:right}
+.cols{display:grid;grid-template-columns:7fr 5fr;gap:32px;align-items:start}
+.section-title{font:600 16px/1 var(--sans);color:var(--ink-2);margin-bottom:12px}
+.need{background:var(--surface);border-radius:var(--r2);padding:24px;box-shadow:inset 4px 0 0 var(--torn)}
+.need h2{font-size:26px;font-weight:800;letter-spacing:-.01em}
+.need .what{margin:8px 0 16px;color:var(--ink-2)}
+.need .what b{color:var(--ink);font-weight:600}
+.need .msg{margin-bottom:20px}
+.need .row{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+.need .row p{font-size:17px;color:var(--ink-2)}
+.calm{list-style:none;background:var(--sunk);border-radius:var(--r2);padding:8px 24px}
+.calm li{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--rule);font-size:17px}
+.calm li:last-child{border-bottom:0}
+.calm .st{color:var(--held);font-weight:600;white-space:nowrap}
+.calm .when{display:block;font-size:15px;color:var(--ink-2)}
+.calm-foot{font-size:16px;color:var(--ink-2);margin-top:12px}
+@media (max-width:1100px){.cols{grid-template-columns:1fr}.hello{grid-template-columns:1fr;gap:24px}.tally-note{text-align:left}}
+@media (max-width:900px){.hello{margin:8px 0 24px}.hello h1{font-size:32px}.tally b{font-size:36px}.tally div{min-width:0;flex:1}
+  .need{padding:16px}.need h2{font-size:22px}.need .row .btn{width:100%}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to what needs you</a>
+<header class="bar">
+  <a class="logo" href="home.html" aria-label="Mend home"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M3 15h24" stroke="oklch(85% 0.03 255)" stroke-width="4" stroke-linecap="round"/><path d="M9 9l4 12M15 9l4 12" stroke="oklch(85% 0.15 82)" stroke-width="3" stroke-linecap="round"/></svg>Mend</a>
+  <p class="meta">Watching 12 automations · checked 2 minutes ago <span class="ex">Example data</span></p>
+</header>
+<main id="main" class="wrap">
+  <section class="hello">
+    <div>
+      <h1>Evening, Persia. One of your automations broke. Mend has the fix.</h1>
+      <p class="lede">Mend looks after the 12 automations that do jobs for you on their own, like posting alerts and sending reminders. The other 11 ran fine today.</p>
+    </div>
+    <div>
+      <div class="tally">
+        <div class="m"><b>3</b><span>Mend fixed</span></div>
+        <div><b>0</b><span>You fixed</span></div>
+      </div>
+      <p class="tally-note">This month · <span class="ex">Example data</span></p>
+    </div>
+  </section>
+
+  <div class="cols">
+    <section aria-labelledby="need-t">
+      <h2 class="section-title" id="need-t">Needs you</h2>
+      <article class="need">
+        <h2>Renewals alert</h2>
+        <p class="what">Since Tuesday it has posted this in Slack <b>#renewals</b> every morning:</p>
+        <div class="msg" role="img" aria-label="Slack message from Renewals alert: Renewal due: undefined">
+          <span class="av" aria-hidden="true">R</span>
+          <p class="who">Renewals alert <small>Today 8:00 am</small></p>
+          <p class="say">Renewal due: <span class="bad">undefined</span></p>
+        </div>
+        <div class="row">
+          <a class="btn primary" href="break.html">See the fix</a>
+          <p>Already tested. Takes one tap to approve.</p>
+        </div>
+      </article>
+    </section>
+
+    <section aria-labelledby="ok-t">
+      <h2 class="section-title" id="ok-t">Everything else is fine</h2>
+      <ul class="calm">
+        <li><span>New leads to the sales sheet<span class="when">Last ran 6:12 pm</span></span><span class="st"><span class="dot ok" aria-hidden="true"></span>Healthy</span></li>
+        <li><span>Weekly content calendar<span class="when">Last ran Monday</span></span><span class="st"><span class="dot ok" aria-hidden="true"></span>Healthy</span></li>
+        <li><span>Unpaid invoice reminders<span class="when">Last ran 9:00 am</span></span><span class="st"><span class="dot ok" aria-hidden="true"></span>Healthy</span></li>
+        <li><span>Support emails to the right person<span class="when">Last ran 4 minutes ago</span></span><span class="st"><span class="dot ok" aria-hidden="true"></span>Healthy</span></li>
+      </ul>
+      <p class="calm-foot">And 7 more, all healthy. <a class="textlink" href="#">Show all</a></p>
+    </section>
+  </div>
+</main>
+</body>
+</html>
