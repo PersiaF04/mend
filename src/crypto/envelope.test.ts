@@ -48,3 +48,10 @@ test("bad config is rejected and last4 shows only the tail", () => {
   assert.throws(() => keyringFromEnv({ MEND_ENCRYPTION_KEY: "c2hvcnQ=" }), /32 bytes/);
   assert.equal(last4(secret), "cdef");
 });
+
+test("#400: a truncated auth tag is refused", () => {
+  const sealed = seal("sk_live_1234", ring, "conn-1");
+  const short = { ...sealed, tag: Buffer.from(sealed.tag, "base64").subarray(0, 4).toString("base64") };
+  assert.throws(() => open(short, ring, "conn-1"), /could not be decrypted/);
+  assert.equal(open(sealed, ring, "conn-1"), "sk_live_1234");
+});

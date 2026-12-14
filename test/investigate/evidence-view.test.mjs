@@ -27,7 +27,7 @@ test("toEvidenceView combines an autocua Investigation with an EvidenceBundle an
   assert.equal(view.quote, inv.quote);
   assert.equal(view.screenshotPath, null);
   assert.equal(view.capturedAt, "2026-12-14T18:05:00.000Z");
-  assert.equal(view.displayTitle, "docs.stripe.com — changelog/basil");
+  assert.equal(view.displayTitle, "Find what replaced invoice.subscription in Stripe's Basil changelog", "titled by its question (#158)");
 });
 
 test("toEvidenceView merges a Core Investigation with a separate EvidenceBundle and custom title", () => {
