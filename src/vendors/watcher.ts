@@ -61,6 +61,7 @@ export function extractEntries(raw: string): string[] {
   }
   return raw
     .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, "")
+    .replace(/\s+/g, " ")
     .replace(/<(?:\/(?:p|li|div|tr|h[1-6])|br\s*\/?)>/gi, "\n")
     .split("\n")
     .map(clean)
