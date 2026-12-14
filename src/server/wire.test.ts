@@ -25,6 +25,14 @@ test("shipped change → parked incident → approve by proof id → approval re
     assert.ok(approval.fixId);
     assert.equal((await wired.services.approvals!()).length, 1);
     assert.equal(((await wired.services.incident!(BASIL._id)) as { status: string }).status, "applied");
+
+    // Over HTTP: a red proof can't be approved; a green one is, and its fix is remembered.
+    const naive = (await wired.services.prove!({ workflowId: "wf-acme-n8n-send-invoice", fix: "naive" })) as { _id: string };
+    await assert.rejects(wired.services.approve!({ proofId: naive._id, by: "e2e" }), /green/);
+    const green = (await wired.services.prove!({ workflowId: "wf-acme-n8n-send-invoice", fix: "structural" })) as { _id: string; passed: number };
+    assert.equal(green.passed, 50);
+    const second = (await wired.services.approve!({ proofId: green._id, by: "e2e" })) as { fixId: string };
+    assert.ok(await db.collection("fixes").findOne({ _id: second.fixId as never }), "approved fix not remembered");
   } finally {
     await wired.close();
     await db.dropDatabase().catch(() => {});
