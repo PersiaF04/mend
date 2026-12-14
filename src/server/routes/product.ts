@@ -15,7 +15,6 @@ import { DEMO_USER } from "../../product/demo.ts";
 import { HttpError, sendError } from "../../product/http.ts";
 import { rateLimit } from "../../product/ratelimit.ts";
 import { resolveAll } from "../../product/ssrf.ts";
-import { resolveAll, type Resolve } from "../../product/ssrf.ts";
 import { statsRoutes } from "../../product/stats.ts";
 import { clientRoutes } from "../../product/clients.ts";
 import { connectionRoutes } from "../../product/connections.ts";
