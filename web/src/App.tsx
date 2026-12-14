@@ -3,13 +3,22 @@ import { Placeholder } from "./components/Placeholder.tsx";
 import { Connections } from "./routes/product/connections.tsx";
 import { CreateWorkspace } from "./routes/product/onboarding/workspace.tsx";
 import { DangerZone } from "./routes/product/settings/danger.tsx";
+import { Approve } from "./routes/demo/Approve.tsx";
+import { Break } from "./routes/demo/Break.tsx";
+import { Fixed } from "./routes/demo/Fixed.tsx";
+import { Home } from "./routes/demo/Home.tsx";
+import { Map } from "./routes/demo/Map.tsx";
+import { Ship } from "./routes/demo/Ship.tsx";
 import styles from "./App.module.css";
 
 /** Demo pages — devin ports the raw web/*.html versions into these slots. */
 const demoRoutes = [
-  { path: "/", name: "Home" },
-  { path: "/map", name: "Blast radius" },
-  { path: "/ship", name: "Ship the change" },
+  { path: "/", name: "Home", element: <Home /> },
+  { path: "/approve", name: "Approve", element: <Approve /> },
+  { path: "/break", name: "Break", element: <Break /> },
+  { path: "/fixed", name: "Fixed", element: <Fixed /> },
+  { path: "/map", name: "Blast radius", element: <Map /> },
+  { path: "/ship", name: "Ship the change", element: <Ship /> },
 ];
 
 /**
@@ -53,7 +62,7 @@ export function App() {
       <main id="main" className={styles.wrap}>
         <Routes>
           {demoRoutes.map((r) => (
-            <Route key={r.path} path={r.path} element={<Placeholder name={`${r.name} (demo port)`} />} />
+            <Route key={r.path} path={r.path} element={r.element} />
           ))}
           {productRoutes.map((r) => (
             <Route key={r.path} path={r.path} element={r.element} />
