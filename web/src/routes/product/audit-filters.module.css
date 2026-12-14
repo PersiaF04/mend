@@ -1,0 +1,31 @@
+.bar { max-width: 390px; display: flex; flex-direction: column; gap: 12px; }
+.fieldGroup { display: flex; flex-direction: column; gap: 4px; }
+.label { font: 600 var(--fs-xs)/1.2 var(--sans); color: var(--ink-2); }
+.control {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  font: 400 var(--fs-sm)/1.4 var(--sans);
+  color: var(--ink);
+  background: var(--sunk);
+  border: 1px solid var(--rule);
+  border-radius: var(--r2);
+}
+.control:focus { outline: 2px solid var(--focus); outline-offset: 2px; }
+.actions { display: flex; gap: 8px; }
+.export,
+.clear {
+  min-height: 44px;
+  padding: 10px 16px;
+  font: 600 var(--fs-sm)/1 var(--sans);
+  border-radius: var(--r2);
+  cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-out), background var(--dur-hover);
+}
+.export { flex: 1; color: var(--on-thread); background: var(--thread); border: 0; }
+.export:hover:not(:disabled) { background: var(--focus); }
+.export:disabled { opacity: 0.5; cursor: default; }
+.clear { color: var(--ink); background: transparent; border: 1px solid var(--rule); }
+.export:active:not(:disabled),
+.clear:active { transform: scale(0.97); }
