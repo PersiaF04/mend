@@ -1,0 +1,43 @@
+.state {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 64px 24px;
+  text-align: center;
+}
+
+.title {
+  font: 600 var(--fs-xl)/1.25 var(--sans);
+}
+
+.hint {
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+  max-width: 48ch;
+}
+
+/* secondary button — the ghost style from design/mend.css */
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 8px;
+  padding: 14px 28px;
+  min-height: 48px;
+  font: 600 var(--fs-md)/1 var(--sans);
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: var(--r2);
+  box-shadow: inset 0 0 0 2px var(--rule);
+  transition:
+    box-shadow var(--dur-hover),
+    transform var(--dur-press) var(--ease-out);
+}
+
+.action:hover {
+  box-shadow: inset 0 0 0 2px var(--ink-2);
+}
+
+.action:active {
+  transform: scale(0.97);
+}
