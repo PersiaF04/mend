@@ -43,10 +43,7 @@ test("detects new RSS item and suppresses unchanged polls", async () => {
 
 test("diffs HTML changelog content and deduplicates shared URLs", async () => {
   const store = fsSnapshotStore("/snaps", fakeFs());
-  const records = [
-    makeRecord("hs-1", "HubSpot", "https://developers.hubspot.com/changelog"),
-    makeRecord("hs-2", "HubSpot", "https://developers.hubspot.com/changelog"),
-  ];
+  const records = [makeRecord("hs-1", "HubSpot", "https://developers.hubspot.com/changelog"), makeRecord("hs-2", "HubSpot", "https://developers.hubspot.com/changelog")];
   let fetches = 0;
   let html = "<html><body><script>ignore()</script><h2>Old entry</h2><p>Unchanged</p></body></html>";
   const fetch = async () => { fetches += 1; return html; };
@@ -54,9 +51,31 @@ test("diffs HTML changelog content and deduplicates shared URLs", async () => {
   await watchChangelogs({ fetch, store, records });
   assert.equal(fetches, 1);
 
+  html = "<html><body><h2>Old\nentry</h2><p>Unchanged</p></body></html>";
+  assert.deepEqual(await watchChangelogs({ fetch, store, records }), []);
+
   html = "<html><body><h2>Pipelines v1 sunset</h2><h2>Old entry</h2><p>Unchanged</p></body></html>";
   const events = await watchChangelogs({ fetch, store, records });
-  assert.equal(fetches, 2);
+  assert.equal(fetches, 3);
   assert.equal(events.length, 1);
   assert.equal(events[0].summary, "Pipelines v1 sunset");
+});
+
+test("handles repeated RSS titles by guid and preserves snapshots on fetch error", async () => {
+  const store = fsSnapshotStore("/snaps", fakeFs());
+  const records = [makeRecord("a", "Stripe", "https://a.test/rss"), makeRecord("b", "Linear", "https://b.test/rss")];
+  let aBody = "<rss><item><guid>1</guid><title>API update</title></item></rss>";
+  let failB = false;
+  const fetch = async (url) => {
+    if (url.includes("b.test") && failB) throw new Error("timeout");
+    return url.includes("a.test") ? aBody : "<rss><item><guid>b1</guid><title>Init</title></item></rss>";
+  };
+  await watchChangelogs({ fetch, store, records });
+  aBody = "<rss><item><guid>2</guid><title>API update</title></item><item><guid>1</guid><title>API update</title></item></rss>";
+  failB = true;
+  await assert.rejects(() => watchChangelogs({ fetch, store, records }), /timeout/);
+  failB = false;
+  const events = await watchChangelogs({ fetch, store, records });
+  assert.equal(events.length, 1);
+  assert.match(events[0].summary, /API update \[2\]/);
 });

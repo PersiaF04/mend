@@ -84,7 +84,7 @@ const keyFor = (url: string) => `${url.replace(/[^a-zA-Z0-9._-]+/g, "_")}.snap`;
 
 export async function watchChangelogs(opts: WatchOptions): Promise<CandidateChangeEvent[]> {
   const seenUrls = new Set<string>();
-  const events: CandidateChangeEvent[] = [];
+  const pending: Array<{ key: string; content: string; event?: CandidateChangeEvent }> = [];
   for (const record of opts.records ?? allChanges()) {
     if (seenUrls.has(record.changelogUrl)) continue;
     seenUrls.add(record.changelogUrl);
@@ -92,17 +92,24 @@ export async function watchChangelogs(opts: WatchOptions): Promise<CandidateChan
     const current = await opts.fetch(record.changelogUrl);
     const previous = await opts.store.read(key);
     if (previous === null) {
-      await opts.store.write(key, current);
+      pending.push({ key, content: current });
       continue;
     }
     const added = diffContent(previous, current);
     if (added.length === 0) continue;
-    await opts.store.write(key, current);
-    const event: CandidateChangeEvent = {
-      vendor: record.vendor, url: record.changelogUrl, summary: summarize(added), added,
-    };
-    opts.onEvent?.(event);
-    events.push(event);
+    pending.push({
+      key,
+      content: current,
+      event: { vendor: record.vendor, url: record.changelogUrl, summary: summarize(added), added },
+    });
+  }
+  const events: CandidateChangeEvent[] = [];
+  for (const item of pending) {
+    await opts.store.write(item.key, item.content);
+    if (item.event) {
+      opts.onEvent?.(item.event);
+      events.push(item.event);
+    }
   }
   return events;
 }
