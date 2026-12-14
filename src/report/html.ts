@@ -7,10 +7,10 @@ import type { Report } from "./report.ts";
 const ESC: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ESC[c]!);
 
-const fmt = (d: Date | undefined) =>
+export const fmt = (d: Date | undefined) =>
   d ? d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "–";
 
-const CSS = `
+export const CSS = `
 :root{--paper:oklch(98.5% 0.004 250);--ink:oklch(22% 0.03 262);--ink-2:oklch(42% 0.02 262);--rule:oklch(88% 0.01 262);
 --held:oklch(52% 0.13 152);--torn:oklch(55% 0.17 25);--thread:oklch(70% 0.15 82);--sans:Onest,system-ui,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}

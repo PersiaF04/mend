@@ -6,7 +6,9 @@ import { clientIncidents, dailySeries, incidentTotals, windowDays } from "../his
 import { HISTORY, historyCollections } from "../history/seed.ts";
 import type { Route } from "../server/routes/product.ts";
 import { loadMonthSummary, monthBounds } from "../report/month.ts";
+import { renderMonthHtml } from "../report/month-html.ts";
 import { clientIn } from "./clients.ts";
+import { productCollections } from "./db.ts";
 import { HttpError, sendJson } from "./http.ts";
 
 /** Used for hours saved only when the workspace has no unguarded break to measure a manual fix by. */
@@ -87,7 +89,10 @@ export const statsRoutes: Route[] = [
       const month = ctx.url.searchParams.get("month") ?? undefined;
       const b = month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? monthBounds(ctx.now(), month) : month ? null : monthBounds(ctx.now());
       if (!b || b.to <= b.from) throw new HttpError(400, "invalid_month", "month must be YYYY-MM, this month or earlier");
-      sendJson(ctx.res, 200, await loadMonthSummary(ctx.db, session.ws, client, ctx.now(), b.month));
+      const summary = await loadMonthSummary(ctx.db, session.ws, client, ctx.now(), b.month);
+      if (ctx.url.searchParams.get("format") !== "html") return sendJson(ctx.res, 200, summary);
+      const ws = await productCollections(ctx.db).workspaces.findOne({ _id: session.ws });
+      ctx.res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }).end(renderMonthHtml(summary, ws?.name));
     },
   ],
 ];

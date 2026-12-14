@@ -45,7 +45,7 @@ export function buildMonthSummary(input: {
   return MonthSummarySchema.parse({
     client, month: bounds.month, from: bounds.from, to: bounds.to, headline, runs: now.runs, failed: now.failed, uptime,
     previousUptime: prev.runs ? 1 - prev.failed / prev.runs : null,
-    breaksCaughtBeforeCustomers: caught, breaksReachedCustomers: fixes.length - caught, fixes,
+    breaksCaughtBeforeCustomers: caught, breaksReachedCustomers: fixes.length - caught, fixes, series: days,
     upcoming: input.upcoming
       .map((u) => ({ vendor: u.vendor, title: u.title, effectiveAt: u.effectiveAt, daysLeft: u.daysLeft, workflows: u.clients.find((c) => c.client === client.name)?.workflows.map((w) => w.name) ?? [] }))
       .filter((u) => u.workflows.length),

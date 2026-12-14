@@ -401,6 +401,7 @@ export const MonthSummarySchema = z.object({
   breaksCaughtBeforeCustomers: z.number().int().nonnegative(),
   breaksReachedCustomers: z.number().int().nonnegative(),
   fixes: z.array(ReliabilityIncidentSchema),
+  series: z.array(SeriesPointSchema), // one point per day of the month
   upcoming: z.array(z.object({ vendor: z.string(), title: z.string(), effectiveAt: z.string(), daysLeft: z.number().int(), workflows: z.array(z.string()) })),
 });
 export type MonthSummary = z.infer<typeof MonthSummarySchema>;
