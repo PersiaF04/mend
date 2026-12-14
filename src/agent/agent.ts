@@ -1,6 +1,7 @@
 /** The agent API over buildGraph: start an incident, resume it with a decision, read its state. */
 import { randomUUID } from "node:crypto";
 import { Command, type BaseCheckpointSaver } from "@langchain/langgraph";
+import { AlreadyDecided, memoryClaims, type ResumeClaims } from "./claims.ts";
 import { buildGraph, type ApprovalRequest, type Incident } from "./graph.ts";
 import type { AgentPorts, Decision } from "./ports.ts";
 
@@ -14,7 +15,7 @@ export interface IncidentView {
   state: Partial<Incident>;
 }
 
-export function createAgent(ports: AgentPorts, checkpointer: BaseCheckpointSaver) {
+export function createAgent(ports: AgentPorts, checkpointer: BaseCheckpointSaver, claims: ResumeClaims = memoryClaims()) {
   const graph = buildGraph(ports, checkpointer);
   const config = (threadId: string) => ({ configurable: { thread_id: threadId } });
 
@@ -36,11 +37,21 @@ export function createAgent(ports: AgentPorts, checkpointer: BaseCheckpointSaver
     return getState(threadId);
   }
 
-  /** Continues a parked incident with a person's decision; works from any process. */
+  /**
+   * Continues a parked incident with a person's decision; works from any process.
+   * The thread is claimed atomically first, so only one of two concurrent decisions
+   * runs; the other throws `AlreadyDecided` (409). A failed resume frees the claim.
+   */
   async function resume(threadId: string, decision: Decision) {
     const before = await getState(threadId);
-    if (before.status !== "waiting_for_approval") throw new Error(`incident ${threadId} is not waiting for approval (${before.status})`);
-    await graph.invoke(new Command({ resume: decision }), config(threadId));
+    if (before.status !== "waiting_for_approval") throw new AlreadyDecided(`incident ${threadId} is not waiting for approval (${before.status})`);
+    if (!(await claims.claim(threadId, decision.by))) throw new AlreadyDecided(`incident ${threadId} was already decided`);
+    try {
+      await graph.invoke(new Command({ resume: decision }), config(threadId));
+    } catch (err) {
+      await claims.release(threadId);
+      throw err;
+    }
     return getState(threadId);
   }
 
