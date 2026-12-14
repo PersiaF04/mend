@@ -10,33 +10,33 @@ test("a double click resumes once: the second decision gets AlreadyDecided (409)
   let applied = 0;
   const ports: AgentPorts = {
     ...stubPorts,
-    async apply(fix, decision) {
+    async decide(fix, proof, decision) {
       applied++;
       await new Promise((r) => setTimeout(r, 20)); // both clicks pass the status check meanwhile
-      return stubPorts.apply(fix, decision);
+      return stubPorts.decide(fix, proof, decision);
     },
   };
   const agent = createAgent(ports, new MemorySaver());
   await agent.startIncident("chg-stripe-basil", "t-double");
   const results = await Promise.allSettled([
-    agent.resume("t-double", { approved: true, by: "slack" }),
-    agent.resume("t-double", { approved: true, by: "in-app" }),
+    agent.resume("t-double", { decision: "approved", by: "slack", channel: "slack" }),
+    agent.resume("t-double", { decision: "approved", by: "in-app", channel: "app" }),
   ]);
   assert.equal(applied, 1);
   assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
   const lost = results.find((r) => r.status === "rejected") as PromiseRejectedResult;
   assert.ok(lost.reason instanceof AlreadyDecided);
   assert.equal(lost.reason.status, 409);
-  await assert.rejects(agent.resume("t-double", { approved: true }), AlreadyDecided, "a later decision is refused too");
+  await assert.rejects(agent.resume("t-double", { decision: "approved", by: "persia", channel: "app" }), AlreadyDecided, "a later decision is refused too");
 });
 
 test("a failed resume frees the claim so the person can retry", async () => {
   let fail = true;
-  const ports: AgentPorts = { ...stubPorts, async apply(fix, d) { if (fail) throw new Error("n8n down"); return stubPorts.apply(fix, d); } };
+  const ports: AgentPorts = { ...stubPorts, async decide(fix, proof, d) { if (fail) throw new Error("n8n down"); return stubPorts.decide(fix, proof, d); } };
   const claims = memoryClaims();
   const agent = createAgent(ports, new MemorySaver(), claims);
   await agent.startIncident("chg-stripe-basil", "t-retry");
-  await assert.rejects(agent.resume("t-retry", { approved: true }), /n8n down/);
+  await assert.rejects(agent.resume("t-retry", { decision: "approved", by: "persia", channel: "app" }), /n8n down/);
   fail = false;
   assert.equal(await claims.claim("t-retry"), true, "released after the failure");
   await claims.release("t-retry");
