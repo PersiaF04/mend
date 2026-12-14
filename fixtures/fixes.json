@@ -1,0 +1,38 @@
+[
+  {
+    "_id": "fix-kite-n8n-invoice-to-hubspot-deal-basil",
+    "workflowId": "wf-kite-n8n-invoice-to-hubspot-deal",
+    "changeId": "change-stripe-basil",
+    "kind": "structural",
+    "summary": "Kite SaaS · Invoice to HubSpot deal: read the subscription id from invoice.parent.subscription_details, and treat one-off invoices (no parent) as one-off sales.",
+    "searchText": "stripe 2025-03-31.basil invoice.subscription undefined subscription id is empty -> invoice.parent.subscription_details.subscription invoice.parent.type subscription_details one-off invoice",
+    "patches": [
+      {
+        "node": "Map fields",
+        "before": "{{ $json.data.object.subscription }}",
+        "after": "{{ $json.data.object.parent?.type === 'subscription_details' ? $json.data.object.parent.subscription_details.subscription : null }}"
+      }
+    ],
+    "createdAt": "2026-11-04T09:00:00.000Z",
+    "approvedBy": "Persia",
+    "approvedAt": "2026-11-04T10:00:00.000Z"
+  },
+  {
+    "_id": "fix-kite-n8n-dunning-email-basil",
+    "workflowId": "wf-kite-n8n-dunning-email",
+    "changeId": "change-stripe-basil",
+    "kind": "structural",
+    "summary": "Kite SaaS · Dunning email: read the subscription id from invoice.parent.subscription_details, and treat one-off invoices (no parent) as one-off sales.",
+    "searchText": "stripe 2025-03-31.basil invoice.subscription undefined Cannot read properties of undefined (reading 'subscription') -> invoice.parent.subscription_details.subscription invoice.parent.type subscription_details one-off invoice",
+    "patches": [
+      {
+        "node": "Map fields",
+        "before": "{{ $json.data.object.subscription }}",
+        "after": "{{ $json.data.object.parent?.type === 'subscription_details' ? $json.data.object.parent.subscription_details.subscription : null }}"
+      }
+    ],
+    "createdAt": "2026-11-13T09:00:00.000Z",
+    "approvedBy": "Persia",
+    "approvedAt": "2026-11-13T10:00:00.000Z"
+  }
+]
