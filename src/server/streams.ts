@@ -38,6 +38,20 @@ export async function route(ev: ChangeStreamDocument<Document>, deps: StreamDeps
   if (stage) deps.hub.publish({ stage, collection, doc: ev.fullDocument });
 }
 
+/** What a failed stream handler logs, so one grep finds the change and the cause (#163). */
+export function failureContext(ev: ChangeStreamDocument<Document>, err: Error): Record<string, unknown> {
+  const collection = "ns" in ev && "coll" in ev.ns ? ev.ns.coll : undefined;
+  const doc = ("fullDocument" in ev ? ev.fullDocument : undefined) as { _id?: unknown; changeId?: unknown; threadId?: unknown } | undefined;
+  const docId = "documentKey" in ev ? (ev.documentKey as { _id?: unknown })._id : doc?._id;
+  return {
+    collection,
+    docId,
+    changeId: collection === COLLECTIONS.vendorChanges ? docId : doc?.changeId,
+    ...(doc?.threadId ? { incidentId: doc.threadId } : {}),
+    error: err.stack ?? err.message,
+  };
+}
+
 /** One database-level stream over the watched collections. Close it to stop. */
 export function watchStages(db: Db, deps: StreamDeps): ChangeStream {
   const watched = [COLLECTIONS.vendorChanges, ...Object.keys(STAGE_BY_COLLECTION)];
@@ -46,7 +60,7 @@ export function watchStages(db: Db, deps: StreamDeps): ChangeStream {
     { fullDocument: "updateLookup" },
   );
   stream.on("change", (ev) => {
-    route(ev, deps).catch((err: Error) => deps.log?.("error", "stream handler failed", { error: err.message }));
+    route(ev, deps).catch((err: Error) => deps.log?.("error", "stream handler failed", failureContext(ev, err)));
   });
   stream.on("error", (err) => deps.log?.("error", "change stream error", { error: err.message }));
   return stream;
