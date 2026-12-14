@@ -6,7 +6,7 @@
  * checkpointer (MongoDBSaver: Atlas) until `resume(threadId, decision)`.
  */
 import { Annotation, END, START, StateGraph, interrupt, type BaseCheckpointSaver } from "@langchain/langgraph";
-import { FixSchema, InvestigationSchema, ProofSchema, type Fix, type Impact, type Investigation, type Proof } from "../core/types.ts";
+import { FixSchema, ImpactSchema, InvestigationSchema, ProofSchema, type Fix, type Impact, type Investigation, type Proof } from "../core/types.ts";
 import type { AgentPorts, Applied, Decision } from "./ports.ts";
 
 // State may come back from a checkpoint with Dates as strings: re-parse before a port sees it.
@@ -43,7 +43,7 @@ export function buildGraph(ports: AgentPorts, checkpointer: BaseCheckpointSaver)
       return { impacts, investigation: await ports.investigate(s.changeId, impacts) };
     })
     .addNode("match", async (s) => ({ matches: await ports.similar(inv(s.investigation)) }))
-    .addNode("fix", async (s) => ({ patch: await ports.fix(inv(s.investigation), (s.matches ?? []).map(fix)) }))
+    .addNode("fix", async (s) => ({ patch: await ports.fix(inv(s.investigation), (s.matches ?? []).map(fix), (s.impacts ?? []).map((i) => ImpactSchema.parse(i))) }))
     .addNode("prove", async (s) => ({ proof: await ports.prove(fix(s.patch)) }))
     // Re-runs from the top on resume, so it must stay free of side effects.
     .addNode("approve", (s) => {

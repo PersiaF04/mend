@@ -32,7 +32,7 @@ export interface AgentPorts {
   /** Past fixes like this one, from fix memory (memory lane `similar`). */
   similar(investigation: Investigation): Promise<Fix[]>;
   /** The patched workflow, reusing a remembered fix when one matches. */
-  fix(investigation: Investigation, matches: Fix[]): Promise<Fix>;
+  fix(investigation: Investigation, matches: Fix[], impacts: Impact[]): Promise<Fix>;
   /** Replay recorded runs: old version red, patched version green. */
   prove(fix: Fix): Promise<Proof>;
   /** Push the approved patch to the platforms. */

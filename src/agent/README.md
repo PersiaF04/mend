@@ -42,9 +42,12 @@ interface ApprovalRequest { changeId: string; patch: Fix; proof: Proof } // Fix,
 ## Wiring real lanes
 
 `defaultAgent(ports)` takes an `AgentPorts` (see `ports.ts`), typed with the core contract (`Impact`, `Investigation`, `Fix`, `Proof`).
-It defaults to `demoPorts` (`demo-ports.ts`): impacts from `src/impact` over its
-fixture, the investigation from `src/investigate`'s recorded AutoCua run, and
-`stubPorts` for memory, fix, proof and apply until those are wired. For your
+It defaults to `demoPorts` (`demo-ports.ts`) over lane 0's demo world: impacts
+from `src/impact`, the investigation from `src/investigate`'s recorded AutoCua
+run, the fix from `src/fix` (`generateFix`) and the proof from `src/proof`
+(`prove`, over recorded runs reshaped to Basil). Memory and apply stay on
+`stubPorts` until wired. Change ids: `change-stripe-basil` (lane 0) or
+`chg-stripe-basil` (impact fixture). For your
 own checkpointer, use `createAgent(ports, checkpointer)` from `agent.ts`.
 
 ## Tests
