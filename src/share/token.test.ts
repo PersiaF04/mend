@@ -19,6 +19,6 @@ test("tampered, truncated and foreign tokens are refused", () => {
   const [body, sig] = t.split(".") as [string, string];
   const forged = Buffer.from(JSON.stringify({ s: "sh_2", e: 9e9 })).toString("base64url");
   for (const bad of [`${forged}.${sig}`, body, `${t}.x`, "", "a.b", `${body}.${sig.slice(1)}`]) assert.equal(verifyShare(bad, SECRET, now), null, bad);
-  assert.equal(verifyShare(sign({ s: "sh_1", e: 9e9 }, SECRET), SECRET, now), null, "a session-style token isn't a share token");
-  assert.equal(verify(t, SECRET), null, "a share token isn't a session cookie");
+  assert.equal(verifyShare(sign({ s: "sh_1", e: 9e9 }, SECRET, "session"), SECRET, now), null, "a session-style token isn't a share token");
+  assert.equal(verify(t, SECRET, "session"), null, "a share token isn't a session cookie");
 });
