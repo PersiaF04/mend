@@ -54,3 +54,15 @@ test("export/import fallback round-trips Mend fixture and patched bundle", () =>
   assert.equal(toZapExport(wf, "Acme Gym").zap.steps[0].app, "StripeCLIAPI");
   assert.throws(() => importZapExport({ bad: true }), /unrecognised shape/);
 });
+
+test("normalises expanded steps.action, enforces numeric zap_id, and rolls back failed replaceZap", async () => {
+  const expanded = [{ data: [{ id: "00000000-0000-c000-8000-000000012345", title: "Expanded", is_enabled: true, links: { html_editor: "https://zapier.com/editor/7481?x=1" }, steps: [{ id: "12345", action: { id: "uag:abc", app: { slug: "stripe" } }, inputs: {} }] }] }];
+  const r = recorded({ "GET /v2/zaps": expanded, "POST /v2/zaps": { id: "new-9", title: "New", steps: [] }, "POST /v2/zaps/new-9/disable": 204 });
+  const api = new ZapierRest({ accessToken: "tok", baseUrl: "https://api.zapier.test", fetch: r.fetch });
+  const [wf] = await api.listZaps({ expand: "steps.action" });
+  assert.deepEqual([wf.numericId, wf.steps[0].id, wf.steps[0].action, wf.steps[0].app], ["7481", "12345", "uag:abc", "stripe"]);
+  assert.equal(toZapExport(wf, "Acme").zap.steps[0].app, "stripe");
+  await assert.rejects(api.listRuns({ zapId: wf.id }), /numeric zap_id/);
+  await assert.rejects(api.replaceZap("old-1", { title: "New", steps: [] }), /created new-9 but failed to disable old-1/);
+  assert.ok(r.calls.some((c) => c.method === "POST" && new URL(c.url).pathname === "/v2/zaps/new-9/disable"));
+});
