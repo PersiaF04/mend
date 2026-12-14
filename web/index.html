@@ -16,29 +16,29 @@
 .hello{display:grid;grid-template-columns:1fr auto;gap:48px;align-items:end;margin:16px 0 40px}
 .hello h1{max-width:20ch}
 .tally{display:flex;gap:12px}
-.tally div{background:var(--sunk);border-radius:var(--r2);padding:16px 24px;min-width:150px}
+.tally div{background:var(--sunk);border-radius:var(--r3);padding:16px 24px;min-width:150px}
 .tally b{display:block;font:800 48px/1 var(--sans);letter-spacing:-.02em}
 .tally .m b{color:var(--held)}
 .tally span{font-size:16px;color:var(--ink-2)}
-.tally-note{font-size:15px;color:var(--ink-2);margin-top:8px;text-align:right}
+.tally-note{font-size:14px;color:var(--ink-2);margin-top:8px;text-align:right}
 .cols{display:grid;grid-template-columns:7fr 5fr;gap:32px;align-items:start}
 .section-title{font:600 16px/1 var(--sans);color:var(--ink-2);margin-bottom:12px}
-.need{background:var(--surface);border-radius:var(--r2);padding:24px;box-shadow:inset 4px 0 0 var(--torn)}
-.need h2{font-size:26px;font-weight:800;letter-spacing:-.01em}
+.need{background:var(--surface);border-radius:var(--r3);padding:24px;box-shadow:inset 4px 0 0 var(--torn)}
+.need h2{font-size:24px;font-weight:800;letter-spacing:-.01em}
 .need .what{margin:8px 0 16px;color:var(--ink-2)}
 .need .what b{color:var(--ink);font-weight:600}
 .need .msg{margin-bottom:20px}
 .need .row{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
-.need .row p{font-size:17px;color:var(--ink-2)}
-.calm{list-style:none;background:var(--sunk);border-radius:var(--r2);padding:8px 24px}
-.calm li{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--rule);font-size:17px}
+.need .row p{font-size:16px;color:var(--ink-2)}
+.calm{list-style:none;background:var(--sunk);border-radius:var(--r3);padding:8px 24px}
+.calm li{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--rule);font-size:16px}
 .calm li:last-child{border-bottom:0}
 .calm .st{color:var(--held);font-weight:600;white-space:nowrap}
-.calm .when{display:block;font-size:15px;color:var(--ink-2)}
+.calm .when{display:block;font-size:14px;color:var(--ink-2)}
 .calm-foot{font-size:16px;color:var(--ink-2);margin-top:12px}
 @media (max-width:1100px){.cols{grid-template-columns:1fr}.hello{grid-template-columns:1fr;gap:24px}.tally-note{text-align:left}}
-@media (max-width:900px){.hello{margin:8px 0 24px}.hello h1{font-size:32px}.tally b{font-size:36px}.tally div{min-width:0;flex:1}
-  .need{padding:16px}.need h2{font-size:22px}.need .row .btn{width:100%}}
+@media (max-width:900px){.hello{margin:8px 0 24px}.tally b{font-size:32px}.tally div{min-width:0;flex:1}
+  .need{padding:16px}.need .row .btn{width:100%}}
 </style>
 </head>
 <body>
