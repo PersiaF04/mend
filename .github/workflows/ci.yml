@@ -8,7 +8,15 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    services:
+      # Atlas Local: Atlas Search, Vector Search and $rankFusion for the db tests.
+      mongo:
+        image: mongodb/mongodb-atlas-local:latest
+        ports:
+          - 27017:27017
+    env:
+      MONGODB_TEST_URI: mongodb://localhost:27017/?directConnection=true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
