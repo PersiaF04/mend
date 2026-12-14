@@ -16,7 +16,7 @@ test("generated OpenAPI spec is valid 3.1.0 with core schemas and routes", () =>
   for (const name of ["Workflow", "Impact", "Failure", "Fix", "Proof", "Approval", "VendorChange"]) {
     assert.ok(spec.components.schemas[name], `missing schema ${name}`);
   }
-  for (const route of ["/healthz", "/api/workflows", "/api/impacts", "/api/proofs", "/api/approvals", "/api/changes"]) {
+  for (const route of ["/healthz", "/api/workflows", "/api/impacts", "/api/proofs", "/api/approvals", "/api/changes", "/api/stats/overview", "/api/vendors/upcoming"]) {
     assert.ok(spec.paths[route], `missing path ${route}`);
   }
 });

@@ -6,6 +6,8 @@ import { z, type ZodType } from "zod";
 import {
   ApprovalSchema,
   FailureSchema,
+  StatsOverviewSchema,
+  UpcomingVendorChangeSchema,
   FixSchema,
   ImpactSchema,
   ProofSchema,
@@ -48,6 +50,8 @@ const SCHEMAS: Record<string, ZodType> = {
   ApproveRequest: z.object({ proofId: z.string().min(1), by: z.string().optional() }),
   DecisionRequest: z.object({ approved: z.boolean(), by: z.string().optional() }),
   SecondBreakResponse: z.object({ failureId: z.string() }),
+  StatsOverview: StatsOverviewSchema,
+  UpcomingVendorChange: UpcomingVendorChangeSchema,
 };
 
 function toSchema(schema: ZodType): Record<string, unknown> {
@@ -126,6 +130,13 @@ export function buildOpenApiSpec(): Record<string, unknown> {
       },
       "/api/demo/second-break": {
         post: { security: auth, responses: { "202": res("Second break queued", ref("SecondBreakResponse")), "401": err("Unauthorized") } },
+      },
+      "/api/stats/overview": { get: { responses: { "200": res("Workspace KPIs and a densified 90-day series", ref("StatsOverview")), "401": err("Not signed in") } } },
+      "/api/vendors/upcoming": {
+        get: {
+          parameters: [{ name: "days", in: "query", required: false, schema: { type: "integer", minimum: 1, maximum: 1100, default: 365 } }],
+          responses: { "200": res("Dated vendor changes still to come, with affected workflows per client", arr("UpcomingVendorChange")), "401": err("Not signed in") },
+        },
       },
       "/api/incidents/{id}": { get: { parameters: idParam, responses: { "200": res("Incident state", { type: "object" }), "404": err("Not found") } } },
       "/api/incidents/{id}/decision": {
