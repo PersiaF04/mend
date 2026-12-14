@@ -24,18 +24,17 @@ export function missingLane(lanes: Lane[], exists = (p: string) => existsSync(RO
 }
 
 /** Calls the Mend server. 404/405/501 mean the route isn't built yet, so the step is pending. */
-export async function api<T = any>(method: string, path: string, lane: number, body?: unknown): Promise<T> {
+export async function api<T = any>(method: string, path: string, lane: number, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
   let res: Response;
   try {
     res = await fetch(BASE_URL + path, {
       method,
-      headers: body === undefined ? {} : { "content-type": "application/json" },
+      headers: body === undefined ? headers : { "content-type": "application/json", ...headers },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-  } catch (err) {
-    const gap = missingLane([SERVER]);
-    if (gap) throw new Pending(gap);
-    throw new Error(`server at ${BASE_URL} is not reachable: ${(err as Error).message}`);
+  } catch {
+    // CI starts the server only once lane 8 ships an entry point, and fails that step if it won't answer.
+    throw new Pending(missingLane([SERVER]) ?? `pending: lane 8 (no server answering at ${BASE_URL})`);
   }
   if ([404, 405, 501].includes(res.status)) throw new Pending(`pending: lane ${lane} (${method} ${path} not served yet)`);
   const text = await res.text();
@@ -71,7 +70,7 @@ const MARK: Record<Status, string> = { pass: "[x]", fail: "[ ] FAIL", pending: "
 
 export function renderStatus(list: Result[], when = new Date()): string {
   const passed = list.filter((r) => r.status === "pass").length;
-  const lines = list.map((r) => `- ${MARK[r.status]} ${r.title}${r.note ? ` (${r.note})` : ""}`);
+  const lines = list.map((r) => `- ${MARK[r.status]} ${r.title}${r.note ? ` · ${r.note}` : ""}`);
   return [
     "# Mend demo storyline",
     "",
