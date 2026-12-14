@@ -26,6 +26,9 @@
 @keyframes light{from{opacity:.25}to{opacity:1}}
 .foot{margin-top:32px;display:flex;align-items:center;gap:24px;flex-wrap:wrap}
 .foot p{color:var(--ink-2);font-size:17px;max-width:44ch}
+.qr{margin-left:auto;display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}
+.qr-box{width:56px;height:56px;border:2px dashed var(--rule);border-radius:var(--r1);display:grid;place-items:center;font:600 11px/1.2 var(--sans);color:var(--ink-2);text-align:center}
+.qr small{color:var(--ink-2);font-size:14px}
 details{margin-top:28px;border-top:1px solid var(--rule);padding-top:16px}
 summary{font:600 17px var(--sans);cursor:pointer;color:var(--ink);list-style:none;display:flex;align-items:center;gap:8px;min-height:32px}
 summary::-webkit-details-marker{display:none}
@@ -76,6 +79,7 @@ details[open] summary::before{transform:rotate(45deg)}
   <div class="foot">
     <a class="btn primary" href="break.html">See the fix Mend tested</a>
     <p>Nothing has broken yet. Mend replayed the fix on last month's recorded runs: all 7 come out right.</p>
+    <a class="qr" href="ship.html"><span class="qr-box" aria-hidden="true">QR</span><span>Scan to ship the change<br><small>the QR points here at showtime</small></span></a>
   </div>
 
   <details>
