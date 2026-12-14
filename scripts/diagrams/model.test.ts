@@ -18,7 +18,7 @@ test("the model rejects a relation to an unknown element", () => {
 
 test("architecture.yaml loads and names every lane's container", () => {
   const all = elements(loadModel());
-  for (const id of ["web", "api", "ingest", "agent", "replay", "runs", "fixes", "checkpoints"]) assert.ok(all.has(id), id);
+  for (const id of ["web", "api", "events", "product", "approve", "tools", "ingest", "agent", "replay", "runs", "fixes", "checkpoints", "tenancy", "audit"]) assert.ok(all.has(id), id);
 });
 
 test("every arrow label reads `verb phrase [technology]`", () => {
