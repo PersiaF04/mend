@@ -1,0 +1,75 @@
+{
+  "id": "3uYBw1cQvJGTzd5G",
+  "name": "Mend demo: Acme Gym invoice to renewal deal",
+  "active": false,
+  "createdAt": "2026-12-14T10:12:03.000Z",
+  "updatedAt": "2026-12-14T11:40:27.000Z",
+  "versionId": "7c1d2f0e-5b8a-4c39-9e0a-1f6d2b7a9c41",
+  "nodes": [
+    {
+      "id": "a1",
+      "name": "Stripe invoice.paid",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "parameters": { "httpMethod": "POST", "path": "mend-demo-acme-invoice", "options": {} }
+    },
+    {
+      "id": "a2",
+      "name": "Map invoice to deal",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 0],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "s1", "name": "invoice_id", "type": "string", "value": "={{ $json.body.data.object.id }}" },
+            { "id": "s2", "name": "subscription_id", "type": "string", "value": "={{ $json.body.data.object.subscription }}" },
+            { "id": "s3", "name": "amount_paid", "type": "number", "value": "={{ $json.body.data.object.amount_paid }}" }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a3",
+      "name": "Has subscription id?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [440, 0],
+      "parameters": {
+        "conditions": {
+          "conditions": [{ "id": "c1", "leftValue": "={{ $json.subscription_id }}", "operator": { "type": "string", "operation": "notEmpty" } }],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "a4",
+      "name": "Record renewal deal",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [660, -100],
+      "parameters": {}
+    },
+    {
+      "id": "a5",
+      "name": "Fail: no subscription id",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [660, 100],
+      "parameters": { "errorMessage": "=Renewal deal has no subscription id (invoice {{ $json.invoice_id }})" }
+    }
+  ],
+  "connections": {
+    "Stripe invoice.paid": { "main": [[{ "node": "Map invoice to deal", "type": "main", "index": 0 }]] },
+    "Map invoice to deal": { "main": [[{ "node": "Has subscription id?", "type": "main", "index": 0 }]] },
+    "Has subscription id?": {
+      "main": [
+        [{ "node": "Record renewal deal", "type": "main", "index": 0 }],
+        [{ "node": "Fail: no subscription id", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}

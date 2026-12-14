@@ -1,0 +1,73 @@
+{
+  "data": [
+    {
+      "id": "6214",
+      "finished": false,
+      "mode": "webhook",
+      "status": "error",
+      "startedAt": "2026-12-14T11:52:10.114Z",
+      "stoppedAt": "2026-12-14T11:52:10.187Z",
+      "workflowId": "3uYBw1cQvJGTzd5G",
+      "data": {
+        "resultData": {
+          "lastNodeExecuted": "Fail: no subscription id",
+          "error": {
+            "message": "Renewal deal has no subscription id (invoice in_demo_0042)",
+            "name": "NodeOperationError",
+            "node": { "name": "Fail: no subscription id", "type": "n8n-nodes-base.stopAndError" }
+          },
+          "runData": {
+            "Stripe invoice.paid": [
+              {
+                "startTime": 1765713130114,
+                "executionStatus": "success",
+                "data": {
+                  "main": [[{ "json": {
+                    "headers": { "stripe-signature": "t=0,v1=redacted", "content-type": "application/json" },
+                    "body": {
+                      "id": "evt_demo_0042",
+                      "type": "invoice.paid",
+                      "api_version": "2025-03-31.basil",
+                      "data": { "object": {
+                        "id": "in_demo_0042",
+                        "object": "invoice",
+                        "amount_paid": 4900,
+                        "customer": "cus_demo_acme_017",
+                        "parent": {
+                          "type": "subscription_details",
+                          "subscription_details": { "subscription": "sub_demo_0042" }
+                        }
+                      } }
+                    }
+                  } }]]
+                }
+              }
+            ],
+            "Map invoice to deal": [
+              {
+                "startTime": 1765713130131,
+                "executionStatus": "success",
+                "data": { "main": [[{ "json": { "invoice_id": "in_demo_0042", "subscription_id": "", "amount_paid": 4900 } }]] }
+              }
+            ],
+            "Has subscription id?": [
+              {
+                "startTime": 1765713130150,
+                "executionStatus": "success",
+                "data": { "main": [[], [{ "json": { "invoice_id": "in_demo_0042", "subscription_id": "", "amount_paid": 4900 } }]] }
+              }
+            ],
+            "Fail: no subscription id": [
+              {
+                "startTime": 1765713130171,
+                "executionStatus": "error",
+                "error": { "message": "Renewal deal has no subscription id (invoice in_demo_0042)", "name": "NodeOperationError" }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "nextCursor": null
+}
