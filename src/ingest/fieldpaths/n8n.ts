@@ -1,5 +1,5 @@
 import { readAccessChain, stripPrefix } from "./path.ts";
-import { sourceFromApp, sourceFromUrl, type VendorSource } from "./vendors.ts";
+import { sourceFromApp, sourceFromUrl, sourceFromWebhook, type VendorSource } from "./vendors.ts";
 
 /** The parts of an n8n workflow export the extractor reads. */
 export interface N8nWorkflowShape {
@@ -30,6 +30,7 @@ const CODE_ROOTS: RegExp[] = [/\bitem\.json\b/g];
 
 function sourceOf(node: N8nWorkflowShape["nodes"][number]): VendorSource | undefined {
   const p = node.parameters ?? {};
+  if (/\.webhook$/.test(node.type)) return sourceFromWebhook(`${node.name} ${String(p.path ?? "")}`);
   if (/\.httpRequest$/.test(node.type)) return typeof p.url === "string" ? sourceFromUrl(p.url) : undefined;
   const app = /\.([A-Za-z]+?)(Trigger)?$/.exec(node.type);
   if (!app) return undefined;
@@ -81,7 +82,7 @@ export function extractN8nFieldPaths(wf: N8nWorkflowShape): FieldRead[] {
           if (/^\s*=(?!=)/.test(text.slice(end))) continue; // a write, not a read
           for (const src of sources) {
             const rest = stripPrefix(segments, src.envelope);
-            if (rest.length === 0) continue;
+            if (rest.length === 0 || (src.strict && rest.length === segments.length)) continue;
             const path = [src.object, ...rest].filter(Boolean).join(".");
             out.set(`${src.vendor}|${path}|${node.name}`, { vendor: src.vendor, path, step: node.name });
           }
