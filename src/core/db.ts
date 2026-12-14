@@ -52,6 +52,7 @@ export const RUNS_TIMESERIES = { timeField: "startedAt", metaField: "workflowId"
  * then the range. The workspaceId-first compounds serve the #149 workspace-scoped reads.
  */
 export const INDEXES: Record<string, IndexDescription[]> = {
+  [COLLECTIONS.phoneLinkNonces]: [{ key: { expiresAt: 1 }, expireAfterSeconds: 0 }],
   [COLLECTIONS.workflows]: [
     { key: { fieldPaths: 1 } },
     { key: { client: 1, platform: 1 } },
