@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { FakeVoyage } from "../adapters/fakes.ts";
+import { stubPorts } from "../agent/ports.ts";
 import { connect, ensureIndexes, waitForSearchIndexes } from "../core/db.ts";
+import { rememberFix } from "../memory/remember.ts";
 import { BASIL, WORKFLOWS } from "../impact/fixture.ts";
 import { wire } from "./wire.ts";
 
@@ -14,10 +17,16 @@ test("shipped change → parked incident → approve by proof id → approval re
     // Fresh search indexes answer INITIAL_SYNC errors until built; the orchestrator searches at once.
     if ((await ensureIndexes(db)).search) await waitForSearchIndexes(db);
     await db.collection("workflows").insertMany(WORKFLOWS as never[]);
+    // A past break in another workflow, so the incident matches it from memory (#161).
+    const past = await stubPorts.fix((await stubPorts.investigate("chg-past", [])), [], []);
+    await rememberFix({ ...past, _id: "fix-past-bloom", workflowId: "wf-bloom" }, { fixes: db.collection("fixes"), embedder: new FakeVoyage(), timeoutMs: 30_000 });
     const { impacts, incident } = await wired.orchestrator.onChange(BASIL);
     assert.equal(impacts.length, 7);
     assert.equal(incident?.status, "waiting_for_approval");
-    assert.equal(await db.collection("matches").countDocuments(), 1, "memory match not written");
+    const match = await db.collection("matches").findOne({ fixId: "fix-past-bloom" });
+    assert.ok(match, "memory match not written");
+    assert.equal(match.changeId, BASIL._id);
+    assert.match(String(match.label), /fused #1/);
     const proofId = (incident?.pending as { proof: { _id: string } }).proof._id;
     assert.ok(await db.collection("proofs").findOne({ _id: proofId as never }), "proof not written");
 

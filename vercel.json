@@ -29,7 +29,8 @@
       "deploy/**": false,
       "lane*/**": false,
       "devin/**": false,
-      "claude/**": false
+      "claude/**": false,
+      "devin/port-*": true
     }
   },
   "rewrites": [

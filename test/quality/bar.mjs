@@ -13,3 +13,7 @@ export const minTap = 44;
 export const maxShift = 2;
 /** Internal words a stranger shouldn't have to learn. Allowed inside a closed "Details". */
 export const banned = /\b(lanes?|runs?|replay(?:s|ed|ing)?|rrf|rank ?fusion|checkpoints?|contracts?|ledgers?)\b/gi;
+/** Layout-shift score allowed while a route changes client-side, and animation ms allowed under reduced motion. */
+export const maxRouteShift = 0.01;
+export const maxReducedMs = 50;
+export const maxTabStops = 40;
