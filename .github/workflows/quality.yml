@@ -5,6 +5,8 @@ name: quality
 # at 390x844 and 1440x900. Informational for now: set QUALITY_BLOCKING to "true" to make it gate.
 on:
   pull_request:
+    # Docs-only PRs skip this suite (it is not a required check).
+    paths-ignore: ["docs/**", "**/*.md", "media/**"]
   push:
     branches: [main]
   workflow_dispatch:
@@ -15,6 +17,11 @@ permissions:
 
 env:
   QUALITY_BLOCKING: "false"
+
+# A new push to a PR cancels that PR's older run of this workflow; pushes to main all run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   quality:

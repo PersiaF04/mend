@@ -1,0 +1,28 @@
+# Mend's Slack app. Create it in one step at https://api.slack.com/apps?new_app=1
+# ("From an app manifest"), paste this file, then replace mend.example.com with
+# your deployment's host (the same value as MEND_PUBLIC_URL). See README.md here.
+display_information:
+  name: Mend
+  description: Tells you which client workflows a vendor change will break, and proves the fix.
+  long_description: >-
+    Mend watches the automations your agency runs for clients on n8n, Make and Zapier.
+    When a vendor changes its API, Mend posts which workflows break, the fix it wrote, and
+    proof from replaying yesterday's real runs. Nothing is applied until someone on your
+    approver list presses Approve.
+  background_color: "#1a1a2e"
+features:
+  bot_user:
+    display_name: Mend
+    always_online: false
+oauth_config:
+  scopes:
+    bot:
+      - chat:write # post break alerts, digests and approval requests
+      - chat:write.public # post to a public channel without inviting the bot first
+settings:
+  interactivity:
+    is_enabled: true
+    request_url: https://mend.example.com/api/slack/actions
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  token_rotation_enabled: false

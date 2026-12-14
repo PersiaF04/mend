@@ -1,0 +1,110 @@
+.page {
+  max-width: 390px;
+  margin: 0 auto;
+  padding: 48px 0;
+}
+
+.step {
+  font: 600 var(--fs-xs)/1.2 var(--sans);
+  color: var(--ink-2);
+}
+
+.title {
+  font: 800 var(--fs-3xl)/1.1 var(--sans);
+  letter-spacing: -0.025em;
+  margin-top: 8px;
+}
+
+.lede {
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+  margin-top: 8px;
+}
+
+.form {
+  display: grid;
+  gap: 20px;
+  margin-top: 32px;
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+}
+
+.label {
+  font: 600 var(--fs-sm)/1.2 var(--sans);
+  color: var(--ink-2);
+}
+
+.optional {
+  font-weight: 400;
+}
+
+.input {
+  font: 400 var(--fs-sm)/1.4 var(--sans);
+  color: var(--ink);
+  background: var(--sunk);
+  border: 1px solid var(--rule);
+  border-radius: var(--r1);
+  padding: 12px 14px;
+}
+
+.input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.input[aria-invalid="true"] {
+  border-color: var(--torn);
+}
+
+.hint,
+.error {
+  font-size: var(--fs-xs);
+}
+
+.hint {
+  color: var(--ink-2);
+}
+
+.error {
+  color: var(--torn);
+}
+
+.actions {
+  display: grid;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.primary {
+  font: 800 var(--fs-md)/1 var(--sans);
+  color: var(--on-thread);
+  background: var(--thread);
+  border: 0;
+  border-radius: var(--r2);
+  padding: 16px 32px;
+  min-height: 56px;
+  cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-out);
+}
+
+.primary:active {
+  transform: scale(0.97);
+}
+
+.primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.skip {
+  font: 600 var(--fs-sm) var(--sans);
+  color: var(--ink);
+  text-decoration-line: underline;
+  text-decoration-color: var(--thread);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  justify-self: center;
+}

@@ -1,7 +1,8 @@
 /**
  * Phone-approve links (lane 5): the phone page opens a link the app signed with
  * an HMAC so the endpoint can trust the fix/proof pair without a login.
- * Signature input is `mend-phone/v2:<fixId>:<proofId>:<expires epoch ms>:<nonce>`.
+ * Signature input is the JSON array `["mend-phone/v3", fixId, proofId, expires epoch ms, nonce]`,
+ * so no text can move between fields (#554).
  * Each link carries a random nonce that the endpoint consumes once (#205), so a
  * leaked link can't approve or reject twice.
  */
@@ -9,7 +10,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { Db } from "mongodb";
 
 function sign(key: string, fixId: string, proofId: string, expires: number, nonce: string): string {
-  return createHmac("sha256", key).update(`mend-phone/v2:${fixId}:${proofId}:${expires}:${nonce}`).digest("hex");
+  return createHmac("sha256", key).update(JSON.stringify(["mend-phone/v3", fixId, proofId, expires, nonce])).digest("hex");
 }
 
 export function issuePhoneLink({

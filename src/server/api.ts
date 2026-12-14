@@ -7,6 +7,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Db } from "mongodb";
 import type { VendorChange } from "../core/types.ts";
+import { monitorDb, withServerTiming } from "../obs/timing.ts";
 import { createHandler } from "./app.ts";
 import { n8nWebhook } from "./ingest.ts";
 import type { Logger } from "./log.ts";
@@ -36,14 +37,16 @@ export async function createApi(db: Db, opts: ApiOptions) {
     hub: opts.hub ?? new EventHub(),
     triggerToken: env.MEND_TRIGGER_TOKEN || undefined,
     corsOrigin: env.CORS_ORIGIN,
+    env,
     log: opts.log,
     services: wired.services,
     product: productRouter({ db, env }),
   });
   // n8n's Error Trigger authenticates with its own shared secret, so it is served before the app's guards.
   const webhook = n8nWebhook({ db, env, log: opts.log });
-  const handler = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
+  monitorDb(db.client);
+  const handler = withServerTiming(async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     if (!(await webhook(req, res))) await app(req, res);
-  };
+  });
   return { handler, wired };
 }
