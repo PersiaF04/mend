@@ -30,5 +30,8 @@
     "@langchain/langgraph-checkpoint-mongodb": "^2.0.0",
     "mongodb": "^7.10.0",
     "zod": "^4.6.7"
-  }
+  },
+  "workspaces": [
+    "web"
+  ]
 }
