@@ -4,7 +4,6 @@
  * then insert workflows, runs, the Basil change and the 2 past fixes with embeddings.
  */
 import type { Db } from "mongodb";
-import type { EmbeddingAdapter } from "../adapters/types.ts";
 import { COLLECTIONS, FIXES_SEARCH_INDEX, FIXES_VECTOR_INDEX, collections, ensureIndexes, waitForSearchIndexes } from "./db.ts";
 import { generateFixtures } from "./fixtures-runs.ts";
 

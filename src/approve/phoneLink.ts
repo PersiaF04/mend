@@ -8,6 +8,7 @@
  */
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { Db } from "mongodb";
+import { COLLECTIONS } from "../core/db.ts";
 
 function sign(key: string, fixId: string, proofId: string, expires: number, nonce: string): string {
   return createHmac("sha256", key).update(JSON.stringify(["mend-phone/v3", fixId, proofId, expires, nonce])).digest("hex");
@@ -78,7 +79,7 @@ export function memoryNonces(): PhoneNonces {
 
 /** Atlas-backed (#88: no state in the function): a unique _id per nonce, dropped by a TTL index after expiry. */
 export function mongoNonces(db: Db): PhoneNonces {
-  const col = db.collection<{ _id: string; fixId: string; proofId: string; expiresAt: Date }>("phone_link_nonces");
+  const col = db.collection<{ _id: string; fixId: string; proofId: string; expiresAt: Date }>(COLLECTIONS.phoneLinkNonces);
   let indexed: Promise<unknown> | undefined;
   return {
     async consume(nonce, { fixId, proofId, expires }) {

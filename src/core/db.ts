@@ -21,6 +21,7 @@ export const COLLECTIONS = {
   incidents: "incidents",
   /** Fixes proposed over HTTP, kept until approved, so any instance can approve them (#292). */
   proposedFixes: "proposed_fixes",
+  phoneLinkNonces: "phone_link_nonces",
   matches: "matches",
   approvalReceipts: "approval_receipts",
 } as const;
