@@ -34,6 +34,7 @@ export async function createApi(db: Db, opts: ApiOptions) {
     hub: opts.hub ?? new EventHub(),
     triggerToken: env.MEND_TRIGGER_TOKEN || undefined,
     corsOrigin: env.CORS_ORIGIN,
+    env,
     log: opts.log,
     services: wired.services,
     product: productRouter({ db, env }),

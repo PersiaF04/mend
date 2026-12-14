@@ -29,10 +29,11 @@ async function serve(onShip?: (id: string) => void) {
 test("createApi serves the service routes and the product API, the same on Vercel as locally", async () => {
   const { base, close } = await serve();
   try {
-    assert.deepEqual(await (await fetch(`${base}/api/approvals`)).json(), { approvals: [{ _id: "ap-1" }] });
+    assert.deepEqual(await (await fetch(`${base}/api/approvals`, { headers: { authorization: "Bearer t0k" } })).json(), { approvals: [{ _id: "ap-1" }] });
     const providers = await fetch(`${base}/api/auth/providers`);
     assert.equal(providers.status, 200, "the product router is mounted");
     assert.equal((await fetch(`${base}/api/version`)).status, 200);
+    assert.equal((await fetch(`${base}/api/approvals`)).status, 401, "#204: reads need a session or the token");
   } finally {
     await close();
   }
