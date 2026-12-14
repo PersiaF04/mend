@@ -1,0 +1,13 @@
+{
+  "name": "mend-quality",
+  "private": true,
+  "type": "module",
+  "description": "The product quality gate from docs/QUALITY.md, run against every web/*.html page.",
+  "scripts": {
+    "audit": "node audit.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.2",
+    "@playwright/test": "1.63.0"
+  }
+}
