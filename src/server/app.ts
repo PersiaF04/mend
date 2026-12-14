@@ -27,6 +27,8 @@ export interface AppOptions {
   log?: Logger;
   /** Other lanes' services; a missing one answers 501. */
   services?: Services;
+  /** The product API (#149, src/server/routes/product.ts); returns false for paths it doesn't own. */
+  product?: (req: IncomingMessage, res: ServerResponse) => Promise<boolean>;
 }
 
 
@@ -122,6 +124,7 @@ export function createHandler(opts: AppOptions) {
       if (path === "/healthz" || path === "/api/events") return;
       log(res.statusCode >= 500 ? "error" : "info", "request", { method: req.method, path, status: res.statusCode, ms: Date.now() - started });
     });
+    if (opts.product && (await opts.product(req, res))) return;
     for (const [method, pattern, handler] of routes) {
       const m = req.method === method ? pattern.exec(path) : null;
       if (!m) continue;

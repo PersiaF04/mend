@@ -10,6 +10,7 @@ import { versionLine } from "../version.ts";
 import { createHandler } from "./app.ts";
 import { jsonLog as log } from "./log.ts";
 import { EventHub } from "./sse.ts";
+import { productRouter } from "./routes/product.ts";
 import { mongoStore } from "./store.ts";
 import { watchStages } from "./streams.ts";
 import { wire } from "./wire.ts";
@@ -34,7 +35,7 @@ const stream = watchStages(db, { hub, log, onChange: async (change) => void (awa
 
 const triggerToken = env.MEND_TRIGGER_TOKEN || undefined;
 if (!triggerToken) log("warn", "MEND_TRIGGER_TOKEN unset: shipping changes over HTTP is closed");
-const server = createServer(createHandler({ store: mongoStore(db), hub, triggerToken, corsOrigin: env.CORS_ORIGIN, log, services: wired.services }));
+const server = createServer(createHandler({ store: mongoStore(db), hub, triggerToken, corsOrigin: env.CORS_ORIGIN, log, services: wired.services, product: productRouter({ db }) }));
 const port = Number(env.PORT ?? 3000);
 server.listen(port, () => log("info", "listening", { port }));
 
