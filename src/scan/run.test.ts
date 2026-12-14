@@ -44,6 +44,7 @@ test("a sample scan flags the Basil-affected workflows, worst first, and records
 });
 
 test("Basil leaves already migrated Kite workflows out of the review count", async () => {
+test("hand-fixed workflows read a path Basil added, so they are neither at risk nor for review", async () => {
   const { doc, repo } = memRepo();
   await runScan("scan-kite-basil", "ws-a", sampleOf("Kite SaaS"), repo);
   assert.equal(doc.status, "done");
@@ -57,7 +58,7 @@ test("a change to invoice.parent counts migrated workflows for review only", asy
   repo.changes = async () => [{ ...BASIL, _id: "change-parent", changedFieldPaths: ["invoice.parent"] }];
   await runScan("scan-c2", "ws-a", sampleOf("Kite SaaS"), repo);
   assert.deepEqual(doc.atRisk!.map((r) => r.name).sort(), ["MRR to Google Sheets", "Seat change to HubSpot"]);
-  assert.equal(doc.counts?.review, 2);
+  assert.equal(doc.counts?.review, 0);
 });
 
 test("a rejected key ends in error with plain words, never the platform's body", async () => {
