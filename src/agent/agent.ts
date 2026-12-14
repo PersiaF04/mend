@@ -5,7 +5,7 @@ import { AlreadyDecided, memoryClaims, type ResumeClaims } from "./claims.ts";
 import { buildGraph, type ApprovalRequest, type Incident } from "./graph.ts";
 import type { AgentPorts, Decision } from "./ports.ts";
 
-export type IncidentStatus = "running" | "waiting_for_approval" | "applied" | "rejected" | "unknown";
+export type IncidentStatus = "running" | "waiting_for_approval" | "applied" | "apply_failed" | "rejected" | "unknown";
 
 export interface IncidentView {
   threadId: string;
@@ -27,6 +27,7 @@ export function createAgent(ports: AgentPorts, checkpointer: BaseCheckpointSaver
     if (pending) status = "waiting_for_approval";
     else if (state.remembered) status = "applied";
     else if (state.decision?.decision === "rejected") status = "rejected";
+    else if (state.applied && !state.applied.applied) status = "apply_failed"; // approved, but the platform refused: see applied.detail
     else if (state.changeId) status = "running";
     return { threadId, status, pending, state };
   }
