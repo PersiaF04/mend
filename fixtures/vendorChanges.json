@@ -1,0 +1,23 @@
+[
+  {
+    "_id": "change-stripe-basil",
+    "vendor": "stripe",
+    "version": "2025-03-31.basil",
+    "title": "Invoices: subscription moved under parent.subscription_details",
+    "removedFieldPaths": [
+      "invoice.subscription"
+    ],
+    "changedFieldPaths": [
+      "invoice.parent"
+    ],
+    "replacements": [
+      {
+        "from": "invoice.subscription",
+        "to": "invoice.parent.subscription_details.subscription",
+        "note": "Only set when invoice.parent.type is \"subscription_details\"; one-off invoices have parent null."
+      }
+    ],
+    "sourceUrl": "https://docs.stripe.com/changelog/basil",
+    "publishedAt": "2025-03-31T00:00:00.000Z"
+  }
+]
