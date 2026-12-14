@@ -53,7 +53,10 @@ test("typed client calls GET/POST routes, sends bearer auth, and surfaces MendCl
     assert.equal((await authed.workflows())[0]._id, "wf-1");
     assert.equal((await authed.impacts("chg-basil"))[0].changeId, "chg-basil");
     assert.deepEqual(srv.getLastFilter(), { changeId: "chg-basil" });
-    assert.equal((await authed.failure("fail-1"))._id, "fail-1");
+    const failure = await authed.failure("fail-1");
+    assert.equal(failure._id, "fail-1");
+    const occurredAt: string = failure.occurredAt;
+    assert.equal(typeof occurredAt, "string");
     assert.equal((await authed.prove({ workflowId: "wf-1", fix: "structural" })).verdict, "green");
     assert.deepEqual(await authed.shipChangeById("chg-basil"), { id: "chg-basil" });
     assert.equal((await authed.approve({ proofId: "proof-1", by: "alice" })).by, "alice");
