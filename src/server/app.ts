@@ -121,7 +121,7 @@ export function createHandler(opts: AppOptions) {
       try {
         return await handler(req, res, m[1] ?? "");
       } catch (err) {
-        const bad = err instanceof SyntaxError || (err as Error).message === "body too large";
+        const bad = err instanceof SyntaxError || (err as Error).name === "ZodError" || (err as Error).message === "body too large";
         return send(res, bad ? 400 : 500, { error: (err as Error).message });
       }
     }

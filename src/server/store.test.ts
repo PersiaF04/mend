@@ -1,0 +1,32 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { connect } from "../core/db.ts";
+import { BASIL } from "../impact/fixture.ts";
+import { mongoStore, resolveChange } from "./store.ts";
+
+test("resolveChange fills a partial body from the known change", () => {
+  assert.deepEqual(resolveChange({ _id: BASIL._id }), BASIL);
+  assert.deepEqual(resolveChange({ vendor: "stripe", version: BASIL.version }).removedFieldPaths, ["invoice.subscription"]);
+  assert.equal(resolveChange({ _id: BASIL._id, title: "Basil (rehearsal)" }).title, "Basil (rehearsal)");
+  assert.throws(() => resolveChange({ vendor: "stripe" }), { name: "ZodError" });
+});
+
+// Runs against Atlas Local in CI (services: mongo). Set MONGODB_TEST_URI to run locally.
+const uri = process.env.MONGODB_TEST_URI;
+test("mongoStore ships, re-ships and filters impacts", { skip: !uri && "MONGODB_TEST_URI not set" }, async () => {
+  const { client, db } = await connect(uri, `mend_store_${Date.now()}`);
+  try {
+    const store = mongoStore(db);
+    await store.ping();
+    assert.deepEqual(await store.shipChange({ _id: BASIL._id }), { id: BASIL._id });
+    await store.shipChange({ _id: BASIL._id }); // idempotent for rehearsals
+    assert.equal(await db.collection("vendor_changes").countDocuments(), 1);
+    await db.collection("impacts").insertMany([{ changeId: BASIL._id }, { changeId: "other" }] as never[]);
+    assert.equal((await store.impacts({ changeId: BASIL._id })).length, 1);
+    assert.equal((await store.impacts()).length, 2);
+    assert.equal(await store.failure("nope"), null);
+  } finally {
+    await db.dropDatabase().catch(() => {});
+    await client.close();
+  }
+});
