@@ -1,0 +1,46 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { judge, learnChecks, type Check } from "./checks.ts";
+import { replay, type RecordedInput } from "./replay.ts";
+
+const runs: RecordedInput[] = [
+  { runId: "r1", input: { invoice: { id: "in_1", total: 4900, parent: { type: "subscription_details", subscription_details: { subscription: "sub_1" } } } } },
+  { runId: "r2", input: { invoice: { id: "in_2", total: 1200, parent: null } } },
+];
+const checks: Check[] = [
+  { kind: "equalsInput", field: "amount", path: "invoice.total" },
+  { kind: "notNullWhen", field: "subscriptionId", when: { path: "invoice.parent.type", equals: "subscription_details" } },
+  { kind: "unique", field: "invoiceId" },
+];
+
+test("the silent-wrong-data catch: success that writes a null subscription id is red", () => {
+  const old = { amount: { path: "invoice.total" }, invoiceId: { path: "invoice.id" }, subscriptionId: { path: "invoice.subscription" } };
+  const [sub, oneOff] = judge(replay(old, runs), runs, checks);
+  assert.equal(sub.status, "success");
+  assert.equal(sub.verdict, "red");
+  assert.equal(sub.silentWrongData, true);
+  assert.match(sub.failures[0].message, /subscriptionId is null/);
+  assert.equal(oneOff.verdict, "green", "a one-off invoice has no subscription to link");
+});
+
+test("an errored run is red but not silent", () => {
+  const [, oneOff] = judge(replay({ s: { path: "invoice.parent.subscription_details.subscription" } }, runs), runs, []);
+  assert.equal(oneOff.verdict, "red");
+  assert.equal(oneOff.silentWrongData, false);
+});
+
+test("amount mismatch and duplicate records fail", () => {
+  const bad = { amount: { literal: 1200 }, invoiceId: { literal: "in_x" }, subscriptionId: { literal: "sub_1" } };
+  const [first, second] = judge(replay(bad, runs), runs, checks);
+  assert.deepEqual(first.failures.map((f) => f.check.kind), ["equalsInput"]);
+  assert.deepEqual(second.failures.map((f) => f.check.kind), ["unique"]);
+});
+
+test("learnChecks keeps only fields that were never null", () => {
+  const learned = learnChecks([
+    { amount: 1, customerId: "c1", subscriptionId: "s1" },
+    { amount: 2, customerId: "c2", subscriptionId: null },
+  ]);
+  assert.deepEqual(learned, [{ kind: "notNull", field: "amount" }, { kind: "notNull", field: "customerId" }]);
+  assert.deepEqual(learnChecks([]), []);
+});
