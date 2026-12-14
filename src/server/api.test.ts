@@ -33,6 +33,8 @@ test("createApi serves the service routes and the product API, the same on Verce
     const providers = await fetch(`${base}/api/auth/providers`);
     assert.equal(providers.status, 200, "the product router is mounted");
     assert.equal((await fetch(`${base}/api/version`)).status, 200);
+    const hook = await fetch(`${base}/api/ingest/n8n`, { method: "POST", body: "{}" });
+    assert.equal(hook.status, 401, "the n8n webhook is mounted and closed without N8N_WEBHOOK_SECRET");
   } finally {
     await close();
   }

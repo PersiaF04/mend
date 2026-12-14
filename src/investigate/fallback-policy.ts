@@ -17,7 +17,7 @@ export interface FallbackBudget {
 
 export const DEFAULT_BUDGET: FallbackBudget = { attemptTimeoutMs: 120_000, allowFixture: true };
 
-const DEFAULT_FIXTURES_DIR = new URL("../../test/investigate/fixtures/", import.meta.url);
+const DEFAULT_FIXTURES_DIR = new URL("../../fixtures/investigate/", import.meta.url);
 export const TASK_FIXTURES: Readonly<Record<string, string>> = {
   "stripe-basil": "stripe-basil.json",
   "hubspot-pipelines-v1": "hubspot-pipelines-v1.json",
