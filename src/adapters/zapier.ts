@@ -31,7 +31,7 @@ type RawAction = string | { id?: string; key?: string; app?: string | { slug?: s
 interface RawZap {
   id: string; title: string; is_enabled?: boolean; updated_at?: string;
   last_successful_run_date?: string | null; links?: { html_editor?: string };
-  steps: Array<Omit<ZapierStep, "id" | "app" | "action"> & { action: RawAction }>;
+  steps: Array<Omit<ZapierStep, "app" | "action"> & { action: RawAction }>;
 }
 interface RawZapRun {
   id: string; zap_id: string | number; zap_title?: string; status: string;
@@ -45,7 +45,7 @@ const normaliseStep = (s: RawZap["steps"][number], i: number): ZapierStep => {
   const expanded = typeof s.action === "object" && s.action !== null ? s.action : null;
   const action = expanded ? String(expanded.id ?? expanded.key ?? "") : String(s.action);
   const app = expanded?.app ? (typeof expanded.app === "string" ? expanded.app : (expanded.app.slug ?? expanded.app.id)) : undefined;
-  return { ...s, id: String(i + 1), action, ...(app ? { app } : {}) };
+  return { ...s, id: s.id ? String(s.id) : String(i + 1), action, ...(app ? { app } : {}) };
 };
 
 const toWorkflow = (raw: RawZap, source: "api" | "export"): ZapierWorkflow => ({
