@@ -70,6 +70,14 @@ export function createOrchestrator(deps: { analyze(change: VendorChange): Promis
 
   return {
     onChange,
+    /** The change whose parked incident is waiting on this proof, if any (POST /api/approvals {proofId}). */
+    async changeForProof(proofId: string): Promise<string | undefined> {
+      for (const [changeId, threadId] of threads) {
+        const view = await deps.agent.getState(threadId);
+        if ((view.state as { proof?: { _id?: string } } | undefined)?.proof?._id === proofId) return changeId;
+      }
+      return undefined;
+    },
     incident: async (changeId: string) => deps.agent.getState(threadOf(changeId)),
     /** The in-app Approve button (backup to Slack) and the phone page land here. */
     decide: async (changeId: string, decision: Decision) => deps.agent.resume(threadOf(changeId), decision),
