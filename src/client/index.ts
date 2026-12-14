@@ -1,0 +1,86 @@
+import type { Decision } from "../agent/ports.ts";
+import type {
+  Approval, CheckResult, Failure, Fix, Impact, Patch, Platform, Proof, ProofRun, VendorChange, Workflow,
+} from "../core/types.ts";
+import type { VersionInfo } from "../version.ts";
+
+export type {
+  Approval, CheckResult, Decision, Failure, Fix, Impact, Patch, Platform, Proof, ProofRun, VendorChange, VersionInfo, Workflow,
+};
+
+export interface HealthResponse { ok: boolean; error?: string }
+export interface ShipResponse { id: string }
+export interface ProveRequest { workflowId: string; fix: "naive" | "structural" }
+export interface ApproveRequest { proofId: string; by?: string }
+export interface SearchResponse { results: Fix[] }
+export interface ApprovalsResponse { approvals: Approval[] }
+export interface SecondBreakResponse { failureId: string }
+
+export class MendClientError extends Error {
+  readonly status: number;
+  readonly body: unknown;
+
+  constructor(status: number, message: string, body: unknown) {
+    super(message);
+    this.name = "MendClientError";
+    this.status = status;
+    this.body = body;
+  }
+}
+
+export interface ClientOptions {
+  baseUrl: string;
+  token?: string;
+  fetch?: typeof globalThis.fetch;
+}
+
+export function createClient(opts: ClientOptions) {
+  const base = opts.baseUrl.replace(/\/+$/, "");
+  const fetchFn = opts.fetch ?? globalThis.fetch;
+  const enc = encodeURIComponent;
+
+  async function request<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+    const headers: Record<string, string> = {};
+    if (opts.token) headers.authorization = `Bearer ${opts.token}`;
+    if (body !== undefined) headers["content-type"] = "application/json";
+    const res = await fetchFn(`${base}${path}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+    const text = await res.text();
+    const data: unknown = text ? JSON.parse(text) : undefined;
+    if (!res.ok) {
+      const msg = (data && typeof data === "object" && "error" in data && typeof data.error === "string")
+        ? data.error
+        : `HTTP ${res.status}`;
+      throw new MendClientError(res.status, msg, data);
+    }
+    return data as T;
+  }
+
+  return {
+    eventsUrl: () => `${base}/api/events`,
+    healthz: () => request<HealthResponse>("GET", "/healthz"),
+    readyz: () => request<HealthResponse>("GET", "/readyz"),
+    version: () => request<VersionInfo>("GET", "/api/version"),
+    workflows: () => request<Workflow[]>("GET", "/api/workflows"),
+    impacts: (changeId?: string) =>
+      request<Impact[]>("GET", changeId ? `/api/impacts?changeId=${enc(changeId)}` : "/api/impacts"),
+    failure: (id: string) => request<Failure>("GET", `/api/failures/${enc(id)}`),
+    failureMatches: (id: string) => request<SearchResponse>("GET", `/api/failures/${enc(id)}/matches`),
+    proof: (id: string) => request<Proof>("GET", `/api/proofs/${enc(id)}`),
+    prove: (input: ProveRequest) => request<Proof>("POST", "/api/proofs", input),
+    shipChange: (change: Partial<VendorChange>) => request<ShipResponse>("POST", "/api/changes", change),
+    shipChangeById: (id: string) => request<ShipResponse>("POST", `/api/changes/${enc(id)}/ship`),
+    search: (q: string) => request<SearchResponse>("GET", `/api/search?q=${enc(q)}`),
+    approvals: () => request<ApprovalsResponse>("GET", "/api/approvals"),
+    approve: (input: ApproveRequest) => request<Approval>("POST", "/api/approvals", input),
+    secondBreak: () => request<SecondBreakResponse>("POST", "/api/demo/second-break"),
+    incident: (changeId: string) => request<Record<string, unknown>>("GET", `/api/incidents/${enc(changeId)}`),
+    decide: (changeId: string, decision: Decision) =>
+      request<Record<string, unknown>>("POST", `/api/incidents/${enc(changeId)}/decision`, decision),
+  };
+}
+
+export type MendClient = ReturnType<typeof createClient>;
