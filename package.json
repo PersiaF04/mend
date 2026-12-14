@@ -12,7 +12,8 @@
     "test": "node --test --test-concurrency=1 \"src/**/*.test.ts\"",
     "report": "node src/report/cli.ts",
     "fixtures": "node scripts/seed-fixtures.ts",
-    "demo": "node src/demo/run.ts"
+    "demo": "node src/demo/run.ts",
+    "seed": "node scripts/seed.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

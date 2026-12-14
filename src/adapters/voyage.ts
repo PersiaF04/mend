@@ -2,6 +2,8 @@
  * Voyage embeddings through the Atlas Model API (`https://ai.mongodb.com/v1`).
  * The key is an Atlas Model API key, never committed: `VOYAGE_API_KEY`.
  */
+import type { EmbeddingAdapter } from "./types.ts";
+
 export const VOYAGE_MODEL = "voyage-3.5";
 export const VOYAGE_DIMS = 1024;
 export const DEFAULT_VOYAGE_BASE_URL = "https://ai.mongodb.com/v1";
@@ -19,8 +21,9 @@ interface VoyageResponse {
   data: { embedding: number[]; index: number }[];
 }
 
-export class VoyageEmbedder {
+export class VoyageEmbedder implements EmbeddingAdapter {
   readonly dims = VOYAGE_DIMS;
+  readonly dimensions = VOYAGE_DIMS;
   readonly model = VOYAGE_MODEL;
   private readonly apiKey: string;
   private readonly baseUrl: string;
