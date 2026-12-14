@@ -2,39 +2,74 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "npm ci",
-  "buildCommand": "",
-  "outputDirectory": "web",
+  "buildCommand": "npm run build -w web",
+  "outputDirectory": "web/dist",
   "cleanUrls": true,
   "trailingSlash": false,
   "fluid": true,
-  "regions": ["cdg1"],
+  "regions": [
+    "cdg1"
+  ],
   "functions": {
-    "api/events.ts": { "maxDuration": 300 },
-    "api/[...path].ts": { "maxDuration": 60, "includeFiles": "VERSION" }
+    "api/events.ts": {
+      "maxDuration": 300
+    },
+    "api/[...path].ts": {
+      "maxDuration": 60,
+      "includeFiles": "VERSION"
+    }
   },
   "ignoreCommand": "[ -n \"$VERCEL_GIT_COMMIT_REF\" ] && [ \"$VERCEL_GIT_COMMIT_REF\" != main ] || git diff --quiet HEAD^ HEAD -- web src api vercel.json package.json package-lock.json",
   "git": {
     "deploymentEnabled": {
       "main": true,
-      "feat/**": false, "fix/**": false, "docs/**": false, "deploy/**": false,
-      "lane*/**": false, "devin/**": false, "claude/**": false
+      "feat/**": false,
+      "fix/**": false,
+      "docs/**": false,
+      "deploy/**": false,
+      "lane*/**": false,
+      "devin/**": false,
+      "claude/**": false
     }
   },
   "rewrites": [
-    { "source": "/healthz", "destination": "/api/[...path]" },
-    { "source": "/readyz", "destination": "/api/[...path]" },
-    { "source": "/api/:path*", "destination": "/api/[...path]" },
-    { "source": "/s", "destination": "/ship" },
-    { "source": "/a", "destination": "/approve" }
+    {
+      "source": "/healthz",
+      "destination": "/api/[...path]"
+    },
+    {
+      "source": "/readyz",
+      "destination": "/api/[...path]"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "/api/[...path]"
+    },
+    {
+      "source": "/((?!api/|assets/|healthz|readyz).*)",
+      "destination": "/app.html"
+    }
   ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; connect-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" },
-        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains" },
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; connect-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
       ]
     }
   ]
