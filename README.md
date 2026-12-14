@@ -29,7 +29,7 @@ An agency runs hundreds of client automations on n8n, Make and Zapier. When a ve
 - **Workspaces** for an agency, with members (owner, engineer, viewer) and invite links that expire after 7 days. Sign in with GitHub, or try the demo workspace.
 - **Clients**, each with a contact and a report email.
 - **Connections** to n8n, Make and Zapier per client. Keys are encrypted before they are stored and never sent back; you only ever see the last 4 characters. **Test connection** checks the key works.
-- **Approvals** in Slack (before and after, one Approve button), from a phone link, or in the app. A workspace can require two people to approve.
+- **Approvals** in Slack (before and after, one Approve button), from a single-use phone link, or in the app. Only signed-in members with the right role can approve, and a workspace can require two people.
 - **An audit log** of who approved, applied, rejected, connected and invited, and when. It is append-only.
 - **A client proof report:** one page per client with runs watched, breaks caught and bad records after the fix.
 
@@ -47,7 +47,7 @@ With a database (MongoDB Atlas Local in Docker, or your Atlas cluster in `MONGOD
 ```sh
 cp .env.example .env          # keep the local default, or paste your Atlas URI
 docker compose up -d          # Atlas Local, with Search and Vector Search
-npm run seed                  # the Stripe break, 3 clients x 3 platforms, 50 recorded runs
+npm run seed                  # the Stripe break, 3 clients x 3 platforms, 50 recorded runs, 90 days of history
 npm run demo                  # step through the story live; add --no-atlas to skip the database
 npm run report -- --client "Acme Gym"   # writes report.html, the client proof report
 ```
@@ -55,7 +55,7 @@ npm run report -- --client "Acme Gym"   # writes report.html, the client proof r
 Run the API and the web app:
 
 ```sh
-node src/server/main.ts       # API on http://localhost:3000 (MEND_SEED_FIXTURE=1 reseeds first)
+node src/server/main.ts       # API on http://localhost:3000; it reads what npm run seed wrote
 npm run dev -w web            # web app on http://localhost:5173
 ```
 
@@ -279,7 +279,8 @@ Key and details: [docs/architecture](docs/architecture/README.md).
 - Secrets live only in environment variables, never in git. [`.env.example`](.env.example) and [docs/DEPLOY.md](docs/DEPLOY.md) list the names.
 - Platform keys are sealed with AES-256-GCM (`MEND_ENCRYPTION_KEY`, with key rotation) and never returned by the API.
 - Sessions are signed httpOnly cookies (`MEND_SESSION_SECRET`). Shipping a change, approving and the demo routes need `MEND_TRIGGER_TOKEN`. The n8n webhook checks a shared secret, and Slack requests are verified with Slack's signing secret.
-- Replay uses recorded data in Mend's own sandbox, never a client's credentials.
+- Replay uses recorded data in Mend's own sandbox, never a client's credentials. Workflow expressions are evaluated by a restricted parser, not by running code.
+- Slack decisions come only from allowlisted people, must be fresh and count once. Phone approve links work once.
 - Request bodies are checked against the zod schemas, and changes are rate-limited.
 - Nothing is applied without a person.
 
@@ -289,7 +290,7 @@ Known gaps and their issues are in the [threat model](docs/security/THREAT-MODEL
 
 [`VERSION`](VERSION) is the single source of truth, and CI fails if `package.json` doesn't match it. `GET /api/version` returns `mend <version> (<git sha>)`. Mend follows [Semantic Versioning](https://semver.org/).
 
-To release, bump `VERSION` and `package.json` in a PR, merge it, then tag main: `git tag v0.1.0 && git push origin v0.1.0`. The [release workflow](.github/workflows/release.yml) publishes the GitHub Release with notes from the Conventional Commits since the last tag. Past releases: [CHANGELOG.md](CHANGELOG.md).
+To release, bump `VERSION` and `package.json` and run `npm run changelog` in one PR. It writes the version's section in CHANGELOG.md from the Conventional Commits since the last tag. Merge it, then tag main: `git tag v0.1.0 && git push origin v0.1.0`. The [release workflow](.github/workflows/release.yml) publishes that section as the GitHub Release. Past releases: [CHANGELOG.md](CHANGELOG.md).
 
 ## More
 
