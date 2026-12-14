@@ -121,6 +121,7 @@ export const InvestigationSchema = z.object({
   answer: z.string(),
   replacementFieldPath: z.string().optional(),
   sourceUrl: z.url(),
+  quote: z.string().optional(), // the sentence on the source page that says so, shown as evidence
   via: z.enum(["autocua", "recorded"]),
   foundAt: when,
 });
@@ -277,6 +278,22 @@ export const AuditEventSchema = z.object({
   at: when,
 });
 export type AuditEvent = z.infer<typeof AuditEventSchema>;
+
+/** Where a workspace's alerts and digests go. One document per workspace; `_id` is the workspaceId. */
+export const NotificationSettingsInputSchema = z.object({
+  /** A Slack channel name ("#client-alerts") or id ("C0123ABCD"); unset means no Slack posts. */
+  slackChannel: z.string().trim().regex(/^(#?[a-z0-9][a-z0-9._-]{0,79}|[CG][A-Z0-9]{8,})$/, "a Slack channel name or id").optional(),
+  emailRecipients: z.array(z.email()).max(20).default([]),
+  digest: z.enum(["off", "daily", "weekly"]).default("weekly"),
+  breakAlerts: z.boolean().default(true),
+});
+export const NotificationSettingsSchema = NotificationSettingsInputSchema.extend({
+  _id: id,
+  workspaceId: id,
+  updatedAt: when,
+  updatedBy: id.optional(),
+});
+export type NotificationSettings = z.infer<typeof NotificationSettingsSchema>;
 
 // ---- 90-day history (seeded for the demo workspace; read by the analytics endpoints) ----
 

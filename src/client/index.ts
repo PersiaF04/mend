@@ -1,4 +1,4 @@
-import type { Decision } from "../agent/ports.ts";
+import type { DecisionRequest as Decision } from "../agent/ports.ts";
 import type {
   Approval, CheckResult, Failure, Fix, Impact, Patch, Platform, Proof, ProofRun, VendorChange, Workflow,
 } from "../core/types.ts";

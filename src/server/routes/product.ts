@@ -19,6 +19,7 @@ import { clientRoutes } from "../../product/clients.ts";
 import { connectionRoutes } from "../../product/connections.ts";
 import { inviteRoutes } from "../../product/invites.ts";
 import { workspaceRoutes } from "../../product/workspaces.ts";
+import { notificationSettingsRoutes } from "../../notify/settings.ts";
 import { shareRoutes } from "../../share/routes.ts";
 
 export interface ProductDeps {
@@ -52,7 +53,7 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
 
 export function productRouter(deps: ProductDeps) {
   const env = deps.env ?? process.env;
-  const routes: Route[] = [...authRoutes, ...githubRoutes, ...workspaceRoutes, ...inviteRoutes, ...clientRoutes, ...connectionRoutes, ...auditRoutes, ...shareRoutes];
+  const routes: Route[] = [...authRoutes, ...githubRoutes, ...workspaceRoutes, ...inviteRoutes, ...clientRoutes, ...connectionRoutes, ...auditRoutes, ...notificationSettingsRoutes, ...shareRoutes];
   return async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
     const url = new URL(req.url ?? "/", "http://mend");
     for (const [method, pattern, handler] of routes) {
