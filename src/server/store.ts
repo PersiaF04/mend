@@ -1,0 +1,35 @@
+import type { Db } from "mongodb";
+import { collections } from "../core/db.ts";
+import { VendorChangeSchema, type VendorChange } from "../core/types.ts";
+import { BASIL } from "../impact/fixture.ts";
+import type { ApiStore } from "./app.ts";
+
+/** Changes the phone page and the e2e storyline can ship by id alone. */
+export const KNOWN_CHANGES: VendorChange[] = [BASIL];
+
+/** A full change from a request body: the body's fields over the known change with the same id (or vendor and version). */
+export function resolveChange(body: unknown, known: VendorChange[] = KNOWN_CHANGES): VendorChange {
+  const b = (body && typeof body === "object" ? body : {}) as Partial<VendorChange>;
+  const base = known.find((c) => c._id === b._id || (c.vendor === b.vendor && c.version === b.version));
+  return VendorChangeSchema.parse({ ...base, ...b });
+}
+
+/** The HTTP layer's view of Atlas. Shipping writes `vendor_changes`; the change stream does the rest. */
+export function mongoStore(db: Db): ApiStore {
+  const c = collections(db);
+  return {
+    workflows: () => c.workflows.find().sort({ client: 1, platform: 1 }).toArray(),
+    impacts: (filter = {}) => c.impacts.find(filter.changeId ? { changeId: filter.changeId } : {}).sort({ detectedAt: 1, _id: 1 }).toArray(),
+    failure: (id) => c.failures.findOne({ _id: id }),
+    proof: (id) => c.proofs.findOne({ _id: id }),
+    async shipChange(body) {
+      const change = resolveChange(body);
+      // Replace, not insert: re-shipping during rehearsals fires the stream again.
+      await c.vendorChanges.replaceOne({ _id: change._id }, change, { upsert: true });
+      return { id: change._id };
+    },
+    async ping() {
+      await db.command({ ping: 1 });
+    },
+  };
+}
