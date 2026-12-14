@@ -73,3 +73,7 @@ Mend
 import { Notifications } from "./routes/product/settings/notifications.tsx";
 { path: "/onboarding/scan", name: "First scan", element: <Placeholder name="First scan" /> },
 { path: "/settings/notifications", name: "Notifications", element: <Notifications /> },
+import { SignIn } from "./routes/product/sign-in.tsx";
+{ path: "/sign-in", name: "Sign in", element: <SignIn /> },
+import { InviteAccept } from "./routes/product/InviteAccept.tsx";
+{ path: "/invite/:token", name: "Join workspace", element: <InviteAccept /> },
