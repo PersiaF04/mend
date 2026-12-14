@@ -1,0 +1,24 @@
+{
+  "display_information": {
+    "name": "Mend",
+    "description": "Tells you which client workflows a vendor change will break — and proves the fix.",
+    "background_color": "#1a1a2e"
+  },
+  "features": {
+    "bot_user": {
+      "display_name": "Mend"
+    }
+  },
+  "oauth_config": {
+    "scopes": {
+      "bot": ["chat:write"]
+    }
+  },
+  "settings": {
+    "interactivity": {
+      "is_enabled": true,
+      "request_url": "https://mend.example.com/api/slack/interactions"
+    },
+    "org_deploy_enabled": false
+  }
+}
