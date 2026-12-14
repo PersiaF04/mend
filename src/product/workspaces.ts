@@ -2,10 +2,11 @@
 import { MongoServerError } from "mongodb";
 import { z } from "zod";
 import { RoleSchema, WorkspaceSchema, type Member } from "../core/types.ts";
-import type { Ctx, Route } from "../server/routes/product.ts";
+import type { Ctx, Route } from "./route.ts";
 import { issueSession, requireSession, sessionSecret } from "../auth/session.ts";
 import { recordAudit } from "./audit.ts";
 import { newId, productCollections } from "./db.ts";
+import { cleanupRemovedMember } from "./lifecycle/members.ts";
 import { DEMO_USER } from "./demo.ts";
 import { HttpError, sendJson } from "./http.ts";
 
@@ -95,7 +96,8 @@ export const workspaceRoutes: Route[] = [
       if (!target) throw new HttpError(404, "not_found", "no such member");
       await lastOwnerGuard(ctx, target);
       await members.deleteOne({ _id: target._id, workspaceId: session.ws });
-      await recordAudit(ctx.db, { workspaceId: session.ws, actor: session.uid, action: "delete", target: { type: "member", id: target._id } });
+      const cleanup = await cleanupRemovedMember(ctx.db, session.ws, target.userId);
+      await recordAudit(ctx.db, { workspaceId: session.ws, actor: session.uid, action: "delete", target: { type: "member", id: target._id }, detail: { ...cleanup } });
       sendJson(ctx.res, 200, { ok: true });
     },
   ],

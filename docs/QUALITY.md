@@ -50,7 +50,7 @@ Mend has to be the most usable, product-ready app we've made, and look right on 
 - WCAG AA contrast, a visible focus ring, labels on every control, and a keyboard path through the whole flow.
 
 ## The gate
-`test/quality/` opens every `web/*.html` (or `design/` while `web/` is empty) at both sizes and checks:
+`test/quality/` builds the React app and opens every route in `web/src/App.tsx` from `web/dist`, at both sizes, and checks the following. Before the build exists it falls back to `web/*.html`, then to `design/`.
 
 | check | fails when |
 |---|---|
@@ -63,7 +63,14 @@ Mend has to be the most usable, product-ready app we've made, and look right on 
 | words | a banned word in visible text |
 | a11y | axe-core finds a serious or critical violation |
 | no shift | a key element that isn't animating moves more than 2px in the 3s after load |
+| focus order | Tab lands on something hidden or without a visible focus ring, jumps back up the page, or meets a positive `tabindex` |
+| route shift | a client-side route change scores more than 0.01 layout shift (no click, so no input exemption) |
+| reduced motion | with `prefers-reduced-motion: reduce`, anything still animates for over 50ms or loops forever |
 
-Run it locally: `cd test/quality && npm install && npm run audit`. Screenshots, videos and the table land in `test/quality/out/`.
+"1 primary" runs on every route in `App.tsx`, product pages included, so each screen has exactly one primary button. The header counts too.
+
+Each ported demo route that has a `design/` counterpart (`/` → `home.html`, `/break` → `break.html`) is also screenshotted next to it, and the summary reports the percentage of pixels that differ. That figure is informational and never fails the build.
+
+Run it locally: `npm run build -w web && cd test/quality && npm install && npm run audit`. Screenshots, videos and the table land in `test/quality/out/`.
 
 Some of this needs a person's eye: the 10-second test, "the thing itself", decorative tags, charts and the offline state. Quality reviews of `web/` pull requests are filed as issues labelled `quality`.

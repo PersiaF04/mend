@@ -4,6 +4,8 @@
  * behind an injected interface, so the server runs with stubs until each lands.
  */
 import type { AgentPorts, Decision } from "../agent/ports.ts";
+import type { Db } from "mongodb";
+import { COLLECTIONS } from "../core/db.ts";
 import type { Impact, VendorChange } from "../core/types.ts";
 import { silentLog, type Logger } from "./log.ts";
 
@@ -25,16 +27,10 @@ export interface StageSink {
   write(collection: "matches" | "proofs", doc: { _id: string } & Record<string, unknown>): Promise<void>;
 }
 
-/** Wraps the agent's ports so memory matches and proofs are written as they happen. */
+/** Wraps the agent's ports so proofs are written as they happen (wire.ts writes the memory matches, one per hit). */
 export function stagePorts(inner: AgentPorts, sink: StageSink): AgentPorts {
   return {
     ...inner,
-    async similar(investigation) {
-      const matches = await inner.similar(investigation);
-      const fixes = matches.map(({ embedding: _e, ...fix }) => fix);
-      await sink.write("matches", { _id: `match-${investigation._id}`, investigationId: investigation._id, failureId: investigation.failureId, fixes, matchedAt: new Date() });
-      return matches;
-    },
     async prove(fix) {
       const proof = await inner.prove(fix);
       await sink.write("proofs", proof);
@@ -47,9 +43,34 @@ export class UnknownIncident extends Error {
   override name = "UnknownIncident";
 }
 
-export function createOrchestrator(deps: { analyze(change: VendorChange): Promise<Impact[]>; agent: IncidentAgent; log?: Logger }) {
+/** Where a change's incident thread is recorded: Atlas in production (#514), memory in tests. */
+export interface IncidentIndex {
+  put(ref: { changeId: string; threadId: string; proofId?: string }): Promise<void>;
+  threadOf(changeId: string): Promise<string | undefined>;
+  changeForProof(proofId: string): Promise<string | undefined>;
+}
+
+export function memoryIncidents(): IncidentIndex {
+  const refs = new Map<string, { threadId: string; proofId?: string }>();
+  return {
+    put: async ({ changeId, ...ref }) => void refs.set(changeId, ref),
+    threadOf: async (changeId) => refs.get(changeId)?.threadId,
+    changeForProof: async (proofId) => [...refs].find(([, r]) => r.proofId === proofId)?.[0],
+  };
+}
+
+export function mongoIncidents(db: Db): IncidentIndex {
+  const col = db.collection<{ _id: string; threadId: string; proofId?: string; at: Date }>(COLLECTIONS.incidents);
+  return {
+    put: async ({ changeId, ...ref }) => void (await col.replaceOne({ _id: changeId }, { ...ref, at: new Date() }, { upsert: true })),
+    threadOf: async (changeId) => (await col.findOne({ _id: changeId }))?.threadId,
+    changeForProof: async (proofId) => (await col.findOne({ proofId }, { sort: { at: -1 } }))?._id,
+  };
+}
+
+export function createOrchestrator(deps: { analyze(change: VendorChange): Promise<Impact[]>; agent: IncidentAgent; log?: Logger; incidents?: IncidentIndex }) {
   const log = deps.log ?? silentLog;
-  const threads = new Map<string, string>(); // changeId → latest incident thread
+  const index = deps.incidents ?? memoryIncidents();
 
   /** Runs when a change is shipped; returns once the incident is parked for approval. */
   async function onChange(change: VendorChange): Promise<{ impacts: Impact[]; incident?: IncidentView }> {
@@ -57,13 +78,14 @@ export function createOrchestrator(deps: { analyze(change: VendorChange): Promis
     log("info", "impacts flagged", { changeId: change._id, impacts: impacts.length });
     if (!impacts.length) return { impacts };
     const incident = await deps.agent.startIncident(change._id, `incident-${change._id}-${Date.now()}`);
-    threads.set(change._id, incident.threadId);
-    log("info", "incident parked", { changeId: change._id, threadId: incident.threadId, status: incident.status });
+    const proofId = (incident.state as { proof?: { _id?: string } } | undefined)?.proof?._id;
+    await index.put({ changeId: change._id, threadId: incident.threadId, ...(proofId && { proofId }) });
+    log("info", "incident parked", { changeId: change._id, incidentId: incident.threadId, status: incident.status });
     return { impacts, incident };
   }
 
-  const threadOf = (changeId: string) => {
-    const t = threads.get(changeId);
+  const threadOf = async (changeId: string) => {
+    const t = await index.threadOf(changeId);
     if (!t) throw new UnknownIncident(`no incident for change ${changeId}`);
     return t;
   };
@@ -71,16 +93,10 @@ export function createOrchestrator(deps: { analyze(change: VendorChange): Promis
   return {
     onChange,
     /** The change whose parked incident is waiting on this proof, if any (POST /api/approvals {proofId}). */
-    async changeForProof(proofId: string): Promise<string | undefined> {
-      for (const [changeId, threadId] of threads) {
-        const view = await deps.agent.getState(threadId);
-        if ((view.state as { proof?: { _id?: string } } | undefined)?.proof?._id === proofId) return changeId;
-      }
-      return undefined;
-    },
-    incident: async (changeId: string) => deps.agent.getState(threadOf(changeId)),
+    changeForProof: (proofId: string): Promise<string | undefined> => index.changeForProof(proofId),
+    incident: async (changeId: string) => deps.agent.getState(await threadOf(changeId)),
     /** The in-app Approve button (backup to Slack) and the phone page land here. */
-    decide: async (changeId: string, decision: Decision) => deps.agent.resume(threadOf(changeId), decision),
+    decide: async (changeId: string, decision: Decision) => deps.agent.resume(await threadOf(changeId), decision),
   };
 }
 export type Orchestrator = ReturnType<typeof createOrchestrator>;

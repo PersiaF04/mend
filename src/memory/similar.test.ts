@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { failureQuery, similar, type Embedder, type FixStore } from "./similar.ts";
+import type { Fix } from "../core/types.ts";
+import { failureQuery, similar, toMatches, type Embedder, type FixStore } from "./similar.ts";
 import type { Document } from "./pipelines.ts";
 
 const failure = { message: "Renewal deal has no subscription id", fieldPath: "invoice.subscription", vendor: "stripe" };
@@ -37,6 +38,8 @@ test("uses $rankFusion and labels hits from scoreDetails", async () => {
   assert.deepEqual(tokens, ["invoice.subscription"]);
   assert.deepEqual(res.hits.map((h) => h.label), ["lexical #1 · semantic #2 → fused #1", "lexical — · semantic #1 → fused #2"]);
   assert.equal(res.hits[0]!.score, 0.03);
+  assert.deepEqual(res.hits[1]!.scoreDetails.pipelines, [{ pipeline: "semantic", rank: 1, weight: 1, contribution: 1 / 61 }]);
+  assert.equal(res.hits[0]!.scoreDetails.value, 1 / 61 + 1 / 62);
   assert.equal((res.hits[0]!.fix as any)._scoreDetails, undefined, "meta fields stripped");
 });
 
@@ -60,4 +63,75 @@ test("falls back to both pipelines plus app RRF when $rankFusion is missing", as
 test("other errors are not swallowed", async () => {
   const fixes = store(() => { throw Object.assign(new Error("auth failed"), { code: 18 }); });
   await assert.rejects(similar(failure, { fixes, embedder: embedder([]) }), /auth failed/);
+});
+
+test("weights reach both $rankFusion and the app fallback, and show in scoreDetails", async () => {
+  const weights = { lexical: 1, semantic: 3 };
+  const rf = store(() => []);
+  await similar(failure, { fixes: rf, embedder: embedder([]), weights });
+  assert.deepEqual((rf.calls[0]![0] as any).$rankFusion.combination.weights, weights);
+  const app = store((p) => {
+    const s = p[0] as any;
+    if (s.$rankFusion) throw Object.assign(new Error("Unrecognized pipeline stage name: '$rankFusion'"), { code: 40324 });
+    return s.$search ? [fix("a"), fix("b")] : [fix("c"), fix("d")];
+  });
+  const res = await similar(failure, { fixes: app, embedder: embedder([]), weights });
+  assert.deepEqual(res.hits.map((h) => h.fix._id), ["c", "d", "a", "b"], "semantic outranks lexical at 1:3");
+  assert.equal(res.hits[0]!.scoreDetails.pipelines[0]!.weight, 3);
+});
+
+test("when Voyage fails, falls back to Atlas Search alone instead of throwing", async () => {
+  const down: Embedder = { embed: async () => { throw new Error("Voyage embeddings failed: 503 overloaded"); } };
+  const fixes = store(() => [fix("a"), fix("b")]);
+  const res = await similar(failure, { fixes, embedder: down, limit: 1 });
+  assert.equal(res.method, "text-only");
+  assert.match(res.note, /503 overloaded/);
+  assert.equal(fixes.calls.length, 1);
+  assert.ok((fixes.calls[0]![0] as any).$search, "lexical pipeline only");
+  assert.deepEqual(fixes.calls[0]!.at(-1), { $project: { embedding: 0 } });
+  assert.deepEqual(res.hits.map((h) => [h.fix._id, h.label]), [["a", "lexical #1 · semantic — → fused #1"]]);
+});
+
+test("app fallback keeps the Atlas Search hits when Vector Search fails, but not the reverse", async () => {
+  const noRankFusion = Object.assign(new Error("Unrecognized pipeline stage name: '$rankFusion'"), { code: 40324 });
+  const vectorDown = store((p) => {
+    const s = p[0] as any;
+    if (s.$rankFusion) throw noRankFusion;
+    if (s.$vectorSearch) throw new Error("index fixes_vector not ready");
+    return [fix("a"), fix("b")];
+  });
+  const res = await similar(failure, { fixes: vectorDown, embedder: embedder([]), limit: 2 });
+  assert.equal(res.method, "text-only");
+  assert.match(res.note, /fixes_vector not ready/);
+  assert.deepEqual(res.hits.map((h) => [h.fix._id, h.label]), [["a", "lexical #1 · semantic — → fused #1"], ["b", "lexical #2 · semantic — → fused #2"]]);
+
+  const searchDown = store((p) => {
+    const s = p[0] as any;
+    if (s.$rankFusion) throw noRankFusion;
+    if (s.$search) throw new Error("index fixes_search not found");
+    return [fix("a")];
+  });
+  await assert.rejects(similar(failure, { fixes: searchDown, embedder: embedder([]) }), /fixes_search not found/);
+});
+
+test("equal scores go newest approved first, renumbered (rehearsals approve the same fix again)", async () => {
+  const details = { details: [{ inputPipelineName: "lexical", rank: 1 }, { inputPipelineName: "semantic", rank: 1 }] };
+  const s = store(() => [
+    { ...fix("older"), approvedAt: new Date("2026-12-14T20:00:00Z"), _score: 0.0328, _scoreDetails: details },
+    { ...fix("newer"), approvedAt: new Date("2026-12-14T20:05:00Z"), _score: 0.0328, _scoreDetails: details },
+    { ...fix("weaker"), approvedAt: new Date("2026-12-15T00:00:00Z"), _score: 0.01, _scoreDetails: details },
+  ]);
+  const res = await similar(failure, { fixes: s, embedder: embedder([]) });
+  assert.deepEqual(res.hits.map((h) => [h.fix._id, h.fused]), [["newer", 1], ["older", 2], ["weaker", 3]]);
+  assert.match(res.hits[1]!.label, /fused #2$/);
+});
+
+test("toMatches turns each hit into a contract `matches` doc (#161)", () => {
+  const fix = { _id: "fix-old-1", workflowId: "wf-bloom" } as Fix;
+  const now = new Date("2026-12-15T10:00:00Z");
+  const [m] = toMatches(
+    [{ fix, score: 0.03, fused: 1, ranks: { lexical: 1, semantic: 2 }, label: "lexical #1 · semantic #2 → fused #1", scoreDetails: { pipelines: [] } as never }],
+    { investigationId: "inv-chg", changeId: "chg", now },
+  );
+  assert.deepEqual(m, { _id: "match-inv-chg-fix-old-1", changeId: "chg", fixId: "fix-old-1", workflowId: "wf-bloom", label: "lexical #1 · semantic #2 → fused #1", ranks: { lexical: 1, semantic: 2 }, fused: 1, score: 0.03, createdAt: now });
 });

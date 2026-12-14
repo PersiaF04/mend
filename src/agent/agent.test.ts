@@ -25,9 +25,9 @@ test("parks at approval with the fix and proof, then applies and remembers on ap
   assert.equal(parked.pending?.proof.verdict, "green");
   assert.deepEqual(calls, ["impacts", "investigate", "similar", "fix", "prove"]);
 
-  const done = await agent.resume("t-approve", { approved: true, by: "persia" });
+  const done = await agent.resume("t-approve", { decision: "approved", by: "persia", channel: "app" });
   assert.equal(done.status, "applied");
-  assert.deepEqual(calls.slice(5), ["apply", "remember"]);
+  assert.deepEqual(calls.slice(5), ["decide", "remember"]);
   assert.equal(done.state.decision?.by, "persia");
 });
 
@@ -35,13 +35,25 @@ test("a rejection ends the incident without applying", async () => {
   const { ports, calls } = recording();
   const agent = createAgent(ports, new MemorySaver());
   await agent.startIncident("chg-stripe-basil", "t-reject");
-  const done = await agent.resume("t-reject", { approved: false, note: "not today" });
+  const done = await agent.resume("t-reject", { decision: "rejected", by: "persia", channel: "slack", note: "not today" });
   assert.equal(done.status, "rejected");
-  assert.ok(!calls.includes("apply"));
+  assert.deepEqual(calls.slice(5), ["decide"], "the rejection is recorded through the one approval path (#157)");
+  assert.equal(done.state.applied?.applied, false);
 });
 
 test("resume refuses an incident that is not waiting", async () => {
   const agent = createAgent(stubPorts, new MemorySaver());
-  await assert.rejects(agent.resume("t-missing", { approved: true }), /not waiting/);
+  await assert.rejects(agent.resume("t-missing", { decision: "approved", by: "persia", channel: "app" }), /not waiting/);
   assert.equal((await agent.getState("t-missing")).status, "unknown");
+});
+
+test("a failed platform apply is reported, not remembered (#380)", async () => {
+  const { ports, calls } = recording();
+  ports.decide = async (fix) => (calls.push("decide"), { workflowId: fix.workflowId, applied: false, detail: "n8n: 401 unauthorized" });
+  const agent = createAgent(ports, new MemorySaver());
+  await agent.startIncident("chg-stripe-basil", "t-apply-failed");
+  const done = await agent.resume("t-apply-failed", { decision: "approved", by: "persia", channel: "app" });
+  assert.equal(done.status, "apply_failed");
+  assert.equal(done.state.applied?.detail, "n8n: 401 unauthorized");
+  assert.ok(!calls.includes("remember"), "an unapplied fix must not enter memory");
 });

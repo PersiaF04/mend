@@ -27,6 +27,7 @@ test("demo sign-in seeds Northlight's clients, connections and workflows, idempo
     for (const c of conns) assert.equal("secret" in ConnectionViewSchema.parse(c), false);
     assert.equal((await p.db.collection("workflows").findOne({ _id: "wf-acme-n8n-send-invoice" as never }))?.workspaceId, "ws-northlight");
     assert.equal((await p.db.collection("workflows").findOne({ _id: "wf-elsewhere" as never }))?.workspaceId, "ws-x");
+    assert.ok((await p.db.collection("run_daily").countDocuments({ "meta.workspaceId": "ws-northlight" })) > 0, "90-day history seeded");
 
     // The demo user reads and can't change anything here.
     assert.equal((await p.call("POST", "/api/clients", { name: "Nope" }, demo)).json.error.code, "demo_read_only");

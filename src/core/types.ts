@@ -78,6 +78,14 @@ export const VendorChangeSchema = z.object({
 export type VendorChange = z.infer<typeof VendorChangeSchema>;
 
 /** One affected (workflow, node, field path) for a change. Written before anything fails. */
+/** Where in a node a changed vendor field is read, for the UI to highlight: node "Get invoice", `$json.subscription`. */
+export const ImpactHitSchema = z.object({
+  nodeId: z.string(), // the platform's node, module or step id (the node name when the definition has none)
+  nodeName: z.string(),
+  fieldPath: z.string(), // the read as written in the node; the vendor path when the definition is unknown
+});
+export type ImpactHit = z.infer<typeof ImpactHitSchema>;
+
 export const ImpactSchema = z.object({
   _id: id,
   workspaceId: id.optional(), // the owning agency; optional until every writer sets it (#149)
@@ -89,6 +97,7 @@ export const ImpactSchema = z.object({
   fieldPath: z.string(),
   /** high: a raw HTTP/webhook node reads a removed field; medium: removed via a native node, or changed via HTTP; low: changed via a native node. */
   severity: z.enum(["high", "medium", "low"]).default("medium"),
+  hits: z.array(ImpactHitSchema).optional(), // the exact reads, from the field-level dependency map (src/impact/deps)
   detectedAt: when,
 });
 export type Impact = z.infer<typeof ImpactSchema>;
@@ -121,6 +130,7 @@ export const InvestigationSchema = z.object({
   answer: z.string(),
   replacementFieldPath: z.string().optional(),
   sourceUrl: z.url(),
+  quote: z.string().optional(), // the sentence on the source page that says so, shown as evidence
   via: z.enum(["autocua", "recorded"]),
   foundAt: when,
 });
@@ -188,6 +198,26 @@ export const ApprovalSchema = z.object({
   appliedAt: when.optional(), // set once the patch is live on the platform
 });
 export type Approval = z.infer<typeof ApprovalSchema>;
+
+/** One fix-memory hit for a failure or change (#161): the "matches 2 past breaks" beat. */
+export const MatchSchema = z.object({
+  _id: id,
+  workspaceId: id.optional(),
+  failureId: id.optional(),
+  changeId: id.optional(),
+  fixId: id, // the remembered fix that matched
+  workflowId: id.optional(), // the workflow that fix was written for
+  label: z.string(), // "lexical #1 · semantic #2 → fused #1"
+  ranks: z.object({ lexical: z.number().int().positive().optional(), semantic: z.number().int().positive().optional() }),
+  fused: z.number().int().positive(),
+  score: z.number().optional(),
+  createdAt: when,
+});
+export type Match = z.infer<typeof MatchSchema>;
+
+/** The signed receipt for an approval decision; `_id` mirrors the approval it signs (#161). */
+export const ApprovalReceiptSchema = z.object({ _id: id, hash: z.string().regex(/^[0-9a-f]{64}$/), signedAt: when });
+export type ApprovalReceipt = z.infer<typeof ApprovalReceiptSchema>;
 
 // ---- Product layer (#149): the agency, its people, clients and platform accounts ----
 
@@ -278,6 +308,22 @@ export const AuditEventSchema = z.object({
 });
 export type AuditEvent = z.infer<typeof AuditEventSchema>;
 
+/** Where a workspace's alerts and digests go. One document per workspace; `_id` is the workspaceId. */
+export const NotificationSettingsInputSchema = z.object({
+  /** A Slack channel name ("#client-alerts") or id ("C0123ABCD"); unset means no Slack posts. */
+  slackChannel: z.string().trim().regex(/^(#?[a-z0-9][a-z0-9._-]{0,79}|[CG][A-Z0-9]{8,})$/, "a Slack channel name or id").optional(),
+  emailRecipients: z.array(z.email()).max(20).default([]),
+  digest: z.enum(["off", "daily", "weekly"]).default("weekly"),
+  breakAlerts: z.boolean().default(true),
+});
+export const NotificationSettingsSchema = NotificationSettingsInputSchema.extend({
+  _id: id,
+  workspaceId: id,
+  updatedAt: when,
+  updatedBy: id.optional(),
+});
+export type NotificationSettings = z.infer<typeof NotificationSettingsSchema>;
+
 // ---- 90-day history (seeded for the demo workspace; read by the analytics endpoints) ----
 
 /** One workflow's runs on one UTC day. `run_daily` is a time-series collection on `day`, meta `meta`. */
@@ -318,3 +364,29 @@ export const IncidentSchema = z.object({
   summary: z.string(),
 });
 export type Incident = z.infer<typeof IncidentSchema>;
+
+// ---- analytics responses (GET /api/stats/overview, /api/clients/:id/reliability, /api/vendors/upcoming) ----
+
+/** One UTC day of a series: runs, failed runs, that day's uptime and the 7-day rolling uptime (0..1). */
+export const SeriesPointSchema = z.object({
+  day: when,
+  runs: z.number().int().nonnegative(),
+  failed: z.number().int().nonnegative(),
+  uptime: z.number().min(0).max(1),
+  uptime7d: z.number().min(0).max(1),
+});
+export type SeriesPoint = z.infer<typeof SeriesPointSchema>;
+
+export const StatsOverviewSchema = z.object({
+  workflowsGuarded: z.number().int().nonnegative(),
+  breaksCaughtBeforeCustomers: z.number().int().nonnegative(),
+  breaksTotal: z.number().int().nonnegative(),
+  meanMinutesToProvenFix: z.number().nonnegative().nullable(), // null until a break has been caught
+  hoursSaved: z.number().nonnegative(),
+  /** How hoursSaved is counted, in plain words for a "Details" disclosure. */
+  hoursSavedBasis: z.string(),
+  runs90d: z.number().int().nonnegative(),
+  uptime90d: z.number().min(0).max(1),
+  series: z.array(SeriesPointSchema), // 90 days, densified: one point per day
+});
+export type StatsOverview = z.infer<typeof StatsOverviewSchema>;

@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 import { RoleSchema, type Invite } from "../core/types.ts";
-import type { Route } from "../server/routes/product.ts";
+import type { Route } from "./route.ts";
 import { sessionSecret, sign, verify } from "../auth/session.ts";
 import { recordAudit } from "./audit.ts";
 import { newId, productCollections } from "./db.ts";
@@ -27,7 +27,7 @@ export const inviteRoutes: Route[] = [
       const expiresAt = new Date(ctx.now().getTime() + INVITE_DAYS * 86_400_000);
       const invite: Invite = { _id: newId("inv"), workspaceId: session.ws, role, createdBy: session.uid, expiresAt };
       await productCollections(ctx.db).invites.insertOne(invite);
-      const token = sign({ inv: invite._id, ws: session.ws, exp: Math.floor(expiresAt.getTime() / 1000) }, sessionSecret(ctx.env));
+      const token = sign({ inv: invite._id, ws: session.ws, exp: Math.floor(expiresAt.getTime() / 1000) }, sessionSecret(ctx.env), "invite");
       await recordAudit(ctx.db, { workspaceId: session.ws, actor: session.uid, action: "invite", target: { type: "invite", id: invite._id }, detail: { role } });
       sendJson(ctx.res, 201, { invite, token, path: `/join?token=${encodeURIComponent(token)}` });
     },
@@ -57,7 +57,7 @@ export const inviteRoutes: Route[] = [
     async (ctx) => {
       const s = realUser(ctx);
       const { token } = await ctx.body(AcceptBody);
-      const t = verify<Token>(token, sessionSecret(ctx.env));
+      const t = verify<Token>(token, sessionSecret(ctx.env), "invite");
       if (!t || typeof t.exp !== "number" || t.exp * 1000 < ctx.now().getTime()) throw new HttpError(400, "invite_invalid", "this invite link is invalid or has expired");
       const { invites, members } = productCollections(ctx.db);
       // Single use: only an unaccepted, unexpired invite for this workspace flips to accepted.

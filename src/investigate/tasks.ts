@@ -1,16 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-
-// Temporary local contract; lane 0's Investigation in src/core/types.ts replaces this once merged.
-export interface Investigation {
-  _id: string;
-  failureId?: string;
-  question: string;
-  answer: string;
-  replacementFieldPath?: string;
-  sourceUrl: string;
-  via: "autocua" | "recorded";
-  foundAt: Date;
-}
+import { InvestigationSchema, type Investigation } from "../core/types.ts";
 
 export interface InvestigationTask {
   readonly id: string;
@@ -33,7 +22,7 @@ export interface AutoCuaFixture {
   standInNote?: string;
 }
 
-const DEFAULT_FIXTURES_DIR = new URL("../../test/investigate/fixtures/", import.meta.url);
+const DEFAULT_FIXTURES_DIR = new URL("../../fixtures/investigate/", import.meta.url);
 
 export const INVESTIGATION_TASKS: readonly InvestigationTask[] = [
   {
@@ -63,7 +52,7 @@ export function parseRecordedInvestigation(id: string, raw: AutoCuaFixture): Inv
   const sourceUrl = new URL(raw.sourceUrl).toString();
   const foundAt = new Date(raw.recordedAt);
   if (Number.isNaN(foundAt.getTime())) throw new Error(`Invalid recordedAt for "${id}"`);
-  return {
+  return InvestigationSchema.parse({
     _id: `inv-${id}`,
     question: taskFor(id)?.task ?? raw.task ?? id,
     answer,
@@ -71,7 +60,7 @@ export function parseRecordedInvestigation(id: string, raw: AutoCuaFixture): Inv
     sourceUrl,
     via: "recorded",
     foundAt,
-  };
+  });
 }
 
 export function fixtureFor(id: string, fixturesDir: URL = DEFAULT_FIXTURES_DIR): Investigation | undefined {

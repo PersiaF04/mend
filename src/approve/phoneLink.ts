@@ -1,12 +1,16 @@
 /**
  * Phone-approve links (lane 5): the phone page opens a link the app signed with
  * an HMAC so the endpoint can trust the fix/proof pair without a login.
- * Signature input is `mend-phone/v1:<fixId>:<proofId>:<expires epoch ms>`.
+ * Signature input is the JSON array `["mend-phone/v3", fixId, proofId, expires epoch ms, nonce]`,
+ * so no text can move between fields (#554).
+ * Each link carries a random nonce that the endpoint consumes once (#205), so a
+ * leaked link can't approve or reject twice.
  */
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import type { Db } from "mongodb";
 
-function sign(key: string, fixId: string, proofId: string, expires: number): string {
-  return createHmac("sha256", key).update(`mend-phone/v1:${fixId}:${proofId}:${expires}`).digest("hex");
+function sign(key: string, fixId: string, proofId: string, expires: number, nonce: string): string {
+  return createHmac("sha256", key).update(JSON.stringify(["mend-phone/v3", fixId, proofId, expires, nonce])).digest("hex");
 }
 
 export function issuePhoneLink({
@@ -25,14 +29,17 @@ export function issuePhoneLink({
   now?: () => Date;
 }): string {
   const expires = now().getTime() + ttlMs;
-  const s = sign(key, fixId, proofId, expires);
-  return `${baseUrl}/approve.html?f=${encodeURIComponent(fixId)}&p=${encodeURIComponent(proofId)}&t=${expires}&s=${s}`;
+  const n = randomBytes(16).toString("base64url");
+  const s = sign(key, fixId, proofId, expires, n);
+  return `${baseUrl}/approve.html?f=${encodeURIComponent(fixId)}&p=${encodeURIComponent(proofId)}&t=${expires}&n=${n}&s=${s}`;
 }
 
 export interface PhoneLinkCheck {
   ok: boolean;
   fixId?: string;
   proofId?: string;
+  nonce?: string;
+  expires?: number;
   reason?: "expired" | "bad-signature" | "malformed";
 }
 
@@ -48,12 +55,41 @@ export function verifyPhoneLink(
   const p = get("p");
   const t = get("t");
   const s = get("s");
+  const n = get("n");
   const expires = Number(t);
-  if (!f || !p || !t || !s || !Number.isFinite(expires)) return { ok: false, reason: "malformed" };
-  const expected = Buffer.from(sign(key, f, p, expires));
+  if (!f || !p || !t || !s || !n || !Number.isFinite(expires)) return { ok: false, reason: "malformed" };
+  const expected = Buffer.from(sign(key, f, p, expires, n));
   const given = Buffer.from(s);
   if (expected.length !== given.length || !timingSafeEqual(expected, given))
     return { ok: false, reason: "bad-signature" };
   if (expires <= now().getTime()) return { ok: false, reason: "expired" };
-  return { ok: true, fixId: f, proofId: p };
+  return { ok: true, fixId: f, proofId: p, nonce: n, expires };
+}
+
+/** Records a link's nonce as used; false when it was used before. */
+export interface PhoneNonces {
+  consume(nonce: string, link: { fixId: string; proofId: string; expires: number }): Promise<boolean>;
+}
+
+export function memoryNonces(): PhoneNonces {
+  const used = new Set<string>();
+  return { consume: async (n) => !used.has(n) && !!used.add(n) };
+}
+
+/** Atlas-backed (#88: no state in the function): a unique _id per nonce, dropped by a TTL index after expiry. */
+export function mongoNonces(db: Db): PhoneNonces {
+  const col = db.collection<{ _id: string; fixId: string; proofId: string; expiresAt: Date }>("phone_link_nonces");
+  let indexed: Promise<unknown> | undefined;
+  return {
+    async consume(nonce, { fixId, proofId, expires }) {
+      await (indexed ??= col.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }));
+      try {
+        await col.insertOne({ _id: nonce, fixId, proofId, expiresAt: new Date(expires) });
+        return true;
+      } catch (err) {
+        if ((err as { code?: number }).code === 11000) return false;
+        throw err;
+      }
+    },
+  };
 }

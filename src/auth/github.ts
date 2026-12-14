@@ -5,7 +5,7 @@
  * https://<host>/api/auth/github/callback.
  */
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import type { Ctx, Route } from "../server/routes/product.ts";
+import type { Ctx, Route } from "../product/route.ts";
 import { productCollections } from "../product/db.ts";
 import { HttpError } from "../product/http.ts";
 import { cookieHeader, issueSession, readCookie, sessionSecret, sign, verify } from "./session.ts";
@@ -51,7 +51,7 @@ export const githubRoutes: Route[] = [
     async (ctx) => {
       const { id } = config(ctx.env);
       const state = randomBytes(24).toString("base64url");
-      const signed = sign({ state, exp: Math.floor(ctx.now().getTime() / 1000) + STATE_TTL }, sessionSecret(ctx.env));
+      const signed = sign({ state, exp: Math.floor(ctx.now().getTime() / 1000) + STATE_TTL }, sessionSecret(ctx.env), "oauth_state");
       const q = new URLSearchParams({ client_id: id, scope: "read:user", state, allow_signup: "true" });
       redirect(ctx, `https://github.com/login/oauth/authorize?${q}`, [cookieHeader(STATE, signed, STATE_TTL)]);
     },
@@ -62,7 +62,7 @@ export const githubRoutes: Route[] = [
     async (ctx) => {
       const secret = sessionSecret(ctx.env);
       const raw = readCookie(ctx.req, STATE);
-      const saved = raw ? verify<{ state: string; exp: number }>(raw, secret) : null;
+      const saved = raw ? verify<{ state: string; exp: number }>(raw, secret, "oauth_state") : null;
       const given = ctx.url.searchParams.get("state") ?? "";
       const code = ctx.url.searchParams.get("code");
       if (!saved || saved.exp * 1000 < ctx.now().getTime() || !sameState(given, saved.state) || !code) {

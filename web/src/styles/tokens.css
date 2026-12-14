@@ -6,6 +6,9 @@
   --ink: oklch(97% 0.01 250); --ink-2: oklch(85% 0.03 255); --rule: oklch(47% 0.06 262);
   --thread: oklch(85% 0.15 82); --on-thread: oklch(24% 0.06 262);
   --torn: oklch(74% 0.15 25); --held: oklch(83% 0.14 152);
+  --torn-bg: oklch(74% 0.15 25 / .28); --held-bg: oklch(83% 0.14 152 / .35);
+  --torn-edge: oklch(55% 0.17 25); --held-edge: oklch(52% 0.13 152);
+  --paper-tint: oklch(88% 0.03 255);
   --paper: oklch(98.5% 0.004 250); --paper-ink: oklch(22% 0.03 262); --paper-ink-2: oklch(42% 0.02 262);
   --focus: oklch(90% 0.12 82);
   --r1: 4px; --r2: 6px; --r3: 8px;
@@ -14,5 +17,6 @@
   --fs-xs: 14px; --fs-sm: 16px; --fs-md: 18px; --fs-lg: 20px;
   --fs-2xl: 24px; --fs-3xl: 32px; --fs-4xl: 48px; --fs-5xl: 56px;
   --dur-press: 140ms; --dur-hover: 160ms; --ease-out: cubic-bezier(.2, .8, .2, 1);
-  --sans: Onest, system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --sans: "Inter Variable", "Inter Variable fallback", system-ui, sans-serif;
+  --mono: "JetBrains Mono", "JetBrains Mono fallback", ui-monospace, Consolas, monospace;
 }

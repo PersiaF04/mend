@@ -64,8 +64,20 @@
 }
 
 @media (max-width: 900px) {
+  /* The nav takes its own full-width row on a phone, so the bar never widens the page. */
   .bar {
-    padding: 12px 16px;
+padding: 12px 16px;
+flex-wrap: wrap;
+gap: 0 24px;
+}
+/* Four links don't fit beside the logo at 390px: they wrap to a row of their own. */
+.nav {
+gap: 0 16px;
+margin-left: 0;
+padding: 12px 16px 0;
+width: 100%;
+gap: 20px;
+overflow-x: auto;
   }
   .wrap {
     padding: 16px 16px 48px;
