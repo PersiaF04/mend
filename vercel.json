@@ -19,7 +19,7 @@
       "includeFiles": "VERSION"
     }
   },
-  "ignoreCommand": "[ -n \"$VERCEL_GIT_COMMIT_REF\" ] && [ \"$VERCEL_GIT_COMMIT_REF\" != main ] || git diff --quiet HEAD^ HEAD -- web src api vercel.json package.json package-lock.json",
+  "ignoreCommand": "echo \"$VERCEL_GIT_COMMIT_MESSAGE\" | grep -q '\\[deploy\\]' && exit 1 || exit 0",
   "git": {
     "deploymentEnabled": {
       "main": true,
