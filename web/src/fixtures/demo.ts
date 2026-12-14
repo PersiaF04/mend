@@ -1,0 +1,92 @@
+import type { Approval, Fix, Impact, Proof, VendorChange, Workflow } from "@core/types";
+
+// Fixture data for the seeded demo world. Pages use it only when /api is unreachable,
+// so the stage never renders blank. Values mirror the map in web/map.html.
+export const demoChange: VendorChange = {
+  _id: "chg-stripe-basil",
+  vendor: "stripe",
+  version: "2025-03-31.basil",
+  title: "Stripe removes invoice.subscription",
+  removedFieldPaths: ["invoice.subscription"],
+  changedFieldPaths: [],
+  replacements: [{ from: "invoice.subscription", to: "invoice.parent.subscription_details.subscription" }],
+  sourceUrl: "https://docs.stripe.com/changelog/basil",
+  publishedAt: new Date("2025-03-31T00:00:00Z"),
+};
+
+const workflow = (id: string, client: string, platform: Workflow["platform"], name: string): Workflow => ({
+  _id: id,
+  platform,
+  externalId: id,
+  client,
+  name,
+  version: 1,
+  vendors: ["stripe"],
+  fieldPaths: ["invoice.subscription"],
+  nodes: [{ name: "Read invoice", type: `${platform}.stripe`, vendor: "stripe", fieldPaths: ["invoice.subscription"] }],
+});
+
+export const demoWorkflows: Workflow[] = [
+  workflow("wf-acme-n8n", "Acme Ltd", "n8n", "Send invoice"),
+  workflow("wf-acme-make", "Acme Ltd", "make", "Renewal alerts"),
+  workflow("wf-acme-zapier", "Acme Ltd", "zapier", "New leads to sheet"),
+  workflow("wf-bronte-n8n", "Brontë Bakery", "n8n", "Weekly invoice batch"),
+  workflow("wf-bronte-make", "Brontë Bakery", "make", "Subscription reminders"),
+  workflow("wf-bronte-zapier", "Brontë Bakery", "zapier", "Order pings"),
+  workflow("wf-castor-n8n", "Castor & Finch", "n8n", "Renewal alerts"),
+  workflow("wf-castor-zapier", "Castor & Finch", "zapier", "Unpaid invoice reminders"),
+];
+
+const hit = (workflowId: string): Impact => {
+  const workflow = demoWorkflows.find((w) => w._id === workflowId)!;
+  return {
+    _id: `impact-${workflowId}`,
+    changeId: demoChange._id,
+    workflowId,
+    client: workflow.client,
+    platform: workflow.platform,
+    node: workflow.nodes[0].name,
+    fieldPath: "invoice.subscription",
+    severity: "high",
+    detectedAt: new Date("2026-12-14T12:00:00Z"),
+  };
+};
+
+export const demoImpacts: Impact[] = demoWorkflows
+  .filter((workflow) => workflow._id !== "wf-bronte-zapier")
+  .map((workflow) => hit(workflow._id));
+
+export const demoFix: Fix = {
+  _id: "fix-stripe-basil-structural",
+  workflowId: demoImpacts[0].workflowId,
+  changeId: demoChange._id,
+  kind: "structural",
+  summary: "Read the subscription id from its new Stripe location.",
+  searchText: "stripe 2025-03-31.basil invoice.subscription",
+  patches: [{ node: "Read invoice", before: "invoice.subscription", after: "invoice.parent.subscription_details.subscription" }],
+  createdAt: new Date("2026-12-14T12:05:00Z"),
+};
+
+export const demoProof: Proof = {
+  _id: "proof-stripe-basil-structural",
+  fixId: demoFix._id,
+  workflowId: demoFix.workflowId,
+  mode: "offline",
+  runs: Array.from({ length: 50 }, (_, i) => ({ runId: `run-${i + 1}`, passed: true, checks: [] })),
+  passed: 50,
+  failed: 0,
+  verdict: "green",
+  createdAt: new Date("2026-12-14T12:10:00Z"),
+};
+
+export const demoApproval: Approval = {
+  _id: "approval-stripe-basil",
+  fixId: demoFix._id,
+  proofId: demoProof._id,
+  decision: "approved",
+  by: "demo",
+  channel: "app",
+  decidedAt: new Date("2026-12-14T12:15:00Z"),
+};
+
+export const demoVersion = { version: "demo", sha: "fixture" };

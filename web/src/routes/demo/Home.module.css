@@ -1,0 +1,149 @@
+.h1 {
+  font: 800 var(--fs-4xl)/1.06 var(--sans);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  max-width: 20ch;
+}
+.hello {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 48px;
+  align-items: end;
+  margin: 16px 0 40px;
+}
+.tally {
+  display: flex;
+  gap: 12px;
+}
+.tally div {
+  background: var(--sunk);
+  border-radius: var(--r3);
+  padding: 16px 24px;
+  min-width: 150px;
+}
+.tally b {
+  display: block;
+  font: 800 var(--fs-4xl)/1 var(--sans);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.tally .m b {
+  color: var(--held);
+}
+.tally span {
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+.note {
+  grid-column: 2;
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+  text-align: right;
+}
+.cols {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  gap: 32px;
+  align-items: start;
+}
+.section {
+  font: 600 var(--fs-sm)/1 var(--sans);
+  color: var(--ink-2);
+  margin-bottom: 12px;
+}
+.need {
+  background: var(--surface);
+  border-radius: var(--r3);
+  padding: 24px;
+  box-shadow: inset 4px 0 0 var(--torn);
+}
+.what {
+  margin: 8px 0 16px;
+  color: var(--ink-2);
+}
+.what b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.need :global(.msg) {
+  margin-bottom: 20px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.row p {
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+.calm {
+  list-style: none;
+  background: var(--sunk);
+  border-radius: var(--r3);
+  padding: 8px 24px;
+}
+.calm li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: var(--fs-sm);
+}
+.calm li:last-child {
+  border-bottom: 0;
+}
+.when {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+.st {
+  color: var(--held);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.foot {
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+  margin-top: 12px;
+}
+@media (min-width: 1100px) {
+  .h1 {
+    font-size: var(--fs-5xl);
+  }
+}
+@media (max-width: 1100px) {
+  .cols,
+  .hello {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .note {
+    grid-column: auto;
+    text-align: left;
+  }
+}
+@media (max-width: 900px) {
+  .hello {
+    margin: 8px 0 24px;
+  }
+  .h1 {
+    font-size: var(--fs-3xl);
+  }
+  .tally b {
+    font-size: var(--fs-3xl);
+  }
+  .tally div {
+    min-width: 0;
+    flex: 1;
+  }
+  .need {
+    padding: 16px;
+  }
+  .row :global(.btn) {
+    width: 100%;
+  }
+}

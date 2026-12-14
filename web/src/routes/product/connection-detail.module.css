@@ -1,0 +1,132 @@
+.page {
+  max-width: 390px;
+  padding: 24px 0 48px;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font: 600 var(--fs-xs)/1 var(--sans);
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.back:hover {
+  color: var(--ink);
+}
+
+.title {
+  font: 800 var(--fs-3xl)/1.1 var(--sans);
+  letter-spacing: -0.025em;
+  margin: 8px 0 0;
+}
+
+.lede {
+  font-size: var(--fs-md);
+  color: var(--ink-2);
+  margin-top: 12px;
+  word-break: break-all;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.pill {
+  font: 700 var(--fs-xs)/1 var(--sans);
+  padding: 6px 10px;
+  border-radius: var(--r3);
+}
+.connected {
+  background: var(--held);
+  color: var(--on-thread);
+}
+.untested {
+  background: var(--rule);
+  color: var(--ink);
+}
+.error {
+  background: var(--torn);
+  color: var(--paper);
+}
+
+.mute {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+}
+
+.key {
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  margin-top: 16px;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 28px;
+}
+.rotate {
+  display: grid;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.primary,
+.ghost {
+  min-height: 48px;
+  padding: 0 20px;
+  font: 600 var(--fs-sm)/1 var(--sans);
+  border: 0;
+  border-radius: var(--r2);
+  cursor: pointer;
+}
+.primary {
+  font-weight: 700;
+  color: var(--on-thread);
+  background: var(--thread);
+  transition: transform var(--dur-press) var(--ease-out);
+}
+.primary:active {
+  transform: scale(0.97);
+}
+.primary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.ghost {
+  color: var(--ink);
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--rule);
+}
+.ghost:hover {
+  box-shadow: inset 0 0 0 2px var(--ink-2);
+}
+
+.label {
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+
+.input {
+  min-height: 48px;
+  padding: 0 12px;
+  font: 400 var(--fs-sm)/1 var(--mono);
+  color: var(--ink);
+  background: var(--sunk);
+  border: 1px solid var(--rule);
+  border-radius: var(--r2);
+}
+.input:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.note {
+  margin-top: 20px;
+  font-size: var(--fs-sm);
+  color: var(--thread);
+}

@@ -1,0 +1,14 @@
+.page { max-width: 640px; }
+.title { font: 800 var(--fs-3xl)/1.1 var(--sans); letter-spacing: -0.025em; }
+.tabs { display: flex; gap: 4px; margin-top: 16px; border-bottom: 1px solid var(--line); }
+.tab { padding: 8px 12px; color: var(--ink-2); text-decoration: none; }
+.tabActive { color: var(--ink); border-bottom: 2px solid var(--ink); }
+.card { margin-top: 24px; padding: 16px; border: 1px solid var(--line); border-left: 4px solid var(--bad); }
+.cardTitle { font-weight: 700; font-size: var(--fs-md); }
+.copy { color: var(--ink-2); margin-top: 8px; max-width: 56ch; }
+.label { display: block; margin-top: 16px; font-weight: 600; }
+.input { width: 100%; min-height: 44px; margin-top: 4px; padding: 8px; font: inherit; }
+.confirm { display: grid; gap: 8px; }
+.danger { min-height: 44px; margin-top: 12px; padding: 0 16px; background: var(--bad); color: var(--paper); border: 0; font-weight: 700; }
+.done { margin-top: 12px; color: var(--ok); }
+.exportLink { display: inline-block; margin-top: 12px; }

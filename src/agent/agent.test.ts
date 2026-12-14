@@ -46,3 +46,14 @@ test("resume refuses an incident that is not waiting", async () => {
   await assert.rejects(agent.resume("t-missing", { decision: "approved", by: "persia", channel: "app" }), /not waiting/);
   assert.equal((await agent.getState("t-missing")).status, "unknown");
 });
+
+test("a failed platform apply is reported, not remembered (#380)", async () => {
+  const { ports, calls } = recording();
+  ports.decide = async (fix) => (calls.push("decide"), { workflowId: fix.workflowId, applied: false, detail: "n8n: 401 unauthorized" });
+  const agent = createAgent(ports, new MemorySaver());
+  await agent.startIncident("chg-stripe-basil", "t-apply-failed");
+  const done = await agent.resume("t-apply-failed", { decision: "approved", by: "persia", channel: "app" });
+  assert.equal(done.status, "apply_failed");
+  assert.equal(done.state.applied?.detail, "n8n: 401 unauthorized");
+  assert.ok(!calls.includes("remember"), "an unapplied fix must not enter memory");
+});
