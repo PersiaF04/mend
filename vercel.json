@@ -17,7 +17,8 @@
     "deploymentEnabled": {
       "main": true,
       "feat/**": false, "fix/**": false, "docs/**": false, "deploy/**": false,
-      "lane*/**": false, "devin/**": false, "claude/**": false
+      "lane*/**": false, "devin/**": false, "claude/**": false,
+      "devin/port-*": true
     }
   },
   "rewrites": [
