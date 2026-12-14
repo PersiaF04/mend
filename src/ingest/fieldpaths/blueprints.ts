@@ -1,10 +1,12 @@
 import type { FieldRead } from "./n8n.ts";
+import { stripPrefix } from "./path.ts";
 import { sourceFromApp, type VendorSource } from "./vendors.ts";
 
 /** A Make scenario blueprint: modules in `flow`, routers nest more flows under `routes`. */
 export interface MakeModule {
   id: number;
   module: string; // e.g. "stripe:watchInvoices", "hubspotcrm:createDeal"
+  label?: string;
   mapper?: unknown;
   parameters?: unknown;
   routes?: Array<{ flow: MakeModule[] }>;
@@ -17,6 +19,7 @@ export interface MakeBlueprint {
 /** A Zap: each step's fields map earlier steps' output as `{{stepId__a__b}}`. */
 export interface ZapStep {
   id: string;
+  title?: string;
   app: string; // e.g. "stripe", "StripeCLIAPI"
   action: string; // e.g. "new_invoice"
   params?: unknown;
@@ -43,8 +46,9 @@ function collect(
   for (const step of steps) {
     for (const text of step.texts) {
       for (const m of text.matchAll(ref)) {
-        const { from, segments } = parse(m);
+        const { from, segments: raw } = parse(m);
         const src = sources.get(from);
+        const segments = src ? stripPrefix(raw, src.envelope) : [];
         if (!src || segments.length === 0) continue;
         const path = [src.object, ...segments].filter(Boolean).join(".");
         out.set(`${src.vendor}|${path}|${step.name}`, { vendor: src.vendor, path, step: step.name });
@@ -65,7 +69,9 @@ export function extractMakeFieldPaths(bp: MakeBlueprint): FieldRead[] {
   const sources = new Map<string, VendorSource>();
   for (const m of modules) {
     const [app = "", action = ""] = m.module.split(":");
-    const src = sourceFromApp(app, action);
+    // A watch-events module filtered to e.g. invoice.paid outputs the event; the invoice is under data.object.
+    const event = (m.parameters as { eventTypes?: unknown[] } | undefined)?.eventTypes?.[0];
+    const src = typeof event === "string" ? sourceFromApp(app, event, true) : sourceFromApp(app, action);
     if (src) sources.set(String(m.id), src);
   }
   const steps = modules.map((m) => ({ name: String(m.id), texts: strings([m.mapper, m.parameters]) }));

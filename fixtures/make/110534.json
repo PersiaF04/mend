@@ -1,0 +1,62 @@
+{
+  "client": "Acme Gym",
+  "scenarioId": "110534",
+  "blueprint": {
+    "name": "Renewal reminder",
+    "flow": [
+      {
+        "id": 1,
+        "module": "stripe:watchEvents",
+        "label": "Watch events",
+        "version": 1,
+        "parameters": {
+          "__IMTHOOK__": 4211,
+          "eventTypes": [
+            "invoice.paid"
+          ]
+        },
+        "mapper": {}
+      },
+      {
+        "id": 2,
+        "module": "builtin:SetVariables",
+        "label": "Map fields",
+        "version": 1,
+        "mapper": {
+          "variables": [
+            {
+              "name": "subscription_id",
+              "value": "{{1.data.object.subscription}}"
+            },
+            {
+              "name": "invoice_id",
+              "value": "{{1.data.object.id}}"
+            },
+            {
+              "name": "amount",
+              "value": "{{formatNumber(1.data.object.amount_paid / 100; 2)}}"
+            }
+          ],
+          "scope": "roundtrip"
+        }
+      },
+      {
+        "id": 3,
+        "module": "email:ActionSendEmail",
+        "label": "Send",
+        "version": 2,
+        "mapper": {
+          "to": "members@acmegym.example",
+          "subject": "Renewal for {{2.subscription_id}}"
+        }
+      }
+    ],
+    "metadata": {
+      "version": 1,
+      "scenario": {
+        "roundtrips": 1,
+        "autoCommit": true
+      }
+    }
+  }
+}

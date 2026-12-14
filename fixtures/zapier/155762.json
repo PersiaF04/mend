@@ -1,0 +1,40 @@
+{
+  "client": "Acme Gym",
+  "zapId": "155762",
+  "zap": {
+    "title": "Member churn alert",
+    "steps": [
+      {
+        "id": "1",
+        "title": "New event",
+        "app": "StripeCLIAPI",
+        "action": "new_invoice",
+        "params": {
+          "event": "invoice.paid"
+        }
+      },
+      {
+        "id": "2",
+        "title": "Map fields",
+        "app": "FormatterCLIAPI",
+        "action": "utilities",
+        "params": {
+          "transform": "line_itemizer",
+          "subscription_id": "{{1__subscription}}",
+          "invoice_id": "{{1__id}}",
+          "amount": "{{1__amount_paid}}"
+        }
+      },
+      {
+        "id": "3",
+        "title": "Send",
+        "app": "SlackCLIAPI",
+        "action": "channel_message",
+        "params": {
+          "channel": "#churn",
+          "text": "Churn risk on {{2__output__subscription_id}}"
+        }
+      }
+    ]
+  }
+}
