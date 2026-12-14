@@ -47,3 +47,14 @@ test("switches on only when VOYAGE_API_KEY is set", () => {
   assert.equal(voyageFromEnv({}), undefined);
   assert.ok(voyageFromEnv({ VOYAGE_API_KEY: "k" }) instanceof VoyageEmbedder);
 });
+
+test("a stalled endpoint aborts after timeoutMs instead of hanging (#160)", async () => {
+  // Holds the event loop open the way a real stalled socket does; only the abort ends it.
+  const hang = (async (_url: string, init: RequestInit) => new Promise((_, reject) => {
+    const socket = setTimeout(() => reject(new Error("never aborted")), 5_000);
+    init.signal!.addEventListener("abort", () => { clearTimeout(socket); reject(init.signal!.reason); });
+  })) as unknown as typeof fetch;
+  const started = Date.now();
+  await assert.rejects(new VoyageEmbedder({ apiKey: "k", fetch: hang, timeoutMs: 20 }).embed(["a"]), /TimeoutError|timed out|aborted/i);
+  assert.ok(Date.now() - started < 2_000);
+});
