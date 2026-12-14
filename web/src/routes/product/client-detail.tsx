@@ -89,7 +89,7 @@ export function ClientDetail() {
         if (!clientRes.ok) return setState({ kind: "error", message: await readError(clientRes, "Couldn't load this client.") });
         const client = (await clientRes.json()) as Client;
         const connections = connRes.ok ? ((await connRes.json()) as ConnectionView[]) : [];
-        const workflows = wfRes.ok ? ((await wfRes.json()) as Workflow[]).filter((w) => w.client === client.name) : [];
+        const workflows = wfRes.ok ? ((await wfRes.json()) as Workflow[]).filter((w) => w.client === client.name && (!w.workspaceId || w.workspaceId === client.workspaceId)) : [];
         const reliability = relRes.ok ? ((await relRes.json()) as ClientReliability) : null;
         if (!cancelled) setState({ kind: "ready", client, connections, workflows, reliability });
       })
