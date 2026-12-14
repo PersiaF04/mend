@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { timingSafeEqual } from "node:crypto";
 import { versionInfo } from "../version.ts";
 import { jsonLog, type Logger } from "./log.ts";
+import { HttpError, serviceRoutes, type Route, type Services } from "./routes.ts";
 import type { EventHub } from "./sse.ts";
 
 /** What the HTTP layer reads and writes; Mongo-backed in production, in-memory in tests. */
@@ -24,9 +25,10 @@ export interface AppOptions {
   triggerToken?: string;
   corsOrigin?: string;
   log?: Logger;
+  /** Other lanes' services; a missing one answers 501. */
+  services?: Services;
 }
 
-type Handler = (req: IncomingMessage, res: ServerResponse, param: string) => Promise<void>;
 
 function send(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { "content-type": "application/json" });
@@ -59,7 +61,11 @@ export function createHandler(opts: AppOptions) {
     return !!opts.triggerToken && sameToken(auth, opts.triggerToken);
   };
 
-  const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
+  const guard = (req: IncomingMessage) => {
+    if (!authorized(req)) throw new HttpError(401, "bad trigger token");
+  };
+
+  const routes: Route[] = [
     ["GET", /^\/api\/workflows$/, async (_q, res) => send(res, 200, await store.workflows())],
     ["GET", /^\/healthz$/, async (_q, res) => send(res, 200, { ok: true })],
     [
@@ -102,6 +108,7 @@ export function createHandler(opts: AppOptions) {
         send(res, 202, await store.shipChange({ _id: id }));
       },
     ],
+    ...serviceRoutes(opts.services ?? {}, { send, readJson, guard }),
   ];
 
   return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
@@ -121,6 +128,8 @@ export function createHandler(opts: AppOptions) {
       try {
         return await handler(req, res, m[1] ?? "");
       } catch (err) {
+        if (err instanceof HttpError) return send(res, err.status, { error: err.message });
+        if ((err as Error).name === "UnknownIncident") return send(res, 404, { error: (err as Error).message });
         const bad = err instanceof SyntaxError || (err as Error).name === "ZodError" || (err as Error).message === "body too large";
         return send(res, bad ? 400 : 500, { error: (err as Error).message });
       }
