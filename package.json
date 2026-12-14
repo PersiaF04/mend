@@ -9,6 +9,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
+    "diagrams": "node scripts/diagrams/index.ts",
     "test": "node --test --test-concurrency=1 \"src/**/*.test.ts\"",
     "report": "node src/report/cli.ts",
     "fixtures": "node scripts/seed-fixtures.ts",
