@@ -23,6 +23,7 @@ import { lifecycleRoutes } from "../../product/lifecycle/routes.ts";
 import { workspaceRoutes } from "../../product/workspaces.ts";
 import { notificationSettingsRoutes } from "../../notify/settings.ts";
 import { reportRoutes } from "../../report/routes.ts";
+import type { Ctx, ProductDeps, Route } from "../../product/route.ts";
 
 export type { Ctx, ProductDeps, Route } from "../../product/route.ts";
 
