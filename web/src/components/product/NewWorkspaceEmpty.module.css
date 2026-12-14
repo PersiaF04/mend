@@ -1,0 +1,52 @@
+.empty {
+  max-width: 560px;
+  padding: 48px 0;
+}
+
+.title {
+  font: 800 var(--fs-3xl)/1.1 var(--sans);
+  letter-spacing: -0.025em;
+}
+
+.steps {
+  margin-top: 32px;
+  padding-left: 1.6em;
+  display: grid;
+  gap: 18px;
+  font-size: var(--fs-md);
+  color: var(--ink-2);
+}
+
+.steps li {
+  padding-left: 6px;
+}
+
+.steps li::marker {
+  font-weight: 800;
+  color: var(--ink);
+}
+
+/* the one primary action — same shape as the design's .btn .primary */
+.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 800 var(--fs-md)/1 var(--sans);
+  color: var(--on-thread);
+  background: var(--thread);
+  border-radius: var(--r2);
+  padding: 16px 32px;
+  min-height: 56px;
+  text-decoration: none;
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    filter var(--dur-hover);
+}
+
+.primary:hover {
+  filter: brightness(1.06);
+}
+
+.primary:active {
+  transform: scale(0.97);
+}

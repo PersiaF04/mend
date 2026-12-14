@@ -7,7 +7,7 @@ import { InvestigationSchema, type Investigation } from "../core/types.ts";
 import { AutocuaRawResultSchema, type AutocuaInvestigation } from "./types.ts";
 
 const execFileAsync = promisify(nodeExecFile);
-const STRIPE_FIXTURE_URL = new URL("../../test/investigate/fixtures/stripe-basil.json", import.meta.url);
+const STRIPE_FIXTURE_URL = new URL("../../fixtures/investigate/stripe-basil.json", import.meta.url);
 
 export const DEFAULT_TIMEOUT_MS = 120_000;
 export const STRIPE_BASIL_TASK =
@@ -50,7 +50,12 @@ export interface CrawlOptions {
   timeoutMs?: number;
   fallbackToFixture?: boolean;
   runner?: ExecRunner;
+  /** Told when a failed live run falls back to the recorded answer; default: one JSON line on stderr. */
+  onFallback?: (event: { msg: "autocua fallback"; reason: InvestigationErrorReason; error: string }) => void;
 }
+
+const stderrFallback: NonNullable<CrawlOptions["onFallback"]> = (event) =>
+  process.stderr.write(JSON.stringify({ time: new Date().toISOString(), level: "warn", ...event }) + "\n");
 
 export interface WatchOptions extends Omit<CrawlOptions, "runner" | "fallbackToFixture"> {
   spawnRunner?: SpawnRunner;
@@ -173,8 +178,11 @@ export async function crawlWithAutocua(input: CrawlInput, options: CrawlOptions 
     const { stdout } = await run(resolveAutocuaBin(options.bin), args, { timeoutMs });
     return parseAutocuaOutput(stdout, input);
   } catch (err) {
-    if (options.fallbackToFixture !== false && isStripeBasilDemoTask(input)) return loadStripeBasilFixture();
-    throw classifyError(err, timeoutMs);
+    const failure = classifyError(err, timeoutMs);
+    if (options.fallbackToFixture === false || !isStripeBasilDemoTask(input)) throw failure;
+    // Honest about it: the recorded answer says via "recorded" on screen, and the reason is logged.
+    (options.onFallback ?? stderrFallback)({ msg: "autocua fallback", reason: failure.reason, error: failure.message });
+    return { ...loadStripeBasilFixture(), via: "recorded" };
   }
 }
 
