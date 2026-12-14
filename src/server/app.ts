@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { timingSafeEqual } from "node:crypto";
+import { allowedOrigin, caller, hasToken } from "./caller.ts";
 import { versionInfo } from "../version.ts";
 import { jsonLog, type Logger } from "./log.ts";
 import { HttpError, serviceRoutes, type Route, type Services } from "./routes.ts";
@@ -23,7 +23,9 @@ export interface AppOptions {
   hub: EventHub;
   /** Shared secret for POST /api/changes; when unset, the route is closed. */
   triggerToken?: string;
+  /** The one cross-origin caller allowed (exact match); unset means same-origin only. Never `*`. */
   corsOrigin?: string;
+  env?: NodeJS.ProcessEnv;
   log?: Logger;
   /** Other lanes' services; a missing one answers 501. */
   services?: Services;
@@ -35,12 +37,6 @@ export interface AppOptions {
 function send(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { "content-type": "application/json" });
   res.end(JSON.stringify(body));
-}
-
-function sameToken(given: string, expected: string): boolean {
-  const a = Buffer.from(given);
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 async function readJson(req: IncomingMessage): Promise<unknown> {
@@ -58,14 +54,14 @@ export function createHandler(opts: AppOptions) {
   const found = (res: ServerResponse, doc: unknown) =>
     doc ? send(res, 200, doc) : send(res, 404, { error: "not found" });
 
-  const authorized = (req: IncomingMessage) => {
-    const auth = req.headers.authorization?.replace(/^Bearer /, "") ?? "";
-    return !!opts.triggerToken && sameToken(auth, opts.triggerToken);
+  const authorized = (req: IncomingMessage) => hasToken(req, opts.triggerToken);
+  /** Session or trigger token, else 401. Returns the signed-in login, or null for the token. */
+  const guard = (req: IncomingMessage): string | null => {
+    const who = caller(req, opts.triggerToken, opts.env);
+    if (!who) throw new HttpError(401, "sign in first");
+    return who.kind === "session" ? who.login : null;
   };
-
-  const guard = (req: IncomingMessage) => {
-    if (!authorized(req)) throw new HttpError(401, "bad trigger token");
-  };
+  const PUBLIC = /^\/(healthz|readyz|api\/version)$/;
 
   const routes: Route[] = [
     ["GET", /^\/api\/workflows$/, async (_q, res) => send(res, 200, await store.workflows())],
@@ -78,7 +74,8 @@ export function createHandler(opts: AppOptions) {
           await store.ping();
           send(res, 200, { ok: true });
         } catch (err) {
-          send(res, 503, { ok: false, error: (err as Error).message });
+          log("error", "readyz", { error: (err as Error).message });
+          send(res, 503, { ok: false, error: "database unreachable" });
         }
       },
     ],
@@ -114,9 +111,14 @@ export function createHandler(opts: AppOptions) {
   ];
 
   return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
-    res.setHeader("access-control-allow-origin", opts.corsOrigin ?? "*");
-    res.setHeader("access-control-allow-headers", "content-type, authorization");
-    res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
+    const origin = allowedOrigin(req, opts.corsOrigin);
+    res.setHeader("vary", "Origin");
+    if (origin) {
+      res.setHeader("access-control-allow-origin", origin);
+      res.setHeader("access-control-allow-credentials", "true");
+      res.setHeader("access-control-allow-headers", "content-type, authorization");
+      res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
+    }
     if (req.method === "OPTIONS") return void res.writeHead(204).end();
     const path = new URL(req.url ?? "/", "http://mend").pathname;
     const started = Date.now();
@@ -129,12 +131,15 @@ export function createHandler(opts: AppOptions) {
       const m = req.method === method ? pattern.exec(path) : null;
       if (!m) continue;
       try {
+        if (!PUBLIC.test(path)) guard(req);
         return await handler(req, res, m[1] ?? "");
       } catch (err) {
         if (err instanceof HttpError) return send(res, err.status, { error: err.message });
         if ((err as Error).name === "UnknownIncident") return send(res, 404, { error: (err as Error).message });
         const bad = err instanceof SyntaxError || (err as Error).name === "ZodError" || (err as Error).message === "body too large";
-        return send(res, bad ? 400 : 500, { error: (err as Error).message });
+        if (bad) return send(res, 400, { error: (err as Error).message });
+        log("error", "unhandled", { method: req.method, path, error: (err as Error).message });
+        return send(res, 500, { error: "something went wrong" });
       }
     }
     send(res, 404, { error: "no such route" });

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import { issueSession } from "../auth/session.ts";
 import { createHandler, type ApiStore } from "./app.ts";
 import { EventHub } from "./sse.ts";
 
@@ -15,29 +16,37 @@ const services = {
   },
 };
 
+const secret = "s".repeat(32);
+
 test("service routes: shapes, validation, the token guard and 501 until wired", async () => {
-  const server = createServer(createHandler({ store, hub: new EventHub(), triggerToken: "t", services, log: () => {} }));
+  const server = createServer(createHandler({ store, hub: new EventHub(), triggerToken: "t", services, env: { MEND_SESSION_SECRET: secret }, log: () => {} }));
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  const post = (path: string, body: unknown, token?: string) =>
-    fetch(base + path, { method: "POST", body: JSON.stringify(body), headers: token ? { authorization: `Bearer ${token}` } : {} });
+  const post = (path: string, body: unknown, token?: string, headers: Record<string, string> = {}) =>
+    fetch(base + path, { method: "POST", body: JSON.stringify(body), headers: token ? { authorization: `Bearer ${token}` } : headers });
+  const get = (path: string) => fetch(base + path, { headers: { authorization: "Bearer t" } });
   try {
-    const { results } = (await (await fetch(`${base}/api/search?q=invoice.subscription`)).json()) as { results: any[] };
+    const { results } = (await (await get("/api/search?q=invoice.subscription")).json()) as { results: any[] };
     assert.equal(results[0].q, "invoice.subscription");
     assert.equal(typeof results[0].scoreDetails, "object");
 
-    const proof = await post("/api/proofs", { workflowId: "wf-acme-n8n-send-invoice", fix: "structural" });
+    assert.equal((await post("/api/proofs", { workflowId: "wf-acme-n8n-send-invoice", fix: "structural" })).status, 401);
+    const proof = await post("/api/proofs", { workflowId: "wf-acme-n8n-send-invoice", fix: "structural" }, "t");
     assert.equal(proof.status, 201);
     assert.equal(((await proof.json()) as { passed: number }).passed, 50);
-    assert.equal((await post("/api/proofs", { workflowId: "w", fix: "magic" })).status, 400);
+    assert.equal((await post("/api/proofs", { workflowId: "w", fix: "magic" }, "t")).status, 400);
 
     assert.equal((await post("/api/approvals", { proofId: "proof-1" })).status, 401);
     const approval = (await (await post("/api/approvals", { proofId: "proof-1", by: "persia" }, "t")).json()) as { fixId: string; by: string };
     assert.deepEqual([approval.fixId, approval.by], ["fix-1", "persia"]);
+    // #204: a signed-in person is recorded by their login, whatever `by` the body claims.
+    const cookie = issueSession({ uid: "github:1", login: "persiaf04", ws: "ws-1" }, secret).split(";")[0]!;
+    const mine = (await (await post("/api/approvals", { proofId: "proof-1", by: "someone-else" }, undefined, { cookie })).json()) as { by: string };
+    assert.equal(mine.by, "persiaf04");
 
-    assert.equal((await fetch(`${base}/api/approvals`)).status, 501);
-    assert.equal((await fetch(`${base}/api/failures/f-2/matches`)).status, 501);
-    assert.equal((await fetch(`${base}/api/incidents/chg-x`)).status, 404);
+    assert.equal((await get("/api/approvals")).status, 501);
+    assert.equal((await get("/api/failures/f-2/matches")).status, 501);
+    assert.equal((await get("/api/incidents/chg-x")).status, 404);
   } finally {
     server.closeAllConnections();
     await new Promise((r) => server.close(r));

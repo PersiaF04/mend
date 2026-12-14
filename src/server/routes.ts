@@ -39,7 +39,10 @@ const str = (body: Record<string, unknown>, key: string): string => {
   return v;
 };
 
-export function serviceRoutes(s: Services, h: { send: Send; readJson(req: IncomingMessage): Promise<unknown>; guard(req: IncomingMessage): void }): Route[] {
+/** A signed-in person is recorded by their login; only a token-holding script may name `by` (#204). */
+const by = (login: string | null, b: Record<string, unknown>): string => login ?? (typeof b.by === "string" && b.by ? b.by : "in-app");
+
+export function serviceRoutes(s: Services, h: { send: Send; readJson(req: IncomingMessage): Promise<unknown>; guard(req: IncomingMessage): string | null }): Route[] {
   const need = <K extends keyof Services>(k: K): NonNullable<Services[K]> => {
     const fn = s[k];
     if (!fn) throw new HttpError(501, `${k} is not wired yet`);
@@ -52,24 +55,25 @@ export function serviceRoutes(s: Services, h: { send: Send; readJson(req: Incomi
     ["GET", /^\/api\/search$/, async (req, res) => h.send(res, 200, { results: await need("search")(query(req, "q")) })],
     ["GET", /^\/api\/failures\/([\w.-]+)\/matches$/, async (_q, res, id) => h.send(res, 200, { results: await need("failureMatches")(id) })],
     ["POST", /^\/api\/proofs$/, async (req, res) => {
+      h.guard(req);
       const b = await body(req);
       const fix = str(b, "fix");
       if (fix !== "naive" && fix !== "structural") throw new HttpError(400, "fix is naive or structural");
       h.send(res, 201, await need("prove")({ workflowId: str(b, "workflowId"), fix }));
     }],
     ["POST", /^\/api\/approvals$/, async (req, res) => {
-      h.guard(req);
+      const login = h.guard(req);
       const b = await body(req);
-      h.send(res, 201, await need("approve")({ proofId: str(b, "proofId"), by: typeof b.by === "string" ? b.by : "in-app" }));
+      h.send(res, 201, await need("approve")({ proofId: str(b, "proofId"), by: by(login, b) }));
     }],
     ["GET", /^\/api\/approvals$/, async (_q, res) => h.send(res, 200, { approvals: await need("approvals")() })],
     ["POST", /^\/api\/demo\/second-break$/, async (req, res) => (h.guard(req), h.send(res, 202, await need("secondBreak")()))],
     ["GET", /^\/api\/incidents\/([\w.-]+)$/, async (_q, res, id) => h.send(res, 200, await need("incident")(id))],
     ["POST", /^\/api\/incidents\/([\w.-]+)\/decision$/, async (req, res, id) => {
-      h.guard(req);
+      const login = h.guard(req);
       const b = await body(req);
       if (typeof b.approved !== "boolean") throw new HttpError(400, "approved must be true or false");
-      h.send(res, 200, await need("decide")(id, { approved: b.approved, by: typeof b.by === "string" ? b.by : "in-app" }));
+      h.send(res, 200, await need("decide")(id, { approved: b.approved, by: by(login, b) }));
     }],
   ];
 }

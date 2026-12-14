@@ -24,7 +24,10 @@ export function missingLane(lanes: Lane[], exists = (p: string) => existsSync(RO
 }
 
 /** Calls the Mend server. 404/405/501 mean the route isn't built yet, so the step is pending. */
-export async function api<T = any>(method: string, path: string, lane: number, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
+export async function api<T = any>(method: string, path: string, lane: number, body?: unknown, extra: Record<string, string> = {}): Promise<T> {
+  // Reads and replays need a session or the trigger token since #204.
+  const token = process.env.MEND_TRIGGER_TOKEN;
+  const headers = token ? { authorization: `Bearer ${token}`, ...extra } : extra;
   let res: Response;
   try {
     res = await fetch(BASE_URL + path, {
