@@ -56,7 +56,7 @@ export function toCsv(events: readonly AuditRow[]): string {
   const rows = events.map((e) =>
     [e.at, e.actor, e.action, e.target.type, e.target.id, e.detail ? JSON.stringify(e.detail) : ""].map(csvCell).join(","),
   );
-  return ["at,actor,action,target_type,target_id,detail", ...rows].join("\n");
+  return ["at,actor,action,target_type,target_id,detail", ...rows].join("\r\n");
 }
 
 export function downloadCsv(events: readonly AuditRow[], filename = "mend-audit.csv"): void {

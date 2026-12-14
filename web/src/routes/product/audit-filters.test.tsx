@@ -30,7 +30,7 @@ describe("audit filters and CSV export", () => {
   });
 
   it("serializes RFC 4180 CSV with escaped quotes and commas", () => {
-    expect(toCsv(SAMPLE).split("\n")).toEqual([
+    expect(toCsv(SAMPLE).split("\r\n")).toEqual([
       "at,actor,action,target_type,target_id,detail",
       '2026-12-14T14:31:00.000Z,persia,approve,fix,fix-1,"{""note"":""ok, \\""ship\\""""}"',
       "2026-12-14T14:32:00.000Z,slack:U1,apply,fix,fix-1,",
