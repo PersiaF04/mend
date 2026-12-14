@@ -1,6 +1,7 @@
 import { NavLink, Route, Routes } from "react-router-dom";
 import { Placeholder } from "./components/Placeholder.tsx";
 import { Activity } from "./routes/product/activity.tsx";
+import { Clients } from "./routes/product/clients.tsx";
 import { Connections } from "./routes/product/connections.tsx";
 import { ConnectionDetail } from "./routes/product/connections/detail.tsx";
 import { InviteAccept } from "./routes/product/InviteAccept.tsx";
@@ -36,7 +37,7 @@ const demoRoutes = [
  */
 const productRoutes = [
   { path: "/activity", name: "Activity", element: <Activity /> },
-  { path: "/clients", name: "Clients", element: <Placeholder name="Clients" /> },
+  { path: "/clients", name: "Clients", element: <Clients /> },
   { path: "/connections", name: "Connections", element: <Connections /> },
   { path: "/connections/:id", name: "Connection detail", element: <ConnectionDetail /> },
   { path: "/invite/:token", name: "Join workspace", element: <InviteAccept /> },
