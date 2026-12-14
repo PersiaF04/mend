@@ -1,0 +1,28 @@
+{
+  "id": "tpl-hubspot-deal-slack-03",
+  "name": "Alert Slack on high-value HubSpot deals",
+  "active": false,
+  "nodes": [
+    {
+      "id": "n1", "name": "HubSpot Deal Created", "type": "n8n-nodes-base.hubspotTrigger", "typeVersion": 1, "position": [0, 0],
+      "parameters": { "events": ["deal.creation"] }
+    },
+    {
+      "id": "n2", "name": "High Value Deal?", "type": "n8n-nodes-base.if", "typeVersion": 2.2, "position": [240, 0],
+      "parameters": {
+        "conditions": {
+          "conditions": [{ "id": "c1", "leftValue": "={{ $json.amount }}", "operator": { "type": "number", "operation": "gte" }, "rightValue": 5000 }]
+        }
+      }
+    },
+    {
+      "id": "n3", "name": "Notify Sales Channel", "type": "n8n-nodes-base.slack", "typeVersion": 2.2, "position": [480, 0],
+      "parameters": { "channel": "#sales-wins", "text": "=New deal {{ $json.dealname }} ({{ $json.amount }})" }
+    }
+  ],
+  "connections": {
+    "HubSpot Deal Created": { "main": [[{ "node": "High Value Deal?", "type": "main", "index": 0 }]] },
+    "High Value Deal?": { "main": [[{ "node": "Notify Sales Channel", "type": "main", "index": 0 }], []] }
+  },
+  "settings": { "executionOrder": "v1" }
+}
