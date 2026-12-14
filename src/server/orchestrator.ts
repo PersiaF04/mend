@@ -3,7 +3,7 @@
  * fix and proof, then parked awaiting a person's approval). Every lane sits
  * behind an injected interface, so the server runs with stubs until each lands.
  */
-import type { AgentPorts, Decision, Json } from "../agent/ports.ts";
+import type { AgentPorts, Decision } from "../agent/ports.ts";
 import type { Impact, VendorChange } from "../core/types.ts";
 import { silentLog, type Logger } from "./log.ts";
 
@@ -22,7 +22,7 @@ export interface IncidentAgent {
 
 /** Where stage documents land; in production a Mongo upsert, so change streams announce them. */
 export interface StageSink {
-  write(collection: "matches" | "proofs", doc: Json & { _id: string }): Promise<void>;
+  write(collection: "matches" | "proofs", doc: { _id: string } & Record<string, unknown>): Promise<void>;
 }
 
 /** Wraps the agent's ports so memory matches and proofs are written as they happen. */
@@ -31,15 +31,14 @@ export function stagePorts(inner: AgentPorts, sink: StageSink): AgentPorts {
     ...inner,
     async similar(investigation) {
       const matches = await inner.similar(investigation);
-      const changeId = String(investigation.changeId ?? "unknown");
-      await sink.write("matches", { _id: `match-${changeId}`, changeId, matches, matchedAt: new Date() });
+      const fixes = matches.map(({ embedding: _e, ...fix }) => fix);
+      await sink.write("matches", { _id: `match-${investigation._id}`, investigationId: investigation._id, failureId: investigation.failureId, fixes, matchedAt: new Date() });
       return matches;
     },
     async prove(fix) {
       const proof = await inner.prove(fix);
-      const _id = String(proof._id ?? `proof-${fix.changeId ?? "unknown"}-${fix.workflowId ?? "unknown"}`);
-      await sink.write("proofs", { ...proof, _id });
-      return { ...proof, _id };
+      await sink.write("proofs", proof);
+      return proof;
     },
   };
 }

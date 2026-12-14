@@ -16,7 +16,7 @@ test("change → impacts → match and proof written → parked → approved and
   assert.equal(new Set(impacts.map((i) => i.workflowId)).size, 7);
   assert.equal(incident?.status, "waiting_for_approval");
   assert.deepEqual(written.map(([c]) => c), ["matches", "proofs"]);
-  assert.equal(written[0]?.[1], `match-${BASIL._id}`);
+  assert.match(written[0]?.[1] ?? "", /^match-inv-/);
 
   assert.equal((await orch.incident(BASIL._id)).status, "waiting_for_approval");
   const done = await orch.decide(BASIL._id, { approved: true, by: "persia" });
