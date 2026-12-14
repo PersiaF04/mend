@@ -9,6 +9,7 @@
   "fluid": true,
   "regions": ["cdg1"],
   "functions": {
+    "api/events.ts": { "maxDuration": 300 },
     "api/[...path].ts": { "maxDuration": 60, "includeFiles": "VERSION" }
   },
   "ignoreCommand": "[ -n \"$VERCEL_GIT_COMMIT_REF\" ] && [ \"$VERCEL_GIT_COMMIT_REF\" != main ] || git diff --quiet HEAD^ HEAD -- web src api vercel.json package.json package-lock.json",
@@ -24,7 +25,7 @@
     { "source": "/readyz", "destination": "/api/[...path]" },
     { "source": "/api/:path*", "destination": "/api/[...path]" },
     { "source": "/s", "destination": "/ship" },
-    { "source": "/a/:id?", "destination": "/approve" }
+    { "source": "/a", "destination": "/approve" }
   ],
   "headers": [
     {
