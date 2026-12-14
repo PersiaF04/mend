@@ -1,0 +1,11 @@
+{
+  "_comment": "Recorded stand-in fixture matching autocua crawl --json output for Xero Accounting API broad scopes deprecation.",
+  "ok": true,
+  "answer": "Xero is deprecating broad Accounting API OAuth 2.0 scopes (announced 6 August 2026, migration deadline 13 September 2027). Replace accounting.transactions with accounting.invoices, accounting.payments, accounting.banktransactions, and accounting.manualjournals, and replace accounting.reports.read with individual report scopes. Changelog quote: \"Broad scopes for the Accounting API are being replaced by granular scopes. Existing apps have until 13 September 2027 to migrate.\"",
+  "url_visited": [
+    "https://developer.xero.com/changelog"
+  ],
+  "steps": 4,
+  "recording": null,
+  "duration_s": 16.4
+}

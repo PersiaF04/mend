@@ -1,6 +1,6 @@
 /** Recorded runs, the Basil change and the 2 past fixes for the demo world in ./fixtures.ts. */
 import type { Fix, Run, VendorChange, Workflow } from "./types.ts";
-import { AGENCY, CLIENTS, NEW_PATH, NOW, OLD_PATH, rng, workflows } from "./fixtures.ts";
+import { AGENCY, CLIENTS, DEMO_WORKFLOW_ID, NEW_PATH, NOW, OLD_PATH, rng, workflows } from "./fixtures.ts";
 
 /** A pre-Basil (acacia) `invoice.paid` event; one-off invoices have subscription null. */
 function oldInvoiceEvent(n: number, oneOff: boolean, amount: number) {
@@ -8,8 +8,8 @@ function oldInvoiceEvent(n: number, oneOff: boolean, amount: number) {
   return { type: "invoice.paid", data: { object: { id, object: "invoice", amount_paid: amount, billing_reason: oneOff ? "manual" : "subscription_cycle", subscription: oneOff ? null : `sub_${(n * 7919).toString(36)}` } } };
 }
 
-/** Acme Gym's n8n "send invoice" workflow, the one the storyline proves. */
-export const DEMO_WORKFLOW = "wf-acme-n8n-send-invoice";
+/** The seeded draw gives the demo workflow 8 one-offs; the storyline needs exactly 9 (naive rename 41/50). */
+const DEMO_EXTRA_ONE_OFF = 35;
 
 function runs(affected: Workflow[]): Run[] {
   const out: Run[] = [];
@@ -18,8 +18,7 @@ function runs(affected: Workflow[]): Run[] {
     const [trigger, map] = w.nodes;
     for (let i = 0; i < 50; i++) {
       const n = wi * 50 + i;
-      // The seed draws 8 one-offs for the demo workflow; run 40 makes it the 9 the story tells (41/50).
-      const oneOff = r() < 0.18 || (w._id === DEMO_WORKFLOW && i === 40);
+      const oneOff = r() < 0.18 || (w._id === DEMO_WORKFLOW_ID && i === DEMO_EXTRA_ONE_OFF);
       const ev = oldInvoiceEvent(n, oneOff, Math.round(2000 + r() * 18000));
       const inv = ev.data.object;
       const input = w.platform === "n8n" ? { body: ev } : ev;

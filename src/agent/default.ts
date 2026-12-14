@@ -7,6 +7,7 @@
 import { MemorySaver, type BaseCheckpointSaver } from "@langchain/langgraph";
 import { MongoDBSaver } from "@langchain/langgraph-checkpoint-mongodb";
 import { MongoClient } from "mongodb";
+import { mongoClientOptions } from "../core/timeouts.ts";
 import { createAgent, type Agent } from "./agent.ts";
 import { demoPorts } from "./demo-ports.ts";
 import type { AgentPorts, Decision } from "./ports.ts";
@@ -19,7 +20,7 @@ export interface Checkpointer {
 /** MongoDBSaver on `uri` (collections set up on first use), else MemorySaver. */
 export async function openCheckpointer(uri = process.env.MONGODB_URI, dbName = "mend"): Promise<Checkpointer> {
   if (!uri) return { checkpointer: new MemorySaver(), close: async () => {} };
-  const client = await new MongoClient(uri).connect();
+  const client = await new MongoClient(uri, mongoClientOptions()).connect();
   const saver = new MongoDBSaver({ client, dbName });
   await saver.setup();
   return { checkpointer: saver, close: () => client.close() };

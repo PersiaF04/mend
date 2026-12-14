@@ -1804,8 +1804,8 @@
                 "id": "in_old_0035",
                 "object": "invoice",
                 "amount_paid": 14842,
-                "billing_reason": "subscription_cycle",
-                "subscription": "sub_5xv1"
+                "billing_reason": "manual",
+                "subscription": null
               }
             }
           }
@@ -1821,15 +1821,15 @@
                 "id": "in_old_0035",
                 "object": "invoice",
                 "amount_paid": 14842,
-                "billing_reason": "subscription_cycle",
-                "subscription": "sub_5xv1"
+                "billing_reason": "manual",
+                "subscription": null
               }
             }
           }
         },
         "output": {
           "invoiceId": "in_old_0035",
-          "subscriptionId": "sub_5xv1",
+          "subscriptionId": null,
           "amount": 14842
         }
       }
@@ -2059,8 +2059,8 @@
                 "id": "in_old_0040",
                 "object": "invoice",
                 "amount_paid": 8681,
-                "billing_reason": "manual",
-                "subscription": null
+                "billing_reason": "subscription_cycle",
+                "subscription": "sub_6sew"
               }
             }
           }
@@ -2076,15 +2076,15 @@
                 "id": "in_old_0040",
                 "object": "invoice",
                 "amount_paid": 8681,
-                "billing_reason": "manual",
-                "subscription": null
+                "billing_reason": "subscription_cycle",
+                "subscription": "sub_6sew"
               }
             }
           }
         },
         "output": {
           "invoiceId": "in_old_0040",
-          "subscriptionId": null,
+          "subscriptionId": "sub_6sew",
           "amount": 8681
         }
       }
