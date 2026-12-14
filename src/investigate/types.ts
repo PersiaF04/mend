@@ -1,16 +1,8 @@
 import { z } from "zod";
+import type { Investigation } from "../core/types.ts";
 
-/**
- * Local Investigation contract matching docs/BRIEF.md.
- * Replaced by the `src/core/types.ts` import once lane 0 part 2 lands.
- */
-export const InvestigationSchema = z.object({
-  answer: z.string().min(1),
-  sourceUrl: z.string().url(),
-  quote: z.string().min(1),
-});
-
-export type Investigation = z.infer<typeof InvestigationSchema>;
+/** The core Investigation (src/core/types.ts) with the evidence quote AutoCua always yields. */
+export type AutocuaInvestigation = Investigation & { quote: string };
 
 /** Stdout JSON contract of `autocua crawl --json` (PersiaF04/harmony tools/autocua). */
 export const AutocuaRawResultSchema = z.object({

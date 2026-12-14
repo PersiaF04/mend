@@ -13,6 +13,9 @@ const services = {
   incident: async (id: string) => {
     throw Object.assign(new Error(`no incident for change ${id}`), { name: "UnknownIncident" });
   },
+  decide: async (id: string) => {
+    throw Object.assign(new Error(`incident ${id} was already decided`), { name: "AlreadyDecided" });
+  },
 };
 
 test("service routes: shapes, validation, the token guard and 501 until wired", async () => {
@@ -38,6 +41,7 @@ test("service routes: shapes, validation, the token guard and 501 until wired", 
     assert.equal((await fetch(`${base}/api/approvals`)).status, 501);
     assert.equal((await fetch(`${base}/api/failures/f-2/matches`)).status, 501);
     assert.equal((await fetch(`${base}/api/incidents/chg-x`)).status, 404);
+    assert.equal((await post("/api/incidents/chg-x/decision", { approved: true }, "t")).status, 409, "a second decision is a clear 409 (#156)");
   } finally {
     server.closeAllConnections();
     await new Promise((r) => server.close(r));

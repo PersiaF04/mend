@@ -1,0 +1,42 @@
+/**
+ * The whole HTTP API over one Atlas database, built the same way for a local run
+ * (`main.ts`, which adds listen()) and for Vercel (`api/[...path].ts`), so both serve
+ * the same routes: the demo path, the services and the product API (#88, #149).
+ * Stateless: config comes from env only, and every piece of state lives in Atlas.
+ */
+import type { Db } from "mongodb";
+import type { VendorChange } from "../core/types.ts";
+import { createHandler } from "./app.ts";
+import type { Logger } from "./log.ts";
+import { productRouter } from "./routes/product.ts";
+import { EventHub } from "./sse.ts";
+import { mongoStore } from "./store.ts";
+import { wire } from "./wire.ts";
+
+export interface ApiOptions {
+  log: Logger;
+  env?: NodeJS.ProcessEnv;
+  dbName?: string;
+  /** The local-dev SSE fan-out; on Vercel /api/events is a change stream per connection instead. */
+  hub?: EventHub;
+  /** Runs once a change is shipped and written. Locally the change stream does this, so it is unset. */
+  onShip?(change: VendorChange, wired: Awaited<ReturnType<typeof wire>>): Promise<void>;
+  /** Wiring override for tests. */
+  wire?: typeof wire;
+}
+
+export async function createApi(db: Db, opts: ApiOptions) {
+  const env = opts.env ?? process.env;
+  const wired = await (opts.wire ?? wire)(db, { uri: env.MONGODB_URI, dbName: opts.dbName ?? env.MONGODB_DB ?? "mend", env, log: opts.log });
+  const onShip = opts.onShip;
+  const handler = createHandler({
+    store: mongoStore(db, onShip && { onShip: (change) => onShip(change, wired) }),
+    hub: opts.hub ?? new EventHub(),
+    triggerToken: env.MEND_TRIGGER_TOKEN || undefined,
+    corsOrigin: env.CORS_ORIGIN,
+    log: opts.log,
+    services: wired.services,
+    product: productRouter({ db, env }),
+  });
+  return { handler, wired };
+}

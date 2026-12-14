@@ -41,7 +41,6 @@ export async function wire(db: Db, opts: WireOptions) {
     },
     appliers: platformAppliers(env),
   });
-  const proofOf = new Map<string, string>(); // fixId → latest proofId
   const proposed = new Map<string, Fix>(); // fixes proposed over HTTP, by id, until approved
   // The flywheel: an approved fix becomes searchable for the next break.
   const remember = (fix: Fix) =>
@@ -54,15 +53,11 @@ export async function wire(db: Db, opts: WireOptions) {
     {
       ...demoPorts,
       impacts: (changeId) => c.impacts.find({ changeId }).toArray(),
-      async prove(fix) {
-        const proof = await demoPorts.prove(fix);
-        proofOf.set(fix._id, proof._id);
-        return proof;
-      },
-      async apply(fix, decision) {
-        const proofId = proofOf.get(fix._id) ?? "unknown";
-        const { applied } = await approver.decide({ fix, proofId, decision: "approved", by: decision.by ?? "in-app", channel: "app" });
-        return { workflowId: fix.workflowId, applied: applied.every((r) => r.ok), detail: applied.map((r) => `${r.platform}: ${r.ok ? "ok" : r.detail}`).join("; ") };
+      // One path records every decision and applies only approved ones: src/approve (#157).
+      async decide(fix, proof, d) {
+        const { approval, applied } = await approver.decide({ fix, proofId: proof._id, decision: d.decision, by: d.by, channel: d.channel });
+        const ok = approval.decision === "approved" && applied.every((r) => r.ok);
+        return { workflowId: fix.workflowId, applied: ok, approvalId: approval._id, detail: applied.map((r) => `${r.platform}: ${r.ok ? "ok" : r.detail}`).join("; ") };
       },
       remember: (fix) => remember(fix),
     },
@@ -70,7 +65,7 @@ export async function wire(db: Db, opts: WireOptions) {
   );
 
   const checkpointer = await openCheckpointer(opts.uri, opts.dbName);
-  const orchestrator = createOrchestrator({ analyze: (change) => analyzeChange(db, change), agent: createAgent(ports, checkpointer.checkpointer), log: opts.log });
+  const orchestrator = createOrchestrator({ analyze: (change) => analyzeChange(db, change), agent: createAgent(ports, checkpointer.checkpointer, checkpointer.claims), log: opts.log });
 
   const results = (r: SimilarResult) =>
     r.hits.map((h) => ({ ...h.fix, score: h.score, scoreDetails: { label: h.label, ranks: h.ranks, fused: h.fused, method: r.method } }));
@@ -95,7 +90,7 @@ export async function wire(db: Db, opts: WireOptions) {
       // A parked incident waiting on this proof resumes; it records the approval itself.
       const changeId = await orchestrator.changeForProof(proofId);
       if (changeId) {
-        await orchestrator.decide(changeId, { approved: true, by });
+        await orchestrator.decide(changeId, { decision: "approved", by, channel: "app" });
         const approval = await c.approvals.find({ proofId }).sort({ decidedAt: -1 }).limit(1).next();
         if (!approval) throw new HttpError(500, "approval was not recorded");
         return approval;

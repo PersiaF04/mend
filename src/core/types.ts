@@ -121,6 +121,7 @@ export const InvestigationSchema = z.object({
   answer: z.string(),
   replacementFieldPath: z.string().optional(),
   sourceUrl: z.url(),
+  quote: z.string().optional(), // the sentence on the source page that says so, shown as evidence
   via: z.enum(["autocua", "recorded"]),
   foundAt: when,
 });

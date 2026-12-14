@@ -8,6 +8,7 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "start": "node src/server/main.ts",
     "typecheck": "tsc --noEmit",
     "diagrams": "node scripts/diagrams/index.ts",
     "test": "node --test --test-concurrency=1 \"src/**/*.test.ts\"",
@@ -15,7 +16,8 @@
     "fixtures": "node scripts/seed-fixtures.ts",
     "demo": "node src/demo/run.ts",
     "seed": "node scripts/seed.ts",
-    "load": "k6 run test/load/api.k6.js"
+    "load": "k6 run test/load/api.k6.js",
+    "changelog": "node src/release/cli.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
