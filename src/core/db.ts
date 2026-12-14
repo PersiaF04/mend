@@ -1,0 +1,116 @@
+/**
+ * Mongo collections and indexes. Atlas (or Atlas Local) is Mend's system of record.
+ * Use `collections(db)` for typed handles; call `ensureIndexes(db)` once at startup (idempotent).
+ */
+import { MongoClient, type Db, type IndexDescription, type SearchIndexDescription } from "mongodb";
+import type { Approval, Failure, Fix, Impact, Investigation, Proof, Run, VendorChange, Workflow } from "./types.ts";
+
+export const COLLECTIONS = {
+  workflows: "workflows",
+  runs: "runs",
+  vendorChanges: "vendor_changes",
+  impacts: "impacts",
+  failures: "failures",
+  investigations: "investigations",
+  fixes: "fixes",
+  proofs: "proofs",
+  approvals: "approvals",
+} as const;
+
+export function collections(db: Db) {
+  const c = COLLECTIONS;
+  return {
+    workflows: db.collection<Workflow>(c.workflows),
+    runs: db.collection<Run>(c.runs),
+    vendorChanges: db.collection<VendorChange>(c.vendorChanges),
+    impacts: db.collection<Impact>(c.impacts),
+    failures: db.collection<Failure>(c.failures),
+    investigations: db.collection<Investigation>(c.investigations),
+    fixes: db.collection<Fix>(c.fixes),
+    proofs: db.collection<Proof>(c.proofs),
+    approvals: db.collection<Approval>(c.approvals),
+  };
+}
+
+/** `runs` is a time-series collection. Note: time-series collections don't enforce unique `_id`. */
+export const RUNS_TIMESERIES = { timeField: "startedAt", metaField: "workflowId", granularity: "minutes" } as const;
+
+export const INDEXES: Record<string, IndexDescription[]> = {
+  [COLLECTIONS.workflows]: [{ key: { fieldPaths: 1 } }, { key: { client: 1, platform: 1 } }],
+  [COLLECTIONS.runs]: [{ key: { workflowId: 1, startedAt: -1 } }],
+  [COLLECTIONS.vendorChanges]: [{ key: { vendor: 1, version: 1 }, unique: true }],
+  [COLLECTIONS.impacts]: [{ key: { changeId: 1, workflowId: 1 } }],
+  [COLLECTIONS.failures]: [{ key: { workflowId: 1, occurredAt: -1 } }],
+  [COLLECTIONS.investigations]: [{ key: { failureId: 1 } }],
+  [COLLECTIONS.fixes]: [{ key: { workflowId: 1 } }, { key: { changeId: 1 } }],
+  [COLLECTIONS.proofs]: [{ key: { fixId: 1, createdAt: -1 } }],
+  [COLLECTIONS.approvals]: [{ key: { fixId: 1 } }],
+};
+
+/** Atlas Search (lexical) over the fix memory: exact error tokens like `invoice.subscription`. */
+export const FIXES_SEARCH_INDEX: SearchIndexDescription = {
+  name: "fixes_search",
+  type: "search",
+  definition: {
+    mappings: {
+      dynamic: false,
+      fields: {
+        searchText: { type: "string" },
+        summary: { type: "string" },
+        kind: { type: "token" },
+        workflowId: { type: "token" },
+      },
+    },
+  },
+};
+
+/** Vector Search over the fix memory: voyage-3.5 embeddings, 1024 dims, cosine. */
+export const VECTOR_DIMENSIONS = 1024;
+export const FIXES_VECTOR_INDEX: SearchIndexDescription = {
+  name: "fixes_vector",
+  type: "vectorSearch",
+  definition: {
+    fields: [
+      { type: "vector", path: "embedding", numDimensions: VECTOR_DIMENSIONS, similarity: "cosine" },
+      { type: "filter", path: "kind" },
+      { type: "filter", path: "workflowId" },
+    ],
+  },
+};
+
+export async function connect(uri = process.env.MONGODB_URI, dbName = "mend") {
+  if (!uri) throw new Error("MONGODB_URI is not set (see .env.example)");
+  const client = await new MongoClient(uri).connect();
+  return { client, db: client.db(dbName) };
+}
+
+/** Creates collections and indexes. `search` is false when the server has no Atlas Search (plain mongod). */
+export async function ensureIndexes(db: Db): Promise<{ search: boolean; reason?: string }> {
+  const existing = new Set((await db.listCollections({}, { nameOnly: true }).toArray()).map((c) => c.name));
+  for (const name of Object.values(COLLECTIONS)) {
+    if (existing.has(name)) continue;
+    await db.createCollection(name, name === COLLECTIONS.runs ? { timeseries: RUNS_TIMESERIES } : {});
+  }
+  for (const [name, specs] of Object.entries(INDEXES)) await db.collection(name).createIndexes(specs);
+  try {
+    const fixes = db.collection(COLLECTIONS.fixes);
+    const have = new Set((await fixes.listSearchIndexes().toArray()).map((i) => i.name));
+    const missing = [FIXES_SEARCH_INDEX, FIXES_VECTOR_INDEX].filter((i) => !have.has(i.name!));
+    if (missing.length) await fixes.createSearchIndexes(missing);
+    return { search: true };
+  } catch (err) {
+    return { search: false, reason: (err as Error).message };
+  }
+}
+
+/** Search indexes build asynchronously; wait until both are queryable before searching. */
+export async function waitForSearchIndexes(db: Db, timeoutMs = 120_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  const want = [FIXES_SEARCH_INDEX.name, FIXES_VECTOR_INDEX.name];
+  while (Date.now() < deadline) {
+    const idx = await db.collection(COLLECTIONS.fixes).listSearchIndexes().toArray();
+    if (want.every((n) => idx.some((i) => i.name === n && (i as { queryable?: boolean }).queryable))) return;
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  throw new Error(`search indexes not queryable after ${timeoutMs} ms`);
+}

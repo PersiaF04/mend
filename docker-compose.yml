@@ -7,7 +7,10 @@ services:
     volumes:
       - mend-data:/data/db
       - mend-config:/data/configdb
+      # search and vector index files live here; without it they vanish on down/up
+      - mend-mongot:/data/mongot
 
 volumes:
   mend-data:
   mend-config:
+  mend-mongot:
