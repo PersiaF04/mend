@@ -56,3 +56,23 @@ test("service routes: shapes, validation, the token guard and 501 until wired", 
     await new Promise((r) => server.close(r));
   }
 });
+
+test("POST /api/slack/interactions reaches Slack's handler with the raw body, 501 until wired (#299)", async () => {
+  let seen = "";
+  const slackInteractions = async (req: import("node:http").IncomingMessage, res: import("node:http").ServerResponse) => {
+    for await (const chunk of req) seen += chunk;
+    res.writeHead(200, { "content-type": "application/json" }).end('{"text":"ok"}');
+  };
+  for (const [wired, status] of [[{ slackInteractions }, 200], [{}, 501]] as const) {
+    const server = createServer(createHandler({ store, hub: new EventHub(), services: wired, log: () => {} }));
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    try {
+      const res = await fetch(`${base}/api/slack/interactions`, { method: "POST", body: "payload=%7B%7D", headers: { "content-type": "application/x-www-form-urlencoded" } });
+      assert.equal(res.status, status);
+    } finally {
+      server.close();
+    }
+  }
+  assert.equal(seen, "payload=%7B%7D", "the signature covers the raw body, so nothing reads it first");
+});
