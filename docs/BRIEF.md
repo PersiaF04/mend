@@ -44,6 +44,13 @@ Sponsor fit: MongoDB Atlas plus Voyage AI are the core, not an add-on.
 - **Check in lane 0:** whether `autoEmbed` works on M0. If not, fall back to Voyage API embeddings plus `$vectorSearch` and `$search` fused in the app, and say so honestly. A dedicated London cluster from the credits would fix this.
 - **Roadmap only, never live:** `$rerank`, Queryable Encryption on payloads, Stream Processing.
 
+## The live n8n workflow (built 14 Dec, Persia's n8n cloud)
+- The workflow "Mend demo: Acme Gym invoice to renewal deal" has id `3uYBw1cQvJGTzd5G` and is unpublished.
+- Its nodes: webhook `POST /webhook-test/mend-demo-acme-invoice` → Set "Map invoice to deal" (reads `body.data.object.subscription`) → IF "Has subscription id?" → "Record renewal deal", or Stop and Error "Fail: no subscription id".
+- Verified: a Basil-shaped `invoice.paid` event fails with "Renewal deal has no subscription id (invoice in_demo_0042)" (execution 6214). This is the real failed execution lane 1 ingests on stage.
+- **The structural fix** is the Set expression `{{ $json.body.data.object.parent?.type === 'subscription_details' ? $json.body.data.object.parent.subscription_details.subscription : null }}`, with one-off invoices routed to a "one-off sale" branch rather than failing.
+- `N8N_URL` and `N8N_API_KEY` stay only in Persia's `.env`, never in any lane. Lanes build against recorded n8n responses.
+
 ## Replay must be side-effect free
 No platform has a true dry run, so replay runs in Mend's own sandbox and never with customer credentials. On n8n, a disposable instance re-runs only the changed nodes from recorded data (`POST /workflows/{id}/run` with `runData` and `dirtyNodeNames`). Make and Zapier are recorded fixtures in the demo; be honest about that in Q&A.
 
