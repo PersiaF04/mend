@@ -1,0 +1,15 @@
+{
+  "_id": "inv-stripe-basil-subscription",
+  "question": "What replaced invoice.subscription in Stripe's 2025-03-31.basil changelog?",
+  "answer": "invoice.parent.subscription_details.subscription",
+  "replacementFieldPath": "invoice.parent.subscription_details.subscription",
+  "sourceUrl": "https://docs.stripe.com/changelog/basil",
+  "quote": "The subscription field has been removed from Invoice objects; read invoice.parent.subscription_details.subscription when invoice.parent.type is subscription_details.",
+  "via": "recorded",
+  "foundAt": "2026-12-14T18:00:00.000Z",
+  "evidence": {
+    "url": "https://docs.stripe.com/changelog/basil",
+    "capturedAt": "2026-12-14T18:00:05.000Z",
+    "screenshotPath": "artifacts/inv-stripe-basil-subscription/screenshot.png"
+  }
+}
