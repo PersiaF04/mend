@@ -1,11 +1,15 @@
 import type { Db } from "mongodb";
 import { collections } from "../core/db.ts";
 import { VendorChangeSchema, type VendorChange } from "../core/types.ts";
-import { BASIL } from "../demo/seed.ts";
+import { BASIL } from "../core/fixtures-runs.ts";
 import type { ApiStore } from "./app.ts";
 
-/** Changes the phone page and the e2e storyline can ship by id alone. */
-export const KNOWN_CHANGES: VendorChange[] = [BASIL];
+/**
+ * Changes the phone page and the e2e storyline can ship by id alone: lane 0's, the same
+ * ones `npm run seed` writes (fixtures/vendorChanges.json). `chg-stripe-basil`, the id
+ * the storyline and phone page ship, names lane 0's Basil change (#162).
+ */
+export const KNOWN_CHANGES: VendorChange[] = [BASIL, { ...BASIL, _id: "chg-stripe-basil" }];
 
 /** A full change from a request body: the body's fields over the known change with the same id (or vendor and version). */
 export function resolveChange(body: unknown, known: VendorChange[] = KNOWN_CHANGES): VendorChange {
