@@ -11,7 +11,7 @@ import {
 import { InvestigationSchema } from "../../src/core/types.ts";
 import { AutocuaRawResultSchema } from "../../src/investigate/types.ts";
 
-const FIXTURE_URL = new URL("./fixtures/demo-stripe-basil-run.json", import.meta.url);
+const FIXTURE_URL = new URL("../../fixtures/investigate/demo-stripe-basil-run.json", import.meta.url);
 
 test("demo-stripe-basil-run fixture matches autocua raw and emitted Investigation shapes", () => {
   const text = readFileSync(FIXTURE_URL, "utf8");
