@@ -1,0 +1,143 @@
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { stringify } from "yaml";
+import { z, type ZodType } from "zod";
+import {
+  ApprovalSchema,
+  FailureSchema,
+  FixSchema,
+  ImpactSchema,
+  ProofSchema,
+  VendorChangeSchema,
+  WorkflowSchema,
+} from "../core/types.ts";
+import { readVersion } from "../version.ts";
+
+export const SPEC_PATH = new URL("../../docs/api/openapi.yaml", import.meta.url);
+
+const SCHEMAS: Record<string, ZodType> = {
+  Workflow: WorkflowSchema,
+  Impact: ImpactSchema,
+  Failure: FailureSchema,
+  Fix: FixSchema,
+  Proof: ProofSchema,
+  Approval: ApprovalSchema,
+  VendorChange: VendorChangeSchema,
+  Error: z.object({ error: z.string() }),
+  Health: z.object({ ok: z.boolean(), error: z.string().optional() }),
+  Version: z.object({ version: z.string(), sha: z.string() }),
+  ShipResponse: z.object({ id: z.string() }),
+  ProveRequest: z.object({ workflowId: z.string().min(1), fix: z.enum(["naive", "structural"]) }),
+  ApproveRequest: z.object({ proofId: z.string().min(1), by: z.string().optional() }),
+  DecisionRequest: z.object({ approved: z.boolean(), by: z.string().optional() }),
+  SecondBreakResponse: z.object({ failureId: z.string() }),
+};
+
+function toSchema(schema: ZodType): Record<string, unknown> {
+  const out = z.toJSONSchema(schema, {
+    unrepresentable: "any",
+    override(ctx) {
+      if (ctx.zodSchema._zod.def.type === "date") {
+        ctx.jsonSchema.type = "string";
+        ctx.jsonSchema.format = "date-time";
+      }
+    },
+  }) as Record<string, unknown>;
+  delete out.$schema;
+  return out;
+}
+
+const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
+const arr = (name: string) => ({ type: "array", items: ref(name) });
+const wrap = (key: string, name: string) => ({ type: "object", properties: { [key]: arr(name) }, required: [key] });
+const json = (schema: Record<string, unknown>) => ({ content: { "application/json": { schema } } });
+const res = (description: string, schema: Record<string, unknown>) => ({ description, ...json(schema) });
+const err = (description: string) => res(description, ref("Error"));
+const idParam = [{ name: "id", in: "path", required: true, schema: { type: "string" } }];
+const auth = [{ bearerAuth: [] }];
+
+export function buildOpenApiSpec(): Record<string, unknown> {
+  const schemas = Object.fromEntries(Object.entries(SCHEMAS).map(([k, s]) => [k, toSchema(s)]));
+  return {
+    openapi: "3.1.0",
+    info: { title: "Mend API", version: readVersion() },
+    components: { securitySchemes: { bearerAuth: { type: "http", scheme: "bearer" } }, schemas },
+    paths: {
+      "/healthz": { get: { responses: { "200": res("Healthy", ref("Health")) } } },
+      "/readyz": { get: { responses: { "200": res("Ready", ref("Health")), "503": res("Unavailable", ref("Health")) } } },
+      "/api/version": { get: { responses: { "200": res("Build version", ref("Version")) } } },
+      "/api/workflows": { get: { responses: { "200": res("Workflows", arr("Workflow")) } } },
+      "/api/impacts": {
+        get: {
+          parameters: [{ name: "changeId", in: "query", required: false, schema: { type: "string" } }],
+          responses: { "200": res("Impacts", arr("Impact")) },
+        },
+      },
+      "/api/failures/{id}": { get: { parameters: idParam, responses: { "200": res("Failure", ref("Failure")), "404": err("Not found") } } },
+      "/api/failures/{id}/matches": { get: { parameters: idParam, responses: { "200": res("Matching fixes", wrap("results", "Fix")) } } },
+      "/api/proofs/{id}": { get: { parameters: idParam, responses: { "200": res("Proof", ref("Proof")), "404": err("Not found") } } },
+      "/api/proofs": {
+        post: {
+          requestBody: { required: true, ...json(ref("ProveRequest")) },
+          responses: { "201": res("Proof created", ref("Proof")), "400": err("Invalid request") },
+        },
+      },
+      "/api/events": { get: { responses: { "200": { description: "SSE change stream", content: { "text/event-stream": { schema: { type: "string" } } } } } } },
+      "/api/changes": {
+        post: {
+          security: auth,
+          requestBody: { required: true, ...json(ref("VendorChange")) },
+          responses: { "202": res("Change queued", ref("ShipResponse")), "401": err("Unauthorized") },
+        },
+      },
+      "/api/changes/{id}/ship": {
+        post: { security: auth, parameters: idParam, responses: { "202": res("Change queued", ref("ShipResponse")), "401": err("Unauthorized") } },
+      },
+      "/api/search": {
+        get: {
+          parameters: [{ name: "q", in: "query", required: true, schema: { type: "string" } }],
+          responses: { "200": res("Search results", wrap("results", "Fix")) },
+        },
+      },
+      "/api/approvals": {
+        get: { responses: { "200": res("Approvals", wrap("approvals", "Approval")) } },
+        post: {
+          security: auth,
+          requestBody: { required: true, ...json(ref("ApproveRequest")) },
+          responses: { "201": res("Approved", ref("Approval")), "401": err("Unauthorized") },
+        },
+      },
+      "/api/demo/second-break": {
+        post: { security: auth, responses: { "202": res("Second break queued", ref("SecondBreakResponse")), "401": err("Unauthorized") } },
+      },
+      "/api/incidents/{id}": { get: { parameters: idParam, responses: { "200": res("Incident state", { type: "object" }), "404": err("Not found") } } },
+      "/api/incidents/{id}/decision": {
+        post: {
+          security: auth,
+          parameters: idParam,
+          requestBody: { required: true, ...json(ref("DecisionRequest")) },
+          responses: { "200": res("Decision applied", { type: "object" }), "401": err("Unauthorized") },
+        },
+      },
+    },
+  };
+}
+
+export function renderOpenApiYaml(): string {
+  const header = "# Generated from src/core/types.ts Zod schemas by src/client/openapi.ts. Do not edit by hand.\n";
+  return header + stringify(buildOpenApiSpec(), { lineWidth: 120 });
+}
+
+if (fileURLToPath(import.meta.url) === path.resolve(process.argv[1] ?? "")) {
+  const yaml = renderOpenApiYaml();
+  if (process.argv.includes("--check")) {
+    if (readFileSync(SPEC_PATH, "utf8") !== yaml) {
+      console.error("docs/api/openapi.yaml is stale. Run: node src/client/openapi.ts");
+      process.exit(1);
+    }
+  } else {
+    mkdirSync(new URL(".", SPEC_PATH), { recursive: true });
+    writeFileSync(SPEC_PATH, yaml, "utf8");
+  }
+}
