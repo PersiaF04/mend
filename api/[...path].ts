@@ -19,7 +19,7 @@ const site = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 let app: Promise<Handler> | undefined;
 async function build(): Promise<Handler> {
   const d = await db();
-  const env = { ...process.env, CORS_ORIGIN: process.env.CORS_ORIGIN ?? (site ? `https://${site}` : undefined) };
+  const env = { ...process.env, CORS_ORIGIN: process.env.CORS_ORIGIN ?? process.env.MEND_PUBLIC_URL ?? (site ? `https://${site}` : undefined) };
   // No background watcher on Vercel: the shipped change's job runs after the 202, kept alive
   // by waitUntil; its impacts, matches and proofs land in Atlas, which /api/events streams.
   const onShip = async (change: VendorChange, wired: { orchestrator: { onChange(c: VendorChange): Promise<unknown> } }) =>
