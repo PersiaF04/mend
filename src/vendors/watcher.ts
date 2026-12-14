@@ -58,7 +58,10 @@ export function extractEntries(raw: string): string[] {
     return rss
       .map((m) => {
         const title = clean(m[1].match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? m[1]);
-        const id = clean(m[1].match(/<(?:guid|id|pubDate|updated)\b[^>]*>([\s\S]*?)<\/(?:guid|id|pubDate|updated)>/i)?.[1] ?? "");
+        const idMatch =
+          m[1].match(/<(?:guid|id)\b[^>]*>([\s\S]*?)<\/(?:guid|id)>/i) ??
+          m[1].match(/<(?:pubDate|updated)\b[^>]*>([\s\S]*?)<\/(?:pubDate|updated)>/i);
+        const id = clean(idMatch?.[1] ?? "");
         return id && id !== title ? `${title} [${id}]` : title;
       })
       .filter(Boolean);
