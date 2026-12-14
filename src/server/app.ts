@@ -1,15 +1,20 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { timingSafeEqual } from "node:crypto";
+import { versionInfo } from "../version.ts";
+import { jsonLog, type Logger } from "./log.ts";
 import type { EventHub } from "./sse.ts";
 
 /** What the HTTP layer reads and writes; Mongo-backed in production, in-memory in tests. */
 export interface ApiStore {
   workflows(): Promise<unknown[]>;
-  impacts(): Promise<unknown[]>;
+  /** Impacts, optionally for one change (`GET /api/impacts?changeId=`). */
+  impacts(filter?: { changeId?: string }): Promise<unknown[]>;
   failure(id: string): Promise<unknown | null>;
   proof(id: string): Promise<unknown | null>;
   /** Records a vendor change; the change stream on `vendor_changes` does the rest. */
   shipChange(body: unknown): Promise<{ id: string }>;
+  /** Throws when the database is unreachable; backs /readyz. */
+  ping(): Promise<void>;
 }
 
 export interface AppOptions {
@@ -18,6 +23,7 @@ export interface AppOptions {
   /** Shared secret for POST /api/changes; when unset, the route is closed. */
   triggerToken?: string;
   corsOrigin?: string;
+  log?: Logger;
 }
 
 type Handler = (req: IncomingMessage, res: ServerResponse, param: string) => Promise<void>;
@@ -44,12 +50,39 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
 
 export function createHandler(opts: AppOptions) {
   const { store, hub } = opts;
+  const log = opts.log ?? jsonLog;
   const found = (res: ServerResponse, doc: unknown) =>
     doc ? send(res, 200, doc) : send(res, 404, { error: "not found" });
 
+  const authorized = (req: IncomingMessage) => {
+    const auth = req.headers.authorization?.replace(/^Bearer /, "") ?? "";
+    return !!opts.triggerToken && sameToken(auth, opts.triggerToken);
+  };
+
   const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
     ["GET", /^\/api\/workflows$/, async (_q, res) => send(res, 200, await store.workflows())],
-    ["GET", /^\/api\/impacts$/, async (_q, res) => send(res, 200, await store.impacts())],
+    ["GET", /^\/healthz$/, async (_q, res) => send(res, 200, { ok: true })],
+    [
+      "GET",
+      /^\/readyz$/,
+      async (_q, res) => {
+        try {
+          await store.ping();
+          send(res, 200, { ok: true });
+        } catch (err) {
+          send(res, 503, { ok: false, error: (err as Error).message });
+        }
+      },
+    ],
+    ["GET", /^\/api\/version$/, async (_q, res) => send(res, 200, versionInfo())],
+    [
+      "GET",
+      /^\/api\/impacts$/,
+      async (req, res) => {
+        const changeId = new URL(req.url ?? "/", "http://mend").searchParams.get("changeId") ?? undefined;
+        send(res, 200, await store.impacts(changeId ? { changeId } : {}));
+      },
+    ],
     ["GET", /^\/api\/failures\/([\w-]+)$/, async (_q, res, id) => found(res, await store.failure(id))],
     ["GET", /^\/api\/proofs\/([\w-]+)$/, async (_q, res, id) => found(res, await store.proof(id))],
     ["GET", /^\/api\/events$/, async (_q, res) => hub.attach(res)],
@@ -57,11 +90,16 @@ export function createHandler(opts: AppOptions) {
       "POST",
       /^\/api\/changes$/,
       async (req, res) => {
-        const auth = req.headers.authorization?.replace(/^Bearer /, "") ?? "";
-        if (!opts.triggerToken || !sameToken(auth, opts.triggerToken)) {
-          return send(res, 401, { error: "bad trigger token" });
-        }
+        if (!authorized(req)) return send(res, 401, { error: "bad trigger token" });
         send(res, 202, await store.shipChange(await readJson(req)));
+      },
+    ],
+    [
+      "POST",
+      /^\/api\/changes\/([\w.-]+)\/ship$/,
+      async (req, res, id) => {
+        if (!authorized(req)) return send(res, 401, { error: "bad trigger token" });
+        send(res, 202, await store.shipChange({ _id: id }));
       },
     ],
   ];
@@ -72,6 +110,11 @@ export function createHandler(opts: AppOptions) {
     res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
     if (req.method === "OPTIONS") return void res.writeHead(204).end();
     const path = new URL(req.url ?? "/", "http://mend").pathname;
+    const started = Date.now();
+    res.on("finish", () => {
+      if (path === "/healthz" || path === "/api/events") return;
+      log(res.statusCode >= 500 ? "error" : "info", "request", { method: req.method, path, status: res.statusCode, ms: Date.now() - started });
+    });
     for (const [method, pattern, handler] of routes) {
       const m = req.method === method ? pattern.exec(path) : null;
       if (!m) continue;
