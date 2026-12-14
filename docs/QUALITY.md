@@ -63,6 +63,11 @@ Mend has to be the most usable, product-ready app we've made, and look right on 
 | words | a banned word in visible text |
 | a11y | axe-core finds a serious or critical violation |
 | no shift | a key element that isn't animating moves more than 2px in the 3s after load |
+| focus order | Tab lands on something hidden or without a visible focus ring, jumps back up the page, or meets a positive `tabindex` |
+| route shift | a client-side route change scores more than 0.01 layout shift (no click, so no input exemption) |
+| reduced motion | with `prefers-reduced-motion: reduce`, anything still animates for over 50ms or loops forever |
+
+"1 primary" runs on every route in `App.tsx`, product pages included, so each screen has exactly one primary button. The header counts too.
 
 Each ported demo route that has a `design/` counterpart (`/` → `home.html`, `/break` → `break.html`) is also screenshotted next to it, and the summary reports the percentage of pixels that differ. That figure is informational and never fails the build.
 
