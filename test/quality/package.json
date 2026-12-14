@@ -4,7 +4,8 @@
   "type": "module",
   "description": "The product quality gate from docs/QUALITY.md, run against every web/*.html page.",
   "scripts": {
-    "audit": "node audit.mjs"
+    "audit": "node audit.mjs",
+    "test": "node --test routes.test.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.2",

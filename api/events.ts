@@ -6,6 +6,7 @@
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { ChangeStreamDocument, ResumeToken } from "mongodb";
+import { caller } from "../src/server/caller.ts";
 import { STAGE_BY_COLLECTION } from "../src/server/streams.ts";
 import { db } from "./_lib/mongo.ts";
 
@@ -24,6 +25,10 @@ export function decodeToken(id: string | string[] | undefined): ResumeToken | un
 }
 
 export default async function events(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  if (!caller(req, process.env.MEND_TRIGGER_TOKEN || undefined)) {
+    res.writeHead(401, { "content-type": "application/json" }).end(JSON.stringify({ error: "sign in first" }));
+    return;
+  }
   const resumeAfter = decodeToken(req.headers["last-event-id"]);
   const stream = (await db()).watch(
     [{ $match: { "ns.coll": { $in: Object.keys(STAGE_BY_COLLECTION) }, operationType: { $in: ["insert", "update", "replace"] } } }],
