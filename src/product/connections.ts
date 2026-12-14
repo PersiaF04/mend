@@ -11,6 +11,7 @@ import { recordAudit } from "./audit.ts";
 import { clientIn } from "./clients.ts";
 import { newId, productCollections } from "./db.ts";
 import { HttpError, sendJson } from "./http.ts";
+import { isPublicUrl } from "./ssrf.ts";
 
 /** https only, and no loopback or private-range literals: Mend's server makes the request. */
 const PublicUrl = z.url({ protocol: /^https$/ }).refine((u) => {
@@ -44,6 +45,7 @@ export async function probe(ctx: Ctx, c: Connection, apiKey: string): Promise<Pi
     : c.platform === "make" ? { url: `${base}/api/v2/users/me`, headers: { authorization: `Token ${apiKey}` } }
     : null;
   if (!req) return { status: "untested", statusDetail: "Zapier accounts can't be tested from Mend yet" };
+  if (!(await isPublicUrl(req.url, ctx.resolve))) return { status: "error", statusDetail: "that URL isn't a public address Mend can call" };
   try {
     const r = await ctx.fetch(req.url, { headers: { accept: "application/json", ...req.headers }, redirect: "error", signal: AbortSignal.timeout(10_000) });
     if (r.ok) return { status: "connected" };

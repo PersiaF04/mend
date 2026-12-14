@@ -4,9 +4,11 @@
  * the same routes: the demo path, the services and the product API (#88, #149).
  * Stateless: config comes from env only, and every piece of state lives in Atlas.
  */
+import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Db } from "mongodb";
 import type { VendorChange } from "../core/types.ts";
 import { createHandler } from "./app.ts";
+import { n8nWebhook } from "./ingest.ts";
 import type { Logger } from "./log.ts";
 import { productRouter } from "./routes/product.ts";
 import { EventHub } from "./sse.ts";
@@ -29,7 +31,7 @@ export async function createApi(db: Db, opts: ApiOptions) {
   const env = opts.env ?? process.env;
   const wired = await (opts.wire ?? wire)(db, { uri: env.MONGODB_URI, dbName: opts.dbName ?? env.MONGODB_DB ?? "mend", env, log: opts.log });
   const onShip = opts.onShip;
-  const handler = createHandler({
+  const app = createHandler({
     store: mongoStore(db, onShip && { onShip: (change) => onShip(change, wired) }),
     hub: opts.hub ?? new EventHub(),
     triggerToken: env.MEND_TRIGGER_TOKEN || undefined,
@@ -38,5 +40,10 @@ export async function createApi(db: Db, opts: ApiOptions) {
     services: wired.services,
     product: productRouter({ db, env }),
   });
+  // n8n's Error Trigger authenticates with its own shared secret, so it is served before the app's guards.
+  const webhook = n8nWebhook({ db, env, log: opts.log });
+  const handler = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
+    if (!(await webhook(req, res))) await app(req, res);
+  };
   return { handler, wired };
 }
