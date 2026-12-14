@@ -15,8 +15,12 @@ const WINDOW_MS = 60_000;
 
 type Counter = { _id: string; count: number; expiresAt: Date };
 
-/** The caller's IP: Vercel's first x-forwarded-for hop, else the socket. */
-export function clientIp(req: IncomingMessage): string {
+/**
+ * The caller's IP. x-forwarded-for is trusted only behind a proxy that overwrites it
+ * (Vercel, or MEND_TRUST_PROXY=1); self-hosted, a client could send any value (#391).
+ */
+export function clientIp(req: IncomingMessage, env: NodeJS.ProcessEnv = process.env): string {
+  if (!env.VERCEL && env.MEND_TRUST_PROXY !== "1") return req.socket?.remoteAddress || "unknown";
   const fwd = req.headers["x-forwarded-for"];
   const first = (Array.isArray(fwd) ? fwd[0] : fwd)?.split(",")[0]?.trim();
   return first || req.socket?.remoteAddress || "unknown";
@@ -35,7 +39,7 @@ async function hit(db: Db, key: string, now: number): Promise<{ count: number; r
 /** Throws 429 (with retryAfter seconds) when the IP or the signed-in user is over its limit. */
 export async function rateLimit(db: Db, req: IncomingMessage, secret: string | undefined, now = Date.now()): Promise<void> {
   const raw = secret ? readCookie(req, COOKIE) : undefined;
-  const uid = raw && secret ? verify<Session>(raw, secret)?.uid : undefined;
+  const uid = raw && secret ? verify<Session>(raw, secret, "session")?.uid : undefined;
   const checks: Array<[string, number]> = [[`ip:${clientIp(req)}`, LIMITS.ip]];
   if (uid) checks.push([`user:${uid}`, LIMITS.user]);
   for (const [key, max] of checks) {

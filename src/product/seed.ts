@@ -9,6 +9,7 @@ import { CLIENTS } from "../core/fixtures.ts";
 import { collections } from "../core/db.ts";
 import type { Client, Connection, Platform, Workspace } from "../core/types.ts";
 import { keyringFromEnv, seal, type Keyring } from "../crypto/envelope.ts";
+import { seedHistory } from "../history/seed.ts";
 import { productCollections } from "./db.ts";
 import { DEMO_WORKSPACE_ID, ensureDemoWorkspace } from "./demo.ts";
 
@@ -51,5 +52,7 @@ export async function seedDemoProduct(db: Db, env: NodeJS.ProcessEnv = process.e
   }
 
   await collections(db).workflows.updateMany({ client: { $in: [...CLIENTS] }, workspaceId: { $exists: false } }, { $set: { workspaceId: ws._id } });
+  // 90 days of history for the dashboards; a failure here must never block demo sign-in.
+  await seedHistory(db, ws._id, now).catch((err) => console.error(JSON.stringify({ level: "warn", msg: "history seed failed", error: (err as Error).message })));
   return ws;
 }

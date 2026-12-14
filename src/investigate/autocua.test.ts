@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { InvestigationSchema } from "../core/types.ts";
 import {
   DEFAULT_TIMEOUT_MS,
   InvestigationError,
   STRIPE_BASIL_TASK,
   STRIPE_CHANGELOG_URL,
+  AutoCuaCli,
   crawlWithAutocua,
   parseAutocuaOutput,
   watchWithAutocua,
@@ -129,4 +131,18 @@ test("watchWithAutocua runs visible browser mode with inherited stdio", async ()
   assert.equal(seen?.stdio, "inherit");
   assert.equal(seen?.timeoutMs, DEFAULT_TIMEOUT_MS);
   assert.deepEqual(seen?.args.slice(0, 6), ["crawl", "--watch", "--task", STRIPE_BASIL_TASK, "--url", STRIPE_CHANGELOG_URL]);
+});
+
+test("AutoCua output is a storable core Investigation, via the adapter port (#158)", async () => {
+  const stdout = readFileSync(FIXTURE_PATH, "utf8");
+  const live = parseAutocuaOutput(stdout, { task: STRIPE_BASIL_TASK, url: STRIPE_CHANGELOG_URL });
+  assert.deepEqual(InvestigationSchema.parse(live), live);
+  assert.equal(live.question, STRIPE_BASIL_TASK);
+  assert.equal(live.via, "autocua");
+  assert.match(live._id, /^inv-/);
+
+  const cli = new AutoCuaCli({ runner: async () => ({ stdout, stderr: "" }) });
+  const inv = await cli.investigate({ question: STRIPE_BASIL_TASK, url: STRIPE_CHANGELOG_URL, failureId: "fail-1" });
+  assert.equal(inv.failureId, "fail-1");
+  assert.equal(InvestigationSchema.parse(inv).sourceUrl, "https://docs.stripe.com/changelog/basil");
 });

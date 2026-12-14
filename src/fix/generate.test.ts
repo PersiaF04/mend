@@ -31,16 +31,19 @@ test("naive fix is a rename, cites prior fixes, and is cached per workflow and c
   assert.equal(await generateFix({ workflow, change, kind: "naive" }, { claude: null, cache }), a);
 });
 
-const fakeClaude = (json: unknown, calls: unknown[] = []): ClaudePort => ({ beta: { messages: { create: async (b) => {
+const fakeClaude = (json: unknown, calls: unknown[] = [], opts: unknown[] = []): ClaudePort => ({ beta: { messages: { create: async (b, o) => {
   calls.push(b);
+  opts.push(o);
   return { stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify(json) }] };
 } } } });
 
 test("Claude's structural patch is used when it applies cleanly", async () => {
   const calls: Record<string, unknown>[] = [];
+  const opts: unknown[] = [];
   const patches = [{ node: "Map invoice to deal", before: read, after: target }];
-  const fix = await generateFix({ workflow, change, kind: "structural" }, { claude: fakeClaude({ summary: "Check the parent type first.", patches }, calls), cache: new Map() });
+  const fix = await generateFix({ workflow, change, kind: "structural" }, { claude: fakeClaude({ summary: "Check the parent type first.", patches }, calls, opts), cache: new Map() });
   assert.equal(calls[0]!.model, "claude-opus-5-5");
+  assert.deepEqual(opts[0], { timeout: 60_000, maxRetries: 1 }, "bounded, not the SDK's 10-minute default (#160)");
   assert.equal(fix.summary, "Check the parent type first.");
   const def = fix.patchedDefinition as typeof workflow.definition;
   assert.equal(def.nodes[0]!.parameters.assignments.assignments[0]!.value, target);

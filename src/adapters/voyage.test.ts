@@ -47,3 +47,59 @@ test("switches on only when VOYAGE_API_KEY is set", () => {
   assert.equal(voyageFromEnv({}), undefined);
   assert.ok(voyageFromEnv({ VOYAGE_API_KEY: "k" }) instanceof VoyageEmbedder);
 });
+
+test("a stalled endpoint aborts after timeoutMs instead of hanging (#160)", async () => {
+  // Holds the event loop open the way a real stalled socket does; only the abort ends it.
+  const hang = (async (_url: string, init: RequestInit) => new Promise((_, reject) => {
+    const socket = setTimeout(() => reject(new Error("never aborted")), 5_000);
+    init.signal!.addEventListener("abort", () => { clearTimeout(socket); reject(init.signal!.reason); });
+  })) as unknown as typeof fetch;
+  const started = Date.now();
+  await assert.rejects(new VoyageEmbedder({ apiKey: "k", fetch: hang, timeoutMs: 20 }).embed(["a"]), /TimeoutError|timed out|aborted/i);
+  assert.ok(Date.now() - started < 2_000);
+});
+
+/** Replies with one vector per input text, whose first value is the text's length. */
+const echo = () =>
+  fakeFetch((_u, init) => {
+    const input = JSON.parse(init.body as string).input as string[];
+    return Response.json({ data: input.map((t, index) => ({ index, embedding: vec(t.length) })) });
+  });
+
+test("batches large inputs and keeps the output in input order", async () => {
+  const { f, calls } = echo();
+  const texts = Array.from({ length: 300 }, (_, i) => "x".repeat(i + 1));
+  const out = await new VoyageEmbedder({ apiKey: "k", fetch: f, batchSize: 128 }).embed(texts);
+  assert.deepEqual(calls.map((c) => JSON.parse(c.init.body as string).input.length), [128, 128, 44]);
+  assert.deepEqual(out.map((v) => v[0]), texts.map((t) => t.length));
+});
+
+test("sends each distinct text once and serves repeats from the content-hash cache", async () => {
+  const { f, calls } = echo();
+  const v = new VoyageEmbedder({ apiKey: "k", fetch: f });
+  const first = await v.embed(["ab", "abc", "ab"]);
+  assert.deepEqual(first.map((x) => x[0]), [2, 3, 2]);
+  assert.deepEqual(JSON.parse(calls[0]!.init.body as string).input, ["ab", "abc"]);
+  await v.embed(["abc", "ab"]);
+  assert.equal(calls.length, 1, "all cached");
+  await v.embed(["ab"], "query");
+  assert.equal(calls.length, 2, "query and document vectors are cached apart");
+  assert.equal(v.sent, 3);
+});
+
+test("evicts the least recently used vector, and cacheSize 0 turns caching off", async () => {
+  const { f, calls } = echo();
+  const v = new VoyageEmbedder({ apiKey: "k", fetch: f, cacheSize: 2 });
+  await v.embed(["a", "b"]);
+  await v.embed(["a"]); // a is now most recent
+  await v.embed(["c"]); // evicts b
+  await v.embed(["a"]);
+  assert.equal(calls.length, 2);
+  await v.embed(["b"]);
+  assert.equal(calls.length, 3);
+  const off = echo();
+  const none = new VoyageEmbedder({ apiKey: "k", fetch: off.f, cacheSize: 0 });
+  await none.embed(["a"]);
+  await none.embed(["a"]);
+  assert.equal(off.calls.length, 2);
+});
