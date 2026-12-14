@@ -1,12 +1,31 @@
 /// <reference types="vitest/config" />
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 
 const coreTypes = fileURLToPath(new URL("../src/core/types.ts", import.meta.url));
 
+/**
+ * vite preview serves dist/ flat and its SPA fallback looks for index.html,
+ * which the build never emits (app.html is the input). Rewrite extensionless
+ * document requests to the app shell so the built app is previewable at any
+ * route — `vite dev` is untouched (it needs index.html for the raw pages).
+ */
+const previewAppFallback: Plugin = {
+  name: "preview-app-fallback",
+  configurePreviewServer(server) {
+    server.middlewares.use((req, _res, next) => {
+      const path = (req.url ?? "").split("?")[0];
+      const accept = req.headers.accept ?? "*/*";
+      const wantsHtml = accept.includes("text/html") || accept.includes("*/*");
+      if (req.method === "GET" && wantsHtml && !path.includes(".")) req.url = "/app.html";
+      next();
+    });
+  },
+};
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), previewAppFallback],
   resolve: { alias: { "@core/types": coreTypes, "@core": fileURLToPath(new URL("../src/core", import.meta.url)) } },
   build: {
     // app.html is the React app; the raw web/*.html pages stay servable until they are ported.
