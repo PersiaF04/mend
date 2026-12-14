@@ -37,6 +37,8 @@ test("uses $rankFusion and labels hits from scoreDetails", async () => {
   assert.deepEqual(tokens, ["invoice.subscription"]);
   assert.deepEqual(res.hits.map((h) => h.label), ["lexical #1 · semantic #2 → fused #1", "lexical — · semantic #1 → fused #2"]);
   assert.equal(res.hits[0]!.score, 0.03);
+  assert.deepEqual(res.hits[1]!.scoreDetails.pipelines, [{ pipeline: "semantic", rank: 1, weight: 1, contribution: 1 / 61 }]);
+  assert.equal(res.hits[0]!.scoreDetails.value, 1 / 61 + 1 / 62);
   assert.equal((res.hits[0]!.fix as any)._scoreDetails, undefined, "meta fields stripped");
 });
 
@@ -60,4 +62,19 @@ test("falls back to both pipelines plus app RRF when $rankFusion is missing", as
 test("other errors are not swallowed", async () => {
   const fixes = store(() => { throw Object.assign(new Error("auth failed"), { code: 18 }); });
   await assert.rejects(similar(failure, { fixes, embedder: embedder([]) }), /auth failed/);
+});
+
+test("weights reach both $rankFusion and the app fallback, and show in scoreDetails", async () => {
+  const weights = { lexical: 1, semantic: 3 };
+  const rf = store(() => []);
+  await similar(failure, { fixes: rf, embedder: embedder([]), weights });
+  assert.deepEqual((rf.calls[0]![0] as any).$rankFusion.combination.weights, weights);
+  const app = store((p) => {
+    const s = p[0] as any;
+    if (s.$rankFusion) throw Object.assign(new Error("Unrecognized pipeline stage name: '$rankFusion'"), { code: 40324 });
+    return s.$search ? [fix("a"), fix("b")] : [fix("c"), fix("d")];
+  });
+  const res = await similar(failure, { fixes: app, embedder: embedder([]), weights });
+  assert.deepEqual(res.hits.map((h) => h.fix._id), ["c", "d", "a", "b"], "semantic outranks lexical at 1:3");
+  assert.equal(res.hits[0]!.scoreDetails.pipelines[0]!.weight, 3);
 });
