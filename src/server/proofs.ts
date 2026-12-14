@@ -3,6 +3,7 @@
  * on its recorded runs with lane 4's side-effect-free replay. The naive rename goes red
  * on one-off invoices (no parent subscription); the structural fix goes green.
  */
+import { toBasil } from "../agent/demo-ports.ts";
 import { NEW_PATH, OLD_PATH } from "../core/fixtures.ts";
 import { ProofSchema, type Fix, type Proof, type Run } from "../core/types.ts";
 import { NAIVE, STRUCTURAL, recordedInvoices } from "../demo/proof.ts";
@@ -32,9 +33,16 @@ export function proposeFix(workflowId: string, kind: FixKind, now = new Date()):
   };
 }
 
-/** Each run's trigger payload; the 50 recorded invoices when the workflow has no runs stored. */
+/**
+ * Each recorded run's invoice as Basil sends it (`{ invoice }`), from the trigger's
+ * webhook body; lane 7's 50 recorded invoices when the workflow has no runs stored.
+ */
 export function inputsFrom(runs: Run[]): RecordedInput[] {
-  return runs.length ? runs.map((r) => ({ runId: r._id, input: r.steps[0]?.output })) : recordedInvoices();
+  if (!runs.length) return recordedInvoices();
+  return runs.map((r) => {
+    const out = toBasil(r.steps[0]?.output) as { body?: { data?: { object?: unknown } }; invoice?: unknown } | undefined;
+    return { runId: r._id, input: { invoice: out?.body?.data?.object ?? out?.invoice } };
+  });
 }
 
 const isOneOff = (input: unknown) => (input as { invoice?: { parent?: unknown } })?.invoice?.parent == null;
