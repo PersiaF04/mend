@@ -17,7 +17,10 @@ An agency runs hundreds of client automations on n8n, Make and Zapier. When a ve
 4. **Proves it** by replaying recorded runs in Mend's own sandbox: the old version goes red, the fix goes green, and business checks catch runs that "succeed" with bad data. No real records are created.
 5. **Waits for a person.** You approve in Slack, on your phone or in the web app. Nothing is applied without that.
 
-![The Mend break screen: a Stripe change has broken a client's invoice workflow, with the proposed fix and its replay results](design/break-1440.png)
+<p>
+  <img src="docs/screens/break-1440.png" width="74%" alt="Mend on a laptop: a client's renewal alerts have said undefined since Tuesday, the fix tested on the last 20 alerts, all 20 now right, with Approve fix and Not now">
+  <img src="docs/screens/break-390.png" width="22%" alt="The same Mend screen on a phone, with Approve fix at the bottom">
+</p>
 
 **What to press:** open the app, press **See the fix Mend tested** to see the red and green replay, then press **Approve fix**. On stage, a judge scans a QR code and presses **Ship the Stripe change** on their phone.
 
