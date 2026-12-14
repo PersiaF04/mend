@@ -43,7 +43,7 @@ for (const file of pages) {
       const boxes = await sampleShift(page);
       await page.screenshot({ path: `${out}${name}.png`, fullPage: true });
       const row = { page: file, viewport: vp.name, checks: {} };
-      for (const c of checks) row.checks[c.id] = await Promise.resolve().then(() => c.run({ page, vp, errors, boxes })).catch((e) => ({ ok: false, notes: [`check crashed: ${e.message}`] }));
+      for (const c of checks) row.checks[c.id] = await Promise.resolve().then(() => c.run({ page, vp, errors, boxes, next: built && pages[(pages.indexOf(file) + 1) % pages.length] })).catch((e) => ({ ok: false, notes: [`check crashed: ${e.message}`] }));
       results.push(row);
       const ref = built && designFor(file, resolve(root, "design"));
       if (ref) {

@@ -1,5 +1,5 @@
 /** Sign-in routes (#149): who am I, the demo workspace, sign out. GitHub OAuth is in github.ts. */
-import type { Route } from "../server/routes/product.ts";
+import type { Route } from "../product/route.ts";
 import { productCollections } from "../product/db.ts";
 import { DEMO_USER } from "../product/demo.ts";
 import { seedDemoProduct } from "../product/seed.ts";

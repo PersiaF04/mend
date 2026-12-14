@@ -20,6 +20,8 @@ export const COLLECTIONS = {
   resumeClaims: "resume_claims",
   /** changeId → its incident thread and proof, so any instance finds a parked incident (#514). */
   incidents: "incidents",
+  /** Fixes proposed over HTTP, kept until approved, so any instance can approve them (#292). */
+  proposedFixes: "proposed_fixes",
   matches: "matches",
   approvalReceipts: "approval_receipts",
 } as const;
@@ -34,6 +36,7 @@ export function collections(db: Db) {
     failures: db.collection<Failure>(c.failures),
     investigations: db.collection<Investigation>(c.investigations),
     fixes: db.collection<Fix>(c.fixes),
+    proposedFixes: db.collection<Fix>(c.proposedFixes),
     proofs: db.collection<Proof>(c.proofs),
     approvals: db.collection<Approval>(c.approvals),
     matches: db.collection<Match>(c.matches),
@@ -66,6 +69,7 @@ export const INDEXES: Record<string, IndexDescription[]> = {
   [COLLECTIONS.failures]: [{ key: { workflowId: 1, occurredAt: -1 } }, { key: { workspaceId: 1, occurredAt: -1 } }],
   [COLLECTIONS.investigations]: [{ key: { failureId: 1 } }],
   [COLLECTIONS.incidents]: [{ key: { proofId: 1 } }],
+  [COLLECTIONS.proposedFixes]: [{ key: { workflowId: 1, createdAt: -1 } }],
   [COLLECTIONS.fixes]: [{ key: { workflowId: 1 } }, { key: { changeId: 1 } }, { key: { workspaceId: 1, workflowId: 1 } }],
   [COLLECTIONS.proofs]: [{ key: { fixId: 1, createdAt: -1 } }, { key: { workspaceId: 1, createdAt: -1 } }],
   [COLLECTIONS.approvals]: [
