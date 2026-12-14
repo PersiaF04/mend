@@ -1,0 +1,12 @@
+{
+  "standIn": true,
+  "standInNote": "Stand-in matching AutoCua's documented result.json contract (status, message) plus Mend's sourceUrl/replacementFieldPath fields; autocua CLI was not available to run live.",
+  "taskId": "hubspot-pipelines-v1",
+  "task": "find what replaces HubSpot's Pipelines v1 API (sunset)",
+  "seedUrl": "https://developers.hubspot.com/changelog",
+  "status": "success",
+  "message": "HubSpot sunset the Pipelines API V1 (/crm-pipelines/v1/pipelines) on December 4, 2026. Migrate to the date-based Pipelines API 2026-09 (/crm/2026-09/pipelines/{objectType}), or 2026-03 or newer; legacy v3 (/crm/v3/pipelines) is unsupported after September 2027.",
+  "replacementFieldPath": "/crm/2026-09/pipelines/{objectType}",
+  "sourceUrl": "https://developers.hubspot.com/changelog/pipelines-api-v1-sunset",
+  "recordedAt": "2026-12-14T18:55:00Z"
+}
