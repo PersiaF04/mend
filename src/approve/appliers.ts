@@ -20,7 +20,7 @@ export function n8nApplier(opts: { baseUrl: string; apiKey: string; fetchImpl?: 
       if (fix.patchedDefinition === undefined) return fail("no patched definition to PUT");
       let res: Response;
       try {
-        res = await doFetch(`${opts.baseUrl}/api/v1/workflows/${fix.workflowId}`, {
+        res = await doFetch(`${opts.baseUrl}/api/v1/workflows/${encodeURIComponent(fix.workflowId)}`, {
           method: "PUT",
           headers: { "X-N8N-API-KEY": opts.apiKey, "content-type": "application/json" },
           body: JSON.stringify(fix.patchedDefinition),

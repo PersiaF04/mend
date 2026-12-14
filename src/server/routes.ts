@@ -3,7 +3,7 @@
  * wired yet answers 501, which the e2e storyline reports as pending, not failed.
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { Decision } from "../agent/ports.ts";
+import { toDecision, type Decision } from "../agent/ports.ts";
 
 export class HttpError extends Error {
   readonly status: number;
@@ -69,7 +69,7 @@ export function serviceRoutes(s: Services, h: { send: Send; readJson(req: Incomi
       h.guard(req);
       const b = await body(req);
       if (typeof b.approved !== "boolean") throw new HttpError(400, "approved must be true or false");
-      h.send(res, 200, await need("decide")(id, { approved: b.approved, by: typeof b.by === "string" ? b.by : "in-app" }));
+      h.send(res, 200, await need("decide")(id, toDecision({ approved: b.approved, ...(typeof b.by === "string" && { by: b.by }) })));
     }],
   ];
 }

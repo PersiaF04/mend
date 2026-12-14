@@ -1,13 +1,13 @@
 /**
  * Every /api route except /api/events, as one Vercel Function (Node, Fluid compute).
- * It wraps lane 8's stateless handler; nothing lives in memory between requests (#88).
+ * It wraps lane 8's createApi, the same API main.ts serves locally; nothing lives in
+ * memory between requests (#88).
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { analyzeChange } from "../src/impact/analyze.ts";
-import { createHandler } from "../src/server/app.ts";
+import type { VendorChange } from "../src/core/types.ts";
+import { createApi } from "../src/server/api.ts";
+import { runOnce, waitUntil } from "../src/server/jobs.ts";
 import { jsonLog as log } from "../src/server/log.ts";
-import { EventHub } from "../src/server/sse.ts";
-import { mongoStore, resolveChange } from "../src/server/store.ts";
 import { db } from "./_lib/mongo.ts";
 
 type Handler = (req: IncomingMessage, res: ServerResponse) => Promise<void>;
@@ -19,21 +19,17 @@ const site = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 let app: Promise<Handler> | undefined;
 async function build(): Promise<Handler> {
   const d = await db();
-  const store = mongoStore(d);
-  const ship = store.shipChange.bind(store);
-  // No background watcher on Vercel: the impact analysis runs inside the request.
-  store.shipChange = async (body) => {
-    const shipped = await ship(body);
-    await analyzeChange(d, resolveChange(body));
-    return shipped;
-  };
-  return createHandler({
-    store,
-    hub: new EventHub(), // unused: /api/events is api/events.ts, a change stream per connection
-    triggerToken: process.env.MEND_TRIGGER_TOKEN || undefined,
-    corsOrigin: process.env.CORS_ORIGIN ?? (site ? `https://${site}` : undefined),
-    log,
-  });
+  const env = { ...process.env, CORS_ORIGIN: process.env.CORS_ORIGIN ?? (site ? `https://${site}` : undefined) };
+  // No background watcher on Vercel: the shipped change's job runs after the 202, kept alive
+  // by waitUntil; its impacts, matches and proofs land in Atlas, which /api/events streams.
+  const onShip = async (change: VendorChange, wired: { orchestrator: { onChange(c: VendorChange): Promise<unknown> } }) =>
+    waitUntil(
+      runOnce(d, change, async (c) => void (await wired.orchestrator.onChange(c))).catch((err: Error) =>
+        log("error", "shipped change failed", { changeId: change._id, error: err.stack ?? err.message }),
+      ),
+    );
+  const { handler } = await createApi(d, { log, env, onShip });
+  return handler;
 }
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
