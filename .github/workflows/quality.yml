@@ -1,0 +1,70 @@
+name: quality
+
+# The product bar in docs/QUALITY.md, checked on every web/ page (built web/dist routes once web/ is
+# the Vite app, raw web/*.html before that, design/ until web/ has pages)
+# at 390x844 and 1440x900. Informational for now: set QUALITY_BLOCKING to "true" to make it gate.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+env:
+  QUALITY_BLOCKING: "false"
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: test/quality
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build web/ if it is the Vite app (#118)
+        working-directory: .
+        run: |
+          [ -f web/package.json ] || exit 0
+          npm ci && npm run build -w web || (cd web && npm install --no-audit --no-fund && npm run build)
+      - run: npm install --no-package-lock --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Audit pages
+        id: audit
+        continue-on-error: true
+        run: node audit.mjs
+      - name: Job summary
+        if: always()
+        run: |
+          [ -f out/summary.md ] && cat out/summary.md >> "$GITHUB_STEP_SUMMARY"
+          echo "Screenshots and videos: [run artifacts]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quality-screens
+          path: test/quality/out/
+          if-no-files-found: ignore
+      - name: Comment results on the PR
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          [ -f out/summary.md ] || exit 0
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --jq '.[].filename' \
+            | grep -qE '^(web/|design/|test/quality/|docs/QUALITY.md|.github/workflows/quality.yml)' || exit 0
+          { echo '<!-- mend-quality -->'; cat out/summary.md; echo;
+            echo "Screenshots and videos: [run artifacts]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"; } > comment.md
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" --jq '[.[] | select(.body | startswith("<!-- mend-quality -->"))][0].id // empty')
+          if [ -n "$id" ]; then gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@comment.md >/dev/null
+          else gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@comment.md >/dev/null; fi
+      - name: Gate
+        if: steps.audit.outcome == 'failure' && env.QUALITY_BLOCKING == 'true'
+        run: echo "Quality checks failed; see the job summary." && exit 1
