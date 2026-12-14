@@ -28,10 +28,10 @@ export function productCollections(db: Db) {
 export const PRODUCT_INDEXES: Record<string, IndexDescription[]> = {
   [PRODUCT.workspaces]: [{ key: { slug: 1 }, unique: true }],
   [PRODUCT.members]: [{ key: { workspaceId: 1, userId: 1 }, unique: true }, { key: { userId: 1 } }],
-  [PRODUCT.invites]: [{ key: { workspaceId: 1 } }],
+  [PRODUCT.invites]: [{ key: { workspaceId: 1 } }, { key: { workspaceId: 1, expiresAt: -1 } }],
   [PRODUCT.clients]: [{ key: { workspaceId: 1, name: 1 } }],
   [PRODUCT.connections]: [{ key: { workspaceId: 1, clientId: 1 } }],
-  [PRODUCT.audit]: [{ key: { workspaceId: 1, at: -1, _id: -1 } }],
+  [PRODUCT.audit]: [{ key: { workspaceId: 1, at: -1, _id: -1 } }, { key: { workspaceId: 1, action: 1, at: -1, _id: -1 } }],
   [PRODUCT.rateLimits]: [{ key: { expiresAt: 1 }, expireAfterSeconds: 0 }],
 };
 

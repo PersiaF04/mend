@@ -1,6 +1,9 @@
 import { NavLink, Route, Routes } from "react-router-dom";
 import { Placeholder } from "./components/Placeholder.tsx";
 import { ConnectionDetail } from "./routes/product/connection-detail.tsx";
+import { Connections } from "./routes/product/connections.tsx";
+import { CreateWorkspace } from "./routes/product/onboarding/workspace.tsx";
+import { DangerZone } from "./routes/product/settings/danger.tsx";
 import styles from "./App.module.css";
 
 /** Demo pages — devin ports the raw web/*.html versions into these slots. */
@@ -17,13 +20,13 @@ const demoRoutes = [
 const productRoutes = [
   { path: "/activity", name: "Activity", element: <Placeholder name="Activity" /> },
   { path: "/clients", name: "Clients", element: <Placeholder name="Clients" /> },
-  { path: "/connections", name: "Connections", element: <Placeholder name="Connections" /> },
+  { path: "/connections", name: "Connections", element: <Connections /> },
   { path: "/connections/:id", name: "Connection", element: <ConnectionDetail /> },
   { path: "/onboarding/client", name: "Add a client", element: <Placeholder name="Add a client" /> },
   { path: "/onboarding/connect", name: "Connect a platform", element: <Placeholder name="Connect a platform" /> },
   { path: "/onboarding/scan", name: "First scan", element: <Placeholder name="First scan" /> },
-  { path: "/onboarding/workspace", name: "Create workspace", element: <Placeholder name="Create workspace" /> },
-  { path: "/settings/danger", name: "Danger zone", element: <Placeholder name="Danger zone" /> },
+  { path: "/onboarding/workspace", name: "Create workspace", element: <CreateWorkspace /> },
+  { path: "/settings/danger", name: "Danger zone", element: <DangerZone /> },
   { path: "/settings/invite", name: "Invite link", element: <Placeholder name="Invite link" /> },
   { path: "/settings/members", name: "Members", element: <Placeholder name="Members" /> },
   { path: "/sign-in", name: "Sign in", element: <Placeholder name="Sign in" /> },
