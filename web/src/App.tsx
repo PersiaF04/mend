@@ -4,6 +4,7 @@ import { Connections } from "./routes/product/connections.tsx";
 import { CreateWorkspace } from "./routes/product/onboarding/workspace.tsx";
 import { DangerZone } from "./routes/product/settings/danger.tsx";
 import styles from "./App.module.css";
+import { ConnectionDetail } from "./routes/product/connection-detail.tsx";
 
 /** Demo pages — devin ports the raw web/*.html versions into these slots. */
 const demoRoutes = [
