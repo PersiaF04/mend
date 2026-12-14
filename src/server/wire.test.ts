@@ -11,7 +11,8 @@ test("shipped change → parked incident → approve by proof id → approval re
   const { client, db } = await connect(uri, dbName);
   const wired = await wire(db, { uri, dbName, log: () => {}, env: {} });
   try {
-    // Fresh search indexes answer INITIAL_SYNC errors until built; the orchestrator searches at once.
+    // Search indexes build asynchronously: querying one in INITIAL_SYNC is a server error.
+
     if ((await ensureIndexes(db)).search) await waitForSearchIndexes(db);
     await db.collection("workflows").insertMany(WORKFLOWS as never[]);
     const { impacts, incident } = await wired.orchestrator.onChange(BASIL);
@@ -52,7 +53,8 @@ test("a proof made on one instance is approved on another (nothing in memory, #8
   const { client, db } = await connect(uri, dbName);
   const [a, b] = [await wire(db, { uri, dbName, log: () => {}, env: {} }), await wire(db, { uri, dbName, log: () => {}, env: {} })];
   try {
-    await ensureIndexes(db);
+    // Search indexes build asynchronously: querying one in INITIAL_SYNC is a server error.
+    if ((await ensureIndexes(db)).search) await waitForSearchIndexes(db);
     await db.collection("workflows").insertMany(WORKFLOWS as never[]);
     await a.orchestrator.onChange(BASIL);
     assert.equal(((await b.services.incident!(BASIL._id)) as { status: string }).status, "waiting_for_approval");

@@ -45,10 +45,6 @@ export function stagePorts(inner: AgentPorts, sink: StageSink): AgentPorts {
   };
 }
 
-export function memoryThreads(): ThreadStore {
-  const m = new Map<string, string>();
-  return { get: async (k) => m.get(k), set: async (k, v) => void m.set(k, v), entries: async () => [...m] };
-}
 
 export class UnknownIncident extends Error {
   override name = "UnknownIncident";
