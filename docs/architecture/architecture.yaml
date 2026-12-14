@@ -59,6 +59,8 @@ containers_rel:
   - { id: impact, from: agent, to: workflows, label: finds workflows reading the field, tech: find }
   - { id: flag, from: agent, to: changes, label: flags each impact, tech: insertMany }
   - { id: poll, from: ingest, to: n8n, label: polls failed executions, tech: REST }
+  - { id: import, from: ingest, to: make, label: imports recorded runs from, tech: fixtures }
+  - { id: importz, from: ingest, to: zapier, label: imports recorded runs from, tech: fixtures }
   - { id: store, from: ingest, to: runs, label: stores the run and error, tech: insertOne }
   - { id: failed, from: ingest, to: failures, label: records the failure, tech: insertOne }
   - { id: ask, from: agent, to: autocua, label: asks what replaced the field, tech: CLI JSON }
