@@ -344,3 +344,31 @@ export const StatsOverviewSchema = z.object({
   series: z.array(SeriesPointSchema), // 90 days, densified: one point per day
 });
 export type StatsOverview = z.infer<typeof StatsOverviewSchema>;
+
+/** One past break on a client's workflow, with the fix and who signed it off. */
+export const ReliabilityIncidentSchema = z.object({
+  _id: id,
+  vendor: z.string(),
+  change: z.string(), // the vendor change, in the vendor's words
+  workflowId: id,
+  workflow: z.string(),
+  platform: PlatformSchema,
+  detectedAt: when,
+  provenAt: when,
+  approvedAt: when,
+  minutesToProvenFix: z.number().nonnegative(),
+  caughtBeforeCustomers: z.boolean(),
+  failedRuns: z.number().int().nonnegative(),
+  fixedBy: z.string(), // a member's display name
+  approvedBy: z.string(),
+});
+export type ReliabilityIncident = z.infer<typeof ReliabilityIncidentSchema>;
+
+export const ClientReliabilitySchema = z.object({
+  client: z.object({ _id: id, name: z.string() }),
+  runs90d: z.number().int().nonnegative(),
+  uptime90d: z.number().min(0).max(1),
+  series: z.array(SeriesPointSchema),
+  incidents: z.array(ReliabilityIncidentSchema), // newest first
+});
+export type ClientReliability = z.infer<typeof ClientReliabilitySchema>;

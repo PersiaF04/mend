@@ -48,3 +48,29 @@ export function incidentTotals(workspaceId: string): Document[] {
     },
   ];
 }
+
+/** A client's incidents, newest first, joined to the change, the workflow and the members' names. */
+export function clientIncidents(workspaceId: string, client: string): Document[] {
+  const name = (as: string, field: string) => ({
+    $lookup: { from: "members", let: { u: field }, pipeline: [{ $match: { $expr: { $and: [{ $eq: ["$workspaceId", workspaceId] }, { $eq: ["$userId", "$$u"] }] } } }], as },
+  });
+  return [
+    { $match: { workspaceId, client } },
+    { $sort: { detectedAt: -1 } },
+    { $lookup: { from: "past_changes", localField: "changeId", foreignField: "_id", as: "change" } },
+    { $lookup: { from: "workflows", localField: "workflowId", foreignField: "_id", as: "workflow" } },
+    name("fixer", "$fixedBy"),
+    name("approver", "$approvedBy"),
+    {
+      $project: {
+        vendor: { $ifNull: [{ $first: "$change.vendor" }, "unknown"] },
+        change: { $ifNull: [{ $first: "$change.title" }, "$summary"] },
+        workflowId: 1, platform: 1, detectedAt: 1, provenAt: 1, approvedAt: 1, caughtBeforeCustomers: 1, failedRuns: 1,
+        workflow: { $ifNull: [{ $first: "$workflow.name" }, "$workflowId"] },
+        minutesToProvenFix: { $dateDiff: { startDate: "$detectedAt", endDate: "$provenAt", unit: "minute" } },
+        fixedBy: { $ifNull: [{ $first: "$fixer.name" }, "$fixedBy"] },
+        approvedBy: { $ifNull: [{ $first: "$approver.name" }, "$approvedBy"] },
+      },
+    },
+  ];
+}

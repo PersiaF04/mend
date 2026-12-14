@@ -1,10 +1,11 @@
 /** Analytics over the 90-day history (#149, #285): the numbers on the dashboard, from Atlas aggregation. */
 import type { Db } from "mongodb";
 import { collections } from "../core/db.ts";
-import { SeriesPointSchema, StatsOverviewSchema, type SeriesPoint, type StatsOverview } from "../core/types.ts";
-import { dailySeries, incidentTotals, windowDays } from "../history/pipelines.ts";
+import { ClientReliabilitySchema, ReliabilityIncidentSchema, SeriesPointSchema, StatsOverviewSchema, type ClientReliability, type SeriesPoint, type StatsOverview } from "../core/types.ts";
+import { clientIncidents, dailySeries, incidentTotals, windowDays } from "../history/pipelines.ts";
 import { HISTORY, historyCollections } from "../history/seed.ts";
 import type { Route } from "../server/routes/product.ts";
+import { clientIn } from "./clients.ts";
 import { sendJson } from "./http.ts";
 
 /** Used for hours saved only when the workspace has no unguarded break to measure a manual fix by. */
@@ -42,6 +43,22 @@ export async function overview(db: Db, workspaceId: string, now: Date): Promise<
   });
 }
 
+export async function reliability(db: Db, workspaceId: string, client: { _id: string; name: string }, now: Date): Promise<ClientReliability> {
+  const [points, incidents] = await Promise.all([
+    series(db, workspaceId, now, 90, client.name),
+    historyCollections(db).incidents.aggregate(clientIncidents(workspaceId, client.name)).toArray(),
+  ]);
+  const runs = points.reduce((n, p) => n + p.runs, 0);
+  const failed = points.reduce((n, p) => n + p.failed, 0);
+  return ClientReliabilitySchema.parse({
+    client: { _id: client._id, name: client.name },
+    runs90d: runs,
+    uptime90d: runs ? 1 - failed / runs : 1,
+    series: points,
+    incidents: incidents.map((i) => ReliabilityIncidentSchema.parse(i)),
+  });
+}
+
 export const statsRoutes: Route[] = [
   [
     "GET",
@@ -49,6 +66,15 @@ export const statsRoutes: Route[] = [
     async (ctx) => {
       const { session } = await ctx.auth("viewer");
       sendJson(ctx.res, 200, await overview(ctx.db, session.ws, ctx.now()));
+    },
+  ],
+  [
+    "GET",
+    /^\/api\/clients\/([\w-]+)\/reliability$/,
+    async (ctx) => {
+      const { session } = await ctx.auth("viewer");
+      const client = await clientIn(ctx, session.ws, decodeURIComponent(ctx.params[0]!));
+      sendJson(ctx.res, 200, await reliability(ctx.db, session.ws, client, ctx.now()));
     },
   ],
 ];
