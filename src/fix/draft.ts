@@ -43,7 +43,9 @@ export async function draftFix(claude: ClaudePort, input: DraftInput, retries = 
   for (let i = 0; i <= retries; i++) {
     const raw = await ask(claude, prompt(input, allowed, feedback)).catch((e: Error) => e);
     const out = raw instanceof Error ? { ok: false as const, error: `no usable reply: ${raw.message}` } : applyModelFix(workflow.definition, raw, allowed);
-    if (!out.ok) { attempts.push({ ok: false, error: out.error }); feedback = `Your last patch was rejected: ${out.error}`; continue; }
+    const missed = out.ok ? allowed.filter((p) => at(out.definition, p) === at(workflow.definition, p)) : [];
+    const error = !out.ok ? out.error : missed.length ? `${missed.join(", ")} still read${missed.length > 1 ? "" : "s"} the removed field; patch every listed path` : null;
+    if (error || !out.ok) { attempts.push({ ok: false, error: error! }); feedback = `Your last patch was rejected: ${error}`; continue; }
     const red = input.runs?.length ? failingRun(input, out.patches, out.definition) : null;
     if (red) { attempts.push({ ok: false, error: red.error }); feedback = red.feedback; continue; }
     attempts.push({ ok: true });
@@ -62,16 +64,17 @@ function failingRun(input: DraftInput, patches: Patch[], definition: unknown): {
   return { error: `replay red on ${bad.runId}: ${why}`, feedback: `Your last patch replayed red on recorded run ${bad.runId} (${why}). The node received:\n${fence("recorded run input", seen)}` };
 }
 
+const at = (doc: unknown, ptr: string) => ptr.slice(1).split("/").reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k.replace(/~1/g, "/").replace(/~0/g, "~")], doc);
+
 function prompt(input: DraftInput, allowed: string[], feedback: string): string {
   const { workflow, change, failure } = input;
-  const at = (ptr: string) => ptr.slice(1).split("/").reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k.replace(/~1/g, "/").replace(/~0/g, "~")], workflow.definition);
   return [
     `Vendor: ${change.vendor} ${change.version}. Field moves (from Mend's vendor record): ${JSON.stringify(change.replacements.map(({ from, to }) => ({ from, to })))}.`,
     fence("change title", change.title, change.sourceUrl),
     failure ? fence("run error", failure.message) : "",
     ...(input.evidence ?? []).map((e) => fence(e.label, e.text, e.source)),
     `Paths you may replace in "${workflow.name}", with their current values:`,
-    ...allowed.map((p) => `- ${p}: ${JSON.stringify(at(p))}`),
+    ...allowed.map((p) => `- ${p}: ${JSON.stringify(at(workflow.definition, p))}`),
     feedback,
     "Return a one-sentence plain-words summary for an agency owner and the patch.",
   ].filter(Boolean).join("\n\n");
