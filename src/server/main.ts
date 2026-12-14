@@ -36,7 +36,7 @@ const triggerToken = env.MEND_TRIGGER_TOKEN || undefined;
 if (!triggerToken) log("warn", "MEND_TRIGGER_TOKEN unset: shipping changes over HTTP is closed");
 const server = createServer(createHandler({ store: mongoStore(db), hub, triggerToken, corsOrigin: env.CORS_ORIGIN, log, services: wired.services, product: productRouter({ db }) }));
 const port = Number(env.PORT ?? 3000);
-server.listen(port, () => log("info", "listening", { port }));
+server.listen(port, () => log("info", "listening", { port: (server.address() as { port: number }).port }));
 
 async function shutdown(signal: string): Promise<void> {
   log("info", "shutting down", { signal });
