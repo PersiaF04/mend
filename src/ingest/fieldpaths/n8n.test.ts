@@ -66,3 +66,38 @@ test("ignores fields that do not come from a vendor step", () => {
   };
   assert.deepEqual(paths(wf), []);
 });
+
+test("reads $input and $items forms and survives cycles", () => {
+  const wf: N8nWorkflowShape = {
+    nodes: [
+      { name: "Stripe", type: "n8n-nodes-base.stripe", parameters: { resource: "customer" } },
+      { name: "Loop", type: "n8n-nodes-base.splitInBatches", parameters: {} },
+      { name: "Use", type: "n8n-nodes-base.noOp", parameters: { a: "={{ $input.first().json.email }}", b: `={{ $items("Stripe")[0].json["address"]["city"] }}` } },
+    ],
+    connections: { Stripe: link("Loop"), Loop: link("Use"), Use: link("Loop") },
+  };
+  assert.deepEqual(paths(wf), ["stripe:customer.address.city@Use", "stripe:customer.email@Use"]);
+});
+
+test("reads Stripe events posted to a generic webhook (the live demo workflow)", () => {
+  const wf: N8nWorkflowShape = {
+    nodes: [
+      { name: "Stripe invoice.paid", type: "n8n-nodes-base.webhook", parameters: { path: "mend-demo-acme-invoice" } },
+      {
+        name: "Map invoice to deal",
+        type: "n8n-nodes-base.set",
+        parameters: {
+          assignments: {
+            assignments: [
+              { name: "subscription_id", value: "={{ $json.body.data.object.subscription }}" },
+              { name: "ua", value: "={{ $json.headers['user-agent'] }}" },
+            ],
+          },
+        },
+      },
+      { name: "Has subscription id?", type: "n8n-nodes-base.if", parameters: { value: "={{ $json.subscription_id }}" } },
+    ],
+    connections: { "Stripe invoice.paid": link("Map invoice to deal"), "Map invoice to deal": link("Has subscription id?") },
+  };
+  assert.deepEqual(paths(wf), ["stripe:invoice.subscription@Map invoice to deal"]);
+});
