@@ -22,7 +22,7 @@ test("parks at approval with the fix and proof, then applies and remembers on ap
   const parked = await agent.startIncident("chg-stripe-basil", "t-approve");
   assert.equal(parked.status, "waiting_for_approval");
   assert.equal(parked.pending?.changeId, "chg-stripe-basil");
-  assert.deepEqual(parked.pending?.proof.after, { passed: 5, failed: 0 });
+  assert.equal(parked.pending?.proof.verdict, "green");
   assert.deepEqual(calls, ["impacts", "investigate", "similar", "fix", "prove"]);
 
   const done = await agent.resume("t-approve", { approved: true, by: "persia" });

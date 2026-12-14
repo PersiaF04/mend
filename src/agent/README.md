@@ -29,7 +29,7 @@ interface IncidentView {
   state: Partial<Incident>;  // impacts, investigation, matches, patch, proof, decision, applied
 }
 
-interface ApprovalRequest { changeId: string; patch: Json; proof: Json }
+interface ApprovalRequest { changeId: string; patch: Fix; proof: Proof } // Fix, Proof: src/core/types.ts
 ```
 
 - `startIncident` runs up to the approval step and returns with
@@ -41,7 +41,7 @@ interface ApprovalRequest { changeId: string; patch: Json; proof: Json }
 
 ## Wiring real lanes
 
-`defaultAgent(ports)` takes an `AgentPorts` (see `ports.ts`). Until the impact,
+`defaultAgent(ports)` takes an `AgentPorts` (see `ports.ts`), typed with the core contract (`Impact`, `Investigation`, `Fix`, `Proof`). Until the impact,
 investigate, memory and proof lanes land, `stubPorts` returns the Stripe Basil
 demo answers. For your own checkpointer, use
 `createAgent(ports, checkpointer)` from `agent.ts`.
