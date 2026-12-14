@@ -28,3 +28,10 @@ test("every arrow label reads `verb phrase [technology]`", () => {
     assert.ok(r.tech, `${r.from} -> ${r.to}: has a technology`);
   }
 });
+
+test("every container's path exists, so the model can't point at code that moved", async () => {
+  const { existsSync } = await import("node:fs");
+  const root = new URL("../../", import.meta.url);
+  const missing = loadModel().containers.flatMap((c) => (c.path ?? "").split(",").map((p) => p.trim()).filter(Boolean).filter((p) => !existsSync(new URL(p, root))).map((p) => `${c.id}: ${p}`));
+  assert.deepEqual(missing, []);
+});
