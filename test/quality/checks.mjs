@@ -1,5 +1,6 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import * as bar from "./bar.mjs";
+import { styleChecks } from "./style.mjs";
 
 /** In-page helper: elements a person can see. */
 export const VISIBLE = `(el) => { const r = el.getBoundingClientRect(), s = getComputedStyle(el);
@@ -24,6 +25,8 @@ export const checks = [
     if (found.length !== 1) return pass([`${found.length} primary buttons (${found.map((f) => `"${f.text}"`).join(", ")}); want exactly 1`]);
     return pass(found[0].above ? [] : [`primary "${found[0].text}" is below the fold`]);
   } },
+
+  ...styleChecks,
 
   { id: "tap 44", run: async ({ page, vp }) => {
     if (vp.width > 600) return pass();

@@ -11,13 +11,17 @@ import { serve } from "./serve.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const htmlIn = (d) => (existsSync(resolve(root, d)) ? readdirSync(resolve(root, d)).filter((f) => f.endsWith(".html")).sort() : []);
-const dir = process.env.QUALITY_DIR ?? (htmlIn("web").length ? "web" : "design");
-const pages = htmlIn(dir);
+// The Vite build (#118) is served as an SPA by route; raw web/*.html or design/*.html by file.
+const built = existsSync(resolve(root, "web/dist/index.html"));
+const dir = process.env.QUALITY_DIR ?? (built ? "web/dist" : htmlIn("web").length ? "web" : "design");
+const pages = built && !process.env.QUALITY_DIR
+  ? (process.env.QUALITY_ROUTES ?? "/,/break,/fixed,/map,/ship,/approve").split(",")
+  : htmlIn(dir);
 const out = fileURLToPath(new URL("out/", import.meta.url));
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out + "video", { recursive: true });
 
-const server = await serve(resolve(root, dir));
+const server = await serve(resolve(root, dir), { spa: built });
 const browser = await chromium.launch();
 const results = [];
 for (const file of pages) {
@@ -27,9 +31,9 @@ for (const file of pages) {
     const errors = [];
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
     page.on("pageerror", (e) => errors.push(e.message));
-    const name = `${file.replace(/\.html$/, "")}-${vp.name}`;
+    const name = `${file.replace(/\.html$/, "").replace(/^\/$/, "index").replace(/\//g, "")}-${vp.name}`;
     try {
-      await page.goto(`${server.url}/${file}`, { waitUntil: "networkidle" });
+      await page.goto(`${server.url}/${file.replace(/^\//, "")}`, { waitUntil: "networkidle" });
       await page.evaluate(() => document.fonts.ready); // font swap is not animation; sample after it
       const boxes = await sampleShift(page);
       await page.screenshot({ path: `${out}${name}.png`, fullPage: true });
