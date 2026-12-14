@@ -1,0 +1,50 @@
+name: load
+
+# k6 against the API server on Atlas Local, seeded with the demo world and fake
+# embeddings. Informational: not a required check. Results go to the job summary.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  k6:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mongo:
+        image: mongodb/mongodb-atlas-local:latest
+        ports:
+          - 27017:27017
+    env:
+      MONGODB_URI: mongodb://localhost:27017/mend?directConnection=true
+      MEND_SEED_FIXTURE: "1"
+      PORT: "3000"
+      BASE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: grafana/setup-k6-action@v1
+      - name: Wait for Atlas Local
+        run: for i in $(seq 60); do (echo > /dev/tcp/localhost/27017) 2>/dev/null && exit 0; sleep 2; done; exit 1
+      - run: npm run seed
+      - name: Start the server
+        run: |
+          nohup node src/server/main.ts > server.log 2>&1 &
+          for i in $(seq 30); do curl -s -o /dev/null "$BASE_URL/healthz" && break; sleep 2; done
+      - name: Wait for the search index
+        run: |
+          for i in $(seq 60); do curl -sf -o /dev/null "$BASE_URL/api/search?q=invoice.subscription" && exit 0; sleep 2; done
+          cat server.log; exit 1
+      - run: npm run load
+      - name: Job summary
+        if: always()
+        run: |
+          [ -f load-summary.md ] && cat load-summary.md >> "$GITHUB_STEP_SUMMARY"
+          [ -f server.log ] && { echo '<details><summary>server.log</summary>'; echo; echo '```'; tail -n 50 server.log; echo '```'; echo '</details>'; } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
