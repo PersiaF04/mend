@@ -37,3 +37,10 @@ test("Impact names the node and field path", () => {
   assert.equal(ImpactSchema.parse(impact).node, "Stripe Trigger");
   assert.throws(() => ImpactSchema.parse({ ...impact, fieldPath: undefined }));
 });
+
+test("Impact severity defaults to medium and rejects unknown levels", () => {
+  const impact = { _id: "imp-2", changeId: "c", workflowId: "w", client: "Acme Gym", platform: "make", node: "HTTP", fieldPath: "invoice.subscription", detectedAt: new Date() };
+  assert.equal(ImpactSchema.parse(impact).severity, "medium");
+  assert.equal(ImpactSchema.parse({ ...impact, severity: "high" }).severity, "high");
+  assert.throws(() => ImpactSchema.parse({ ...impact, severity: "critical" }));
+});
