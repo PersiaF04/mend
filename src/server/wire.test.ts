@@ -55,3 +55,35 @@ test("shipped change → parked incident → approve by proof id → approval re
     await client.close();
   }
 });
+
+test("a fix proved on one instance is approved on another (#292)", { skip: !uri && "MONGODB_TEST_URI not set", timeout: 60_000 }, async () => {
+  const dbName = `mend_wire2_${Date.now()}`;
+  const { client, db } = await connect(uri, dbName);
+  // Two Vercel instances: same database, no shared memory.
+  const [a, b] = [await wire(db, { uri, dbName, log: () => {}, env: {} }), await wire(db, { uri, dbName, log: () => {}, env: {} })];
+  await ensureIndexes(db);
+  const green = (await a.services.prove!({ workflowId: "wf-acme-n8n-send-invoice", fix: "structural" })) as { _id: string; fixId: string };
+  const approval = (await b.services.approve!({ proofId: green._id, by: "e2e" })) as { fixId: string; decision: string };
+  assert.equal(approval.fixId, green.fixId);
+  assert.equal(await db.collection("proposed_fixes").countDocuments(), 0, "the proposal is cleared once approved");
+  await Promise.all([a.close(), b.close()]);
+  await db.dropDatabase().catch(() => {});
+  await client.close();
+});
+
+test("Slack interactions are wired when SLACK_SIGNING_SECRET is set, and refuse a bad signature (#299)", { skip: !uri && "MONGODB_TEST_URI not set", timeout: 60_000 }, async () => {
+  const dbName = `mend_wire_slack_${Date.now()}`;
+  const { client, db } = await connect(uri, dbName);
+  const closed = await wire(db, { uri, dbName, log: () => {}, env: {} });
+  const open = await wire(db, { uri, dbName, log: () => {}, env: { SLACK_SIGNING_SECRET: "s".repeat(32), MEND_SLACK_APPROVERS: "U1" } });
+  assert.equal(closed.services.slackInteractions, undefined, "closed without a signing secret");
+  const { Readable } = await import("node:stream");
+  const req = Object.assign(Readable.from(["payload=%7B%7D"]), { headers: { "x-slack-signature": "v0=bad", "x-slack-request-timestamp": String(Math.floor(Date.now() / 1000)) } });
+  let status = 0;
+  const res = { writeHead: (s: number) => ((status = s), res), end: () => res };
+  await open.services.slackInteractions!(req as never, res as never);
+  assert.equal(status, 401);
+  await Promise.all([closed.close(), open.close()]);
+  await db.dropDatabase().catch(() => {});
+  await client.close();
+});

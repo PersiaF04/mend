@@ -31,6 +31,8 @@ export interface Services {
   /** The orchestrator: an incident's state, and a person's decision on it. */
   incident?(changeId: string): Promise<unknown>;
   decide?(changeId: string, decision: Decision): Promise<unknown>;
+  /** Lane 5: Slack's interactivity request, verified by its signing secret (reads the raw body). */
+  slackInteractions?(req: IncomingMessage, res: ServerResponse): Promise<void>;
 }
 
 type Send = (res: ServerResponse, status: number, body: unknown) => void;
@@ -77,6 +79,7 @@ export function serviceRoutes(s: Services, h: { send: Send; readJson(req: Incomi
       if (ws !== undefined && ws !== DEMO_WORKSPACE_ID) throw new HttpError(403, "only the demo workspace can be reset");
       h.send(res, 200, await need("demoReset")());
     }],
+    ["POST", /^\/api\/slack\/interactions$/, async (req, res) => need("slackInteractions")(req, res)],
     ["GET", /^\/api\/incidents\/([\w.-]+)$/, async (_q, res, id) => h.send(res, 200, await need("incident")(id))],
     ["POST", /^\/api\/incidents\/([\w.-]+)\/decision$/, async (req, res, id) => {
       const login = h.guard(req);

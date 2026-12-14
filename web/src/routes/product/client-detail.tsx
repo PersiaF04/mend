@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import type { Client, ConnectionView, Workflow } from "@core/types";
+import listStyles from "./clients.module.css";
 import styles from "./client-detail.module.css";
 
 export interface ReliabilityPoint { day: string; runs: number; failed: number; uptime: number; uptime7d: number; }
@@ -36,7 +37,7 @@ function Sparkline({ series }: { series: ReliabilityPoint[] }) {
 }
 
 /** Client detail page (#240): reliability, connections, workflows and recent incidents. */
-export function ClientDetail() {
+export function ClientDetailPage() {
   const { id = "" } = useParams();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [testingId, setTestingId] = useState<string | null>(null);
@@ -188,6 +189,33 @@ export function ClientDetail() {
             </ul>
           )}
       </section>
+    </section>
+  );
+}
+
+/** One client inline in the list (#267): who they are, their workflows, and which the vendor change breaks. */
+export function ClientDetail({ client, workflows, atRisk }: { client: Client; workflows: Workflow[]; atRisk: ReadonlySet<string> }) {
+  return (
+    <section>
+      <Link className={listStyles.back} to="/clients">
+        ← All clients
+      </Link>
+      <h1 className={listStyles.title}>{client.name}</h1>
+      <p className={listStyles.meta}>Contact: {client.contactEmail ?? "—"}</p>
+      <p className={listStyles.meta}>Reports to: {client.reportEmail ?? "—"}</p>
+      <h2 className={listStyles.sub}>Workflows</h2>
+      <ul className={listStyles.list}>
+        {workflows.map((w) => (
+          <li key={w._id} className={atRisk.has(w._id) ? listStyles.rowRisk : listStyles.row}>
+            <span className={listStyles.rowName}>{w.name}</span>
+            <span className={listStyles.rowMeta}>{w.platform}</span>
+            {atRisk.has(w._id) && <span className={listStyles.warning}>Will break on the Stripe change</span>}
+          </li>
+        ))}
+      </ul>
+      <Link className={listStyles.secondary} to="/map">
+        View report preview
+      </Link>
     </section>
   );
 }
