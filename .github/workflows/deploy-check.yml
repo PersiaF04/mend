@@ -1,7 +1,8 @@
 name: deploy-check
 
 # Proves the Vercel build without credentials: `vercel build` compiles api/ (TypeScript,
-# .ts import extensions) exactly as a deploy would. Not a required check.
+# .ts import extensions) exactly as a deploy would, then the built functions run against
+# Atlas Local with seed data (scripts/deploy-smoke.ts). Not a required check.
 on:
   pull_request:
     paths: ["vercel.json", ".vercelignore", "api/**", "src/**", "web/**", "package*.json", "tsconfig.json", "scripts/deploy-*", ".github/workflows/deploy-check.yml"]
@@ -12,8 +13,15 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      mongo:
+        image: mongodb/mongodb-atlas-local:latest
+        ports:
+          - 27017:27017
     env:
       VERCEL_TELEMETRY_DISABLED: "1"
+      MONGODB_URI: mongodb://localhost:27017/?directConnection=true
+      MONGODB_DB: mend_smoke
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,3 +39,7 @@ jobs:
         run: |
           if grep -rEn 'from "\.{1,2}/[^"]*\.ts"' .vercel/output/functions --include='*.js'; then exit 1; fi
           ls .vercel/output/functions/api
+      - name: Wait for Atlas Local
+        run: for i in $(seq 60); do (echo > /dev/tcp/localhost/27017) 2>/dev/null && exit 0; sleep 2; done; exit 1
+      - name: Smoke the built functions (health, version, ship, events resume)
+        run: node scripts/deploy-smoke.ts
