@@ -78,3 +78,37 @@ test("weights reach both $rankFusion and the app fallback, and show in scoreDeta
   assert.deepEqual(res.hits.map((h) => h.fix._id), ["c", "d", "a", "b"], "semantic outranks lexical at 1:3");
   assert.equal(res.hits[0]!.scoreDetails.pipelines[0]!.weight, 3);
 });
+
+test("when Voyage fails, falls back to Atlas Search alone instead of throwing", async () => {
+  const down: Embedder = { embed: async () => { throw new Error("Voyage embeddings failed: 503 overloaded"); } };
+  const fixes = store(() => [fix("a"), fix("b")]);
+  const res = await similar(failure, { fixes, embedder: down, limit: 1 });
+  assert.equal(res.method, "text-only");
+  assert.match(res.note, /503 overloaded/);
+  assert.equal(fixes.calls.length, 1);
+  assert.ok((fixes.calls[0]![0] as any).$search, "lexical pipeline only");
+  assert.deepEqual(fixes.calls[0]!.at(-1), { $project: { embedding: 0 } });
+  assert.deepEqual(res.hits.map((h) => [h.fix._id, h.label]), [["a", "lexical #1 · semantic — → fused #1"]]);
+});
+
+test("app fallback keeps the Atlas Search hits when Vector Search fails, but not the reverse", async () => {
+  const noRankFusion = Object.assign(new Error("Unrecognized pipeline stage name: '$rankFusion'"), { code: 40324 });
+  const vectorDown = store((p) => {
+    const s = p[0] as any;
+    if (s.$rankFusion) throw noRankFusion;
+    if (s.$vectorSearch) throw new Error("index fixes_vector not ready");
+    return [fix("a"), fix("b")];
+  });
+  const res = await similar(failure, { fixes: vectorDown, embedder: embedder([]), limit: 2 });
+  assert.equal(res.method, "text-only");
+  assert.match(res.note, /fixes_vector not ready/);
+  assert.deepEqual(res.hits.map((h) => [h.fix._id, h.label]), [["a", "lexical #1 · semantic — → fused #1"], ["b", "lexical #2 · semantic — → fused #2"]]);
+
+  const searchDown = store((p) => {
+    const s = p[0] as any;
+    if (s.$rankFusion) throw noRankFusion;
+    if (s.$search) throw new Error("index fixes_search not found");
+    return [fix("a")];
+  });
+  await assert.rejects(similar(failure, { fixes: searchDown, embedder: embedder([]) }), /fixes_search not found/);
+});
