@@ -11,12 +11,6 @@ writeStatusAfterRun();
 const CHANGE = process.env.E2E_CHANGE_ID ?? "chg-stripe-basil";
 const WORKFLOW = process.env.E2E_WORKFLOW_ID ?? "wf-acme-n8n-send-invoice";
 const ctx: { proofId?: string; fixId?: string } = {};
-/** Shipping, approving and the second break are guarded by the trigger token. */
-const auth = (): Record<string, string> => {
-  const token = process.env.MEND_TRIGGER_TOKEN;
-  if (!token) throw new Pending("pending: lane 8 (MEND_TRIGGER_TOKEN not set for guarded routes)");
-  return { authorization: `Bearer ${token}` };
-};
 const distinct = (xs: any[], key: string) => new Set(xs.map((x) => x[key])).size;
 
 /** Polls until `ok` holds: change streams and search indexes lag behind writes. */
@@ -30,8 +24,10 @@ async function until<T>(get: () => Promise<T>, ok: (v: T) => boolean, ms = 30_00
 }
 
 step("Ship the Basil change: 7 workflows flagged across 3 clients and 3 platforms", [{ lane: 7, path: "src/demo" }], async () => {
+  const token = process.env.MEND_TRIGGER_TOKEN;
+  if (!token) throw new Pending("pending: lane 8 (MEND_TRIGGER_TOKEN not set for POST /api/changes)");
   const change = { _id: CHANGE, vendor: "stripe", version: "2025-03-31.basil" };
-  await api("POST", "/api/changes", 8, change, auth());
+  await api("POST", "/api/changes", 8, change, { authorization: `Bearer ${token}` });
   const impacts = await until(
     async () => (await api<any[]>("GET", "/api/impacts", 8)).filter((i) => i.changeId === CHANGE),
     (r) => distinct(r, "workflowId") >= 7,
@@ -65,7 +61,7 @@ step("Structural fix: 50/50 replays pass", [{ lane: 4, path: "src/proof" }], asy
 
 step("Approve records an approval", [{ lane: 5, path: "src/approve" }], async () => {
   if (!ctx.proofId) throw new Pending("pending: waiting on the structural-fix step");
-  const approval = await api("POST", "/api/approvals", 5, { proofId: ctx.proofId, by: "e2e" }, auth());
+  const approval = await api("POST", "/api/approvals", 5, { proofId: ctx.proofId, by: "e2e" });
   assert.ok(approval._id, "approval has no _id");
   const { approvals } = await api<{ approvals: any[] }>("GET", "/api/approvals", 5);
   assert.ok(approvals.some((a) => a._id === approval._id), "approval not recorded in approvals");
@@ -74,7 +70,7 @@ step("Approve records an approval", [{ lane: 5, path: "src/approve" }], async ()
 
 step("Flywheel: the second break matches the newly remembered fix", [{ lane: 2, path: "src/memory" }, { lane: 7, path: "src/demo" }], async () => {
   if (!ctx.fixId) throw new Pending("pending: waiting on the approve step (approval.fixId)");
-  const { failureId } = await api("POST", "/api/demo/second-break", 7, undefined, auth());
+  const { failureId } = await api("POST", "/api/demo/second-break", 7);
   const { results } = await until(
     () => api<{ results: any[] }>("GET", `/api/failures/${failureId}/matches`, 2),
     (r) => r.results[0]?._id === ctx.fixId,
