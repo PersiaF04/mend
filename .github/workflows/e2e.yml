@@ -1,0 +1,59 @@
+name: e2e
+
+# The demo storyline, end to end against Atlas Local. Steps whose lane hasn't
+# landed are skipped as "pending: lane N"; test/e2e/STATUS.md is the scoreboard.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  storyline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mongo:
+        image: mongodb/mongodb-atlas-local:latest
+        ports:
+          - 27017:27017
+    env:
+      MONGODB_URI: mongodb://localhost:27017/mend?directConnection=true
+      PORT: "3000"
+      E2E_BASE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc -p test/e2e
+      - name: Wait for Atlas Local
+        run: for i in $(seq 60); do (echo > /dev/tcp/localhost/27017) 2>/dev/null && exit 0; sleep 2; done; exit 1
+      - name: Seed the demo world (lane 7)
+        run: npm run seed --if-present
+      - name: Start the server (lane 8)
+        run: |
+          if npm pkg get scripts.start | grep -qv '{}'; then cmd="npm run start";
+          elif [ -f src/server/index.ts ]; then cmd="node src/server/index.ts";
+          else echo "pending: lane 8 (no server yet)"; exit 0; fi
+          nohup $cmd > server.log 2>&1 &
+          for i in $(seq 30); do curl -s -o /dev/null "$E2E_BASE_URL" && exit 0; sleep 2; done
+          cat server.log; exit 1
+      - name: Run the storyline
+        run: node --test --test-concurrency=1 test/e2e/*.test.ts
+      - name: Job summary
+        if: always()
+        run: |
+          [ -f test/e2e/STATUS.md ] && cat test/e2e/STATUS.md >> "$GITHUB_STEP_SUMMARY"
+          [ -f server.log ] && { echo '<details><summary>server.log</summary>'; echo; echo '```'; tail -n 100 server.log; echo '```'; echo '</details>'; } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-status
+          path: |
+            test/e2e/STATUS.md
+            server.log
+          if-no-files-found: ignore
