@@ -1,7 +1,10 @@
 import { execFile as nodeExecFile, spawn as nodeSpawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { promisify } from "node:util";
-import { AutocuaRawResultSchema, InvestigationSchema, type Investigation } from "./types.ts";
+import type { AutoCuaAdapter } from "../adapters/types.ts";
+import { InvestigationSchema, type Investigation } from "../core/types.ts";
+import { AutocuaRawResultSchema, type AutocuaInvestigation } from "./types.ts";
 
 const execFileAsync = promisify(nodeExecFile);
 const STRIPE_FIXTURE_URL = new URL("../../test/investigate/fixtures/stripe-basil.json", import.meta.url);
@@ -88,8 +91,9 @@ export function isStripeBasilDemoTask(input: CrawlInput): boolean {
   );
 }
 
-export function loadStripeBasilFixture(): Investigation {
-  return parseAutocuaOutput(readFileSync(STRIPE_FIXTURE_URL, "utf8"), STRIPE_CHANGELOG_URL);
+export function loadStripeBasilFixture(): AutocuaInvestigation {
+  const input = { task: STRIPE_BASIL_TASK, url: STRIPE_CHANGELOG_URL };
+  return parseAutocuaOutput(readFileSync(STRIPE_FIXTURE_URL, "utf8"), input, { via: "recorded", id: "inv-stripe-basil" });
 }
 
 function extractQuote(answer: string): string {
@@ -105,7 +109,16 @@ function pickSourceUrl(urls: string[], fallbackUrl?: string): string {
   return (visited.length > 1 ? visited[visited.length - 1] : visited[0]) ?? fallbackUrl ?? "";
 }
 
-export function parseAutocuaOutput(stdout: string, fallbackUrl?: string): Investigation {
+/**
+ * AutoCua's `--json` stdout as a storable core Investigation (plus its evidence quote).
+ * `input` is the crawl (task and seed URL) or just the seed URL, used when none was visited.
+ */
+export function parseAutocuaOutput(
+  stdout: string,
+  input: string | Partial<CrawlInput> = {},
+  meta: { via?: Investigation["via"]; id?: string; failureId?: string } = {},
+): AutocuaInvestigation {
+  const { task = "", url: fallbackUrl } = typeof input === "string" ? { url: input } : input;
   const trimmed = stdout.trim();
   if (!trimmed) throw new Error("autocua produced empty stdout");
   let parsed: unknown;
@@ -119,11 +132,17 @@ export function parseAutocuaOutput(stdout: string, fallbackUrl?: string): Invest
     throw new Error(`autocua crawl failed: ${raw.error ?? "no answer returned"}`);
   }
   const answer = raw.answer.trim();
-  return InvestigationSchema.parse({
+  const investigation = InvestigationSchema.parse({
+    _id: meta.id ?? `inv-${randomUUID()}`,
+    ...(meta.failureId && { failureId: meta.failureId }),
+    question: task,
     answer,
     sourceUrl: pickSourceUrl(raw.url_visited, fallbackUrl),
     quote: extractQuote(answer),
+    via: meta.via ?? "autocua",
+    foundAt: new Date(),
   });
+  return investigation as AutocuaInvestigation;
 }
 
 const defaultRunner: ExecRunner = async (file, args, opts) => {
@@ -146,13 +165,13 @@ function classifyError(err: unknown, timeoutMs: number): InvestigationError {
   return new InvestigationError("parse", e.message ?? String(err), { cause: err });
 }
 
-export async function crawlWithAutocua(input: CrawlInput, options: CrawlOptions = {}): Promise<Investigation> {
+export async function crawlWithAutocua(input: CrawlInput, options: CrawlOptions = {}): Promise<AutocuaInvestigation> {
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const run = options.runner ?? defaultRunner;
   const args = buildCrawlArgs(input, { ...options, timeoutMs });
   try {
     const { stdout } = await run(resolveAutocuaBin(options.bin), args, { timeoutMs });
-    return parseAutocuaOutput(stdout, input.url);
+    return parseAutocuaOutput(stdout, input);
   } catch (err) {
     if (options.fallbackToFixture !== false && isStripeBasilDemoTask(input)) return loadStripeBasilFixture();
     throw classifyError(err, timeoutMs);
@@ -180,4 +199,17 @@ export async function watchWithAutocua(
   const exitCode = await run(resolveAutocuaBin(options.bin), args, { stdio: "inherit", timeoutMs });
   if (exitCode !== 0) throw new InvestigationError("exit", `autocua watch exited with code ${exitCode}`);
   return { exitCode, args };
+}
+
+/** The AutoCua CLI behind the shared adapter port, so the agent's investigate step plugs in without glue. */
+export class AutoCuaCli implements AutoCuaAdapter {
+  private readonly options: CrawlOptions;
+  constructor(options: CrawlOptions = {}) {
+    this.options = options;
+  }
+
+  async investigate(req: { question: string; url: string; failureId?: string }): Promise<Investigation> {
+    const found = await crawlWithAutocua({ task: req.question, url: req.url }, this.options);
+    return req.failureId ? { ...found, failureId: req.failureId } : found;
+  }
 }

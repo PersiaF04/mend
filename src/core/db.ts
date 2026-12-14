@@ -4,7 +4,7 @@
  */
 import { MongoClient, type Db, type IndexDescription, type SearchIndexDescription } from "mongodb";
 import { mongoClientOptions } from "./timeouts.ts";
-import type { Approval, Failure, Fix, Impact, Investigation, Proof, Run, VendorChange, Workflow } from "./types.ts";
+import type { Approval, ApprovalReceipt, Failure, Fix, Impact, Investigation, Match, Proof, Run, VendorChange, Workflow } from "./types.ts";
 
 export const COLLECTIONS = {
   workflows: "workflows",
@@ -16,6 +16,9 @@ export const COLLECTIONS = {
   fixes: "fixes",
   proofs: "proofs",
   approvals: "approvals",
+  resumeClaims: "resume_claims",
+  matches: "matches",
+  approvalReceipts: "approval_receipts",
 } as const;
 
 export function collections(db: Db) {
@@ -30,6 +33,8 @@ export function collections(db: Db) {
     fixes: db.collection<Fix>(c.fixes),
     proofs: db.collection<Proof>(c.proofs),
     approvals: db.collection<Approval>(c.approvals),
+    matches: db.collection<Match>(c.matches),
+    approvalReceipts: db.collection<ApprovalReceipt>(c.approvalReceipts),
   };
 }
 
@@ -46,6 +51,9 @@ export const INDEXES: Record<string, IndexDescription[]> = {
   [COLLECTIONS.fixes]: [{ key: { workflowId: 1 } }, { key: { changeId: 1 } }],
   [COLLECTIONS.proofs]: [{ key: { fixId: 1, createdAt: -1 } }],
   [COLLECTIONS.approvals]: [{ key: { fixId: 1 } }],
+  [COLLECTIONS.resumeClaims]: [{ key: { at: -1 } }],
+  [COLLECTIONS.matches]: [{ key: { failureId: 1, fused: 1 } }, { key: { changeId: 1, fused: 1 } }, { key: { fixId: 1 } }],
+  [COLLECTIONS.approvalReceipts]: [{ key: { signedAt: -1 } }],
 };
 
 /** Atlas Search (lexical) over the fix memory: exact error tokens like `invoice.subscription`. */
