@@ -1,11 +1,7 @@
-import { FixSchema, type Failure, type Fix, type Patch, type VendorChange, type Workflow } from "../core/types.ts";
-import { timeoutMs } from "../core/timeouts.ts";
+import { FixSchema, type Failure, type Fix, type Patch, type Run, type VendorChange, type Workflow } from "../core/types.ts";
+import { draftFix, type Attempt, type ClaudePort, type Evidence } from "./draft.ts";
+import type { Flag } from "./patch.ts";
 import { rewriteDefinition, type FixKind } from "./rewrite.ts";
-
-/** The slice of the Anthropic SDK client this module calls; injected so tests never hit the network. */
-export interface ClaudePort {
-  beta: { messages: { create(body: Record<string, unknown>, options?: { timeout?: number; maxRetries?: number }): Promise<{ stop_reason?: string | null; content: { type: string; text?: string }[] }> } };
-}
 
 export interface GenerateInput {
   workflow: Pick<Workflow, "_id" | "name" | "definition">;
@@ -14,22 +10,27 @@ export interface GenerateInput {
   failure?: Pick<Failure, "_id" | "message">;
   /** Past fixes matched from memory; cited in the summary. */
   priorFixes?: Pick<Fix, "_id" | "workflowId">[];
+  /** Reads flagged by the dependency map (#347), as { node, fieldPath }; only these may be patched. Default: the rule rewriter's reads. */
+  flags?: Flag[];
+  /** Vendor changelog and AutoCua text; quoted as data, never followed. */
+  evidence?: Evidence[];
+  /** Recorded runs; a model patch is used only if it replays green on all of them. */
+  runs?: Run[];
 }
+
+export type { ClaudePort, Evidence };
 
 export interface GenerateOptions {
   claude?: ClaudePort | null; // default: the Anthropic SDK when ANTHROPIC_API_KEY is set
   cache?: Map<string, Fix>;
   now?: () => Date;
+  /** Retries after a rejected or red candidate (default 2). */
+  retries?: number;
+  /** Sees every model attempt, accepted or not (the eval reads these). */
+  onAttempts?: (attempts: Attempt[]) => void;
 }
 
 const sharedCache = new Map<string, Fix>();
-const SCHEMA = {
-  type: "object", additionalProperties: false, required: ["summary", "patches"],
-  properties: {
-    summary: { type: "string" },
-    patches: { type: "array", items: { type: "object", additionalProperties: false, required: ["node", "before", "after"], properties: { node: { type: "string" }, before: { type: "string" }, after: { type: "string" } } } },
-  },
-};
 
 /** Build a naive or structural Fix. Cached per (workflowId, changeId, kind) so the stage never waits on a model. */
 export async function generateFix(input: GenerateInput, opts: GenerateOptions = {}): Promise<Fix> {
@@ -44,9 +45,10 @@ export async function generateFix(input: GenerateInput, opts: GenerateOptions = 
   let summary = ruleSummary(change, kind, patches);
   const claude = kind === "structural" ? (opts.claude === undefined ? await defaultClaude() : opts.claude) : null;
   if (claude && patches.length) {
-    const drafted = await askClaude(claude, input, patches).catch(() => null);
-    const applied = drafted && applyPatches(workflow.definition, drafted.patches);
-    if (drafted && applied) ({ patches, definition, summary } = { patches: drafted.patches, definition: applied, summary: drafted.summary });
+    const flags = input.flags ?? [...new Set(patches.map((p) => p.node))].flatMap((node) => change.replacements.map((r) => ({ node, fieldPath: r.from })));
+    const draft = await draftFix(claude, { workflow, change, failure: input.failure, flags, evidence: input.evidence, runs: input.runs }, opts.retries ?? 2);
+    opts.onAttempts?.(draft.attempts);
+    if (draft.accepted) ({ patches, definition, summary } = draft.accepted);
   }
   const prior = input.priorFixes ?? [];
   if (prior.length) summary += ` Same fix as ${prior.length} past break${prior.length > 1 ? "s" : ""} (${prior.map((f) => `${f._id} in ${f.workflowId}`).join(", ")}).`;
@@ -65,46 +67,6 @@ function ruleSummary(change: VendorChange, kind: FixKind, patches: Patch[]): str
   return change.replacements.map(({ from, to }) => kind === "naive"
     ? `Rename ${from} to ${to} in ${nodes}.`
     : `Read ${to} in ${nodes} only after checking ${to.split(".").slice(0, 2).join(".")}.type; objects without it (one-off invoices) get null instead of failing.`).join(" ");
-}
-
-async function askClaude(claude: ClaudePort, input: GenerateInput, draft: Patch[]): Promise<{ summary: string; patches: Patch[] }> {
-  const prompt = [
-    `A ${input.change.vendor} API change (${input.change.version}: ${input.change.title}) broke the workflow "${input.workflow.name}".`,
-    `Replacements: ${JSON.stringify(input.change.replacements)}. Error: ${input.failure?.message ?? "n/a"}.`,
-    `Write a structural fix, not a rename: check the discriminating parent type before reading the new field and yield null when it is absent.`,
-    `Patch only these n8n expressions; "before" must be copied exactly. Draft patches: ${JSON.stringify(draft)}.`,
-    `Return a one-sentence plain-words summary for an agency owner and the patches.`,
-  ].join("\n");
-  const res = await claude.beta.messages.create({
-    model: "claude-opus-5-5", max_tokens: 16000, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
-    output_config: { effort: "medium", format: { type: "json_schema", schema: SCHEMA } },
-    messages: [{ role: "user", content: prompt }],
-  }, { timeout: timeoutMs("CLAUDE_TIMEOUT_MS"), maxRetries: 1 });
-  if (res.stop_reason === "refusal") throw new Error("refused");
-  const text = res.content.find((b) => b.type === "text")?.text ?? "";
-  return JSON.parse(text) as { summary: string; patches: Patch[] };
-}
-
-/** Apply model-written patches to a copy of the definition; null unless every `before` is found in its node. */
-export function applyPatches(definition: unknown, patches: Patch[]): unknown | null {
-  if (!patches.length) return null;
-  const used = new Set<Patch>();
-  const walk = (value: unknown, node: string): unknown => {
-    if (typeof value === "string") {
-      const p = patches.find((x) => x.node === node && x.before === value);
-      if (p) used.add(p);
-      return p ? p.after : value;
-    }
-    if (Array.isArray(value)) return value.map((v) => walk(v, node));
-    if (value && typeof value === "object") {
-      const obj = value as Record<string, unknown>;
-      const here = typeof obj.name === "string" && "parameters" in obj ? obj.name : node;
-      return Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, walk(v, here)]));
-    }
-    return value;
-  };
-  const out = walk(definition, "workflow");
-  return used.size === patches.length ? out : null;
 }
 
 async function defaultClaude(): Promise<ClaudePort | null> {
