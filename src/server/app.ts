@@ -29,6 +29,8 @@ export interface AppOptions {
   services?: Services;
   /** The product API (#149, src/server/routes/product.ts); returns false for paths it doesn't own. */
   product?: (req: IncomingMessage, res: ServerResponse) => Promise<boolean>;
+  /** Abuse protection (#349, src/server/ratelimit): resolves true once it has answered 429. */
+  limit?: (req: IncomingMessage, res: ServerResponse) => Promise<boolean>;
 }
 
 
@@ -117,6 +119,7 @@ export function createHandler(opts: AppOptions) {
     res.setHeader("access-control-allow-origin", opts.corsOrigin ?? "*");
     res.setHeader("access-control-allow-headers", "content-type, authorization");
     res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
+    res.setHeader("access-control-expose-headers", "retry-after");
     if (req.method === "OPTIONS") return void res.writeHead(204).end();
     const path = new URL(req.url ?? "/", "http://mend").pathname;
     const started = Date.now();
@@ -124,6 +127,7 @@ export function createHandler(opts: AppOptions) {
       if (path === "/healthz" || path === "/api/events") return;
       log(res.statusCode >= 500 ? "error" : "info", "request", { method: req.method, path, status: res.statusCode, ms: Date.now() - started });
     });
+    if (opts.limit && (await opts.limit(req, res))) return;
     if (opts.product && (await opts.product(req, res))) return;
     for (const [method, pattern, handler] of routes) {
       const m = req.method === method ? pattern.exec(path) : null;

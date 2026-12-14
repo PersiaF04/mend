@@ -8,6 +8,11 @@ test("vector index is 1024-dim cosine on fixes.embedding", () => {
   assert.equal(FIXES_SEARCH_INDEX.type, "search");
 });
 
+test("matches and approval receipts are in the contract (#161)", () => {
+  assert.equal(COLLECTIONS.matches, "matches");
+  assert.equal(COLLECTIONS.approvalReceipts, "approval_receipts");
+});
+
 test("every collection has normal indexes", () => {
   for (const name of Object.values(COLLECTIONS)) assert.ok(INDEXES[name]?.length, name);
 });
