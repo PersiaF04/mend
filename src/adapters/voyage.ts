@@ -2,6 +2,7 @@
  * Voyage embeddings through the Atlas Model API (`https://ai.mongodb.com/v1`).
  * The key is an Atlas Model API key, never committed: `VOYAGE_API_KEY`.
  */
+import { timeoutMs } from "../core/timeouts.ts";
 import type { EmbeddingAdapter } from "./types.ts";
 
 export const VOYAGE_MODEL = "voyage-3.5";
@@ -15,6 +16,8 @@ export interface VoyageOptions {
   apiKey: string;
   baseUrl?: string;
   fetch?: typeof fetch;
+  /** Abort the request after this long (default `VOYAGE_TIMEOUT_MS`, 15 s). */
+  timeoutMs?: number;
 }
 
 interface VoyageResponse {
@@ -28,11 +31,13 @@ export class VoyageEmbedder implements EmbeddingAdapter {
   private readonly apiKey: string;
   private readonly baseUrl: string;
   private readonly fetch: typeof fetch;
+  private readonly timeoutMs: number;
 
   constructor(opts: VoyageOptions) {
     this.apiKey = opts.apiKey;
     this.baseUrl = (opts.baseUrl || DEFAULT_VOYAGE_BASE_URL).replace(/\/+$/, "");
     this.fetch = opts.fetch ?? globalThis.fetch;
+    this.timeoutMs = opts.timeoutMs ?? timeoutMs("VOYAGE_TIMEOUT_MS");
   }
 
   async embed(texts: string[], inputType: InputType = "document"): Promise<number[][]> {
@@ -46,6 +51,7 @@ export class VoyageEmbedder implements EmbeddingAdapter {
         input_type: inputType,
         output_dimension: VOYAGE_DIMS,
       }),
+      signal: AbortSignal.timeout(this.timeoutMs),
     });
     if (!res.ok) {
       // Never echo the key; the body is Voyage's own error text.

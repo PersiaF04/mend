@@ -1,9 +1,10 @@
 import { FixSchema, type Failure, type Fix, type Patch, type VendorChange, type Workflow } from "../core/types.ts";
+import { timeoutMs } from "../core/timeouts.ts";
 import { rewriteDefinition, type FixKind } from "./rewrite.ts";
 
 /** The slice of the Anthropic SDK client this module calls; injected so tests never hit the network. */
 export interface ClaudePort {
-  beta: { messages: { create(body: Record<string, unknown>): Promise<{ stop_reason?: string | null; content: { type: string; text?: string }[] }> } };
+  beta: { messages: { create(body: Record<string, unknown>, options?: { timeout?: number; maxRetries?: number }): Promise<{ stop_reason?: string | null; content: { type: string; text?: string }[] }> } };
 }
 
 export interface GenerateInput {
@@ -78,7 +79,7 @@ async function askClaude(claude: ClaudePort, input: GenerateInput, draft: Patch[
     model: "claude-opus-5-5", max_tokens: 16000, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
     output_config: { effort: "medium", format: { type: "json_schema", schema: SCHEMA } },
     messages: [{ role: "user", content: prompt }],
-  });
+  }, { timeout: timeoutMs("CLAUDE_TIMEOUT_MS"), maxRetries: 1 });
   if (res.stop_reason === "refusal") throw new Error("refused");
   const text = res.content.find((b) => b.type === "text")?.text ?? "";
   return JSON.parse(text) as { summary: string; patches: Patch[] };
