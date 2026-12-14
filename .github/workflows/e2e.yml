@@ -57,3 +57,35 @@ jobs:
             test/e2e/STATUS.md
             server.log
           if-no-files-found: ignore
+
+  web:
+    # Playwright over web/ (lane 6) at 390x844 and 1440x900; pending until web/ lands.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: test/e2e/web
+    steps:
+      - uses: actions/checkout@v4
+      - id: web
+        run: |
+          if ls ../../../web/*.html >/dev/null 2>&1; then echo ready=true >> "$GITHUB_OUTPUT";
+          else echo "pending: lane 6 (web/ not on main yet)" | tee -a "$GITHUB_STEP_SUMMARY"; fi
+      - if: steps.web.outputs.ready
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - if: steps.web.outputs.ready
+        run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - if: steps.web.outputs.ready
+        run: npx playwright test
+        env:
+          CI: "true"
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.web.outputs.ready
+        with:
+          name: web-screenshots
+          path: |
+            test/e2e/web/screenshots/
+            test/e2e/web/playwright-report/
+          if-no-files-found: ignore
