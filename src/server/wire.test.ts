@@ -1,0 +1,33 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { connect, ensureIndexes } from "../core/db.ts";
+import { BASIL, WORKFLOWS } from "../impact/fixture.ts";
+import { wire } from "./wire.ts";
+
+// Runs against Atlas Local in CI (services: mongo). Set MONGODB_TEST_URI to run locally.
+const uri = process.env.MONGODB_TEST_URI;
+test("shipped change → parked incident → approve by proof id → approval recorded", { skip: !uri && "MONGODB_TEST_URI not set", timeout: 90_000 }, async () => {
+  const dbName = `mend_wire_${Date.now()}`;
+  const { client, db } = await connect(uri, dbName);
+  const wired = await wire(db, { uri, dbName, log: () => {}, env: {} });
+  try {
+    await ensureIndexes(db);
+    await db.collection("workflows").insertMany(WORKFLOWS as never[]);
+    const { impacts, incident } = await wired.orchestrator.onChange(BASIL);
+    assert.equal(impacts.length, 7);
+    assert.equal(incident?.status, "waiting_for_approval");
+    assert.equal(await db.collection("matches").countDocuments(), 1, "memory match not written");
+    const proofId = (incident?.pending as { proof: { _id: string } }).proof._id;
+    assert.ok(await db.collection("proofs").findOne({ _id: proofId as never }), "proof not written");
+
+    const approval = (await wired.services.approve!({ proofId, by: "e2e" })) as { fixId: string; decision: string };
+    assert.equal(approval.decision, "approved");
+    assert.ok(approval.fixId);
+    assert.equal((await wired.services.approvals!()).length, 1);
+    assert.equal(((await wired.services.incident!(BASIL._id)) as { status: string }).status, "applied");
+  } finally {
+    await wired.close();
+    await db.dropDatabase().catch(() => {});
+    await client.close();
+  }
+});
