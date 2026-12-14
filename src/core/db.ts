@@ -18,6 +18,8 @@ export const COLLECTIONS = {
   proofs: "proofs",
   approvals: "approvals",
   resumeClaims: "resume_claims",
+  /** changeId → its incident thread and proof, so any instance finds a parked incident (#514). */
+  incidents: "incidents",
   matches: "matches",
   approvalReceipts: "approval_receipts",
 } as const;
@@ -63,6 +65,7 @@ export const INDEXES: Record<string, IndexDescription[]> = {
   ],
   [COLLECTIONS.failures]: [{ key: { workflowId: 1, occurredAt: -1 } }, { key: { workspaceId: 1, occurredAt: -1 } }],
   [COLLECTIONS.investigations]: [{ key: { failureId: 1 } }],
+  [COLLECTIONS.incidents]: [{ key: { proofId: 1 } }],
   [COLLECTIONS.fixes]: [{ key: { workflowId: 1 } }, { key: { changeId: 1 } }, { key: { workspaceId: 1, workflowId: 1 } }],
   [COLLECTIONS.proofs]: [{ key: { fixId: 1, createdAt: -1 } }, { key: { workspaceId: 1, createdAt: -1 } }],
   [COLLECTIONS.approvals]: [
