@@ -1,5 +1,6 @@
 import { NavLink, Route, Routes } from "react-router-dom";
 import { Placeholder } from "./components/Placeholder.tsx";
+import { Activity } from "./routes/product/activity.tsx";
 import { Connections } from "./routes/product/connections.tsx";
 import { ConnectionDetail } from "./routes/product/connections/detail.tsx";
 import { CreateWorkspace } from "./routes/product/onboarding/workspace.tsx";
@@ -27,7 +28,7 @@ const demoRoutes = [
  * (one import + one line here; keep the table sorted by path).
  */
 const productRoutes = [
-  { path: "/activity", name: "Activity", element: <Placeholder name="Activity" /> },
+  { path: "/activity", name: "Activity", element: <Activity /> },
   { path: "/clients", name: "Clients", element: <Placeholder name="Clients" /> },
   { path: "/connections", name: "Connections", element: <Connections /> },
   { path: "/connections/:id", name: "Connection detail", element: <ConnectionDetail /> },
