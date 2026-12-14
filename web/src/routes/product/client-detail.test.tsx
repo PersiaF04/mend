@@ -44,6 +44,9 @@ describe("client detail page (#240)", () => {
           incidents: [{ vendor: "stripe", change: "invoice.subscription moved", workflow: "Send invoice", platform: "n8n", detectedAt: "2026-12-02", minutesToProvenFix: 6, caughtBeforeCustomers: true, failedRuns: 0, fixedBy: "Priya Shah", approvedBy: "Tom Okafor" }],
         });
       }
+      if (url === "/api/me") {
+        return json({ user: { id: "u1", login: "priya", demo: false }, role: "engineer" });
+      }
       if (url === "/api/connections/conn-1/test") {
         return json({ _id: "conn-1", workspaceId: "ws-1", clientId: "cl-acme", platform: "n8n", baseUrl: "https://n8n.acme.example", status: "connected", secretLast4: "4242", createdAt: "2026-01-01T00:00:00Z" });
       }
