@@ -35,6 +35,7 @@ test("runWatchCycle emits normalized investigate events on changelog diff", asyn
   };
   assert.deepEqual(await runWatchCycle(opts), []);
   html = "<html><body><h2>invoice.subscription moved under invoice.parent</h2><h2>2025-01-01 Baseline</h2></body></html>";
+  await assert.rejects(() => runWatchCycle({ ...opts, onChange: async () => { throw new Error("sink down"); } }), /sink down/);
   const events = await runWatchCycle(opts);
   assert.equal(events.length, 1);
   assert.deepEqual(

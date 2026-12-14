@@ -86,7 +86,12 @@ export function normalizeChangeEvent(event: CandidateChangeEvent, source: Watche
 export async function runWatchCycle(opts: WatchPipelineOptions): Promise<InvestigateChangeEvent[]> {
   const records = [...(opts.records ?? allChanges())];
   const sources = new Map(sourcesFromRecords(records).map((s) => [s.url, s]));
-  const raw = await watchChangelogs({ fetch: opts.fetch, store: opts.store, records });
+  const staged = new Map<string, string>();
+  const stagedStore: SnapshotStore = {
+    read: (key) => opts.store.read(key),
+    async write(key, content) { staged.set(key, content); },
+  };
+  const raw = await watchChangelogs({ fetch: opts.fetch, store: stagedStore, records });
   const now = opts.now?.() ?? new Date();
   const normalized: InvestigateChangeEvent[] = [];
   for (const event of raw) {
@@ -96,6 +101,7 @@ export async function runWatchCycle(opts: WatchPipelineOptions): Promise<Investi
     await opts.onChange?.(item);
     normalized.push(item);
   }
+  for (const [key, content] of staged) await opts.store.write(key, content);
   return normalized;
 }
 
