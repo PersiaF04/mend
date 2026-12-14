@@ -79,3 +79,13 @@ test("pins plain items as n8n items and updates only writable fields", async () 
   await api.updateWorkflow(wf.id, wf);
   assert.deepEqual(Object.keys(calls[2]!.body as object), ["name", "nodes", "connections", "settings"]);
 });
+
+test("a stalled n8n aborts after timeoutMs instead of hanging (#160)", async () => {
+  // Holds the event loop open the way a real stalled socket does; only the abort ends it.
+  const hang = (async (_url: string, init: RequestInit) => new Promise((_, reject) => {
+    const socket = setTimeout(() => reject(new Error("never aborted")), 5_000);
+    init.signal!.addEventListener("abort", () => { clearTimeout(socket); reject(init.signal!.reason); });
+  })) as unknown as typeof globalThis.fetch;
+  const n8n = new N8nRest({ baseUrl: "https://n8n.test", apiKey: "k", fetch: hang, timeoutMs: 20 });
+  await assert.rejects(n8n.getWorkflow("wf"), /TimeoutError|timed out|aborted/i);
+});
