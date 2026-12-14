@@ -39,7 +39,8 @@ function runs(affected: Workflow[]): Run[] {
 export const BASIL: VendorChange = {
   _id: "change-stripe-basil", vendor: "stripe", version: "2025-03-31.basil",
   title: "Invoices: subscription moved under parent.subscription_details",
-  removedFieldPaths: [OLD_PATH], changedFieldPaths: ["invoice.parent"],
+  // invoice.parent is new in Basil, not changed: a workflow reading it is already migrated.
+  removedFieldPaths: [OLD_PATH], changedFieldPaths: [],
   replacements: [{ from: OLD_PATH, to: NEW_PATH, note: "Only set when invoice.parent.type is \"subscription_details\"; one-off invoices have parent null." }],
   // TODO(lane 0): confirm the exact Basil changelog entry URL (docs.stripe.com is not reachable from the build sandbox).
   sourceUrl: "https://docs.stripe.com/changelog/basil",

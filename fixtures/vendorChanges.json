@@ -7,9 +7,7 @@
     "removedFieldPaths": [
       "invoice.subscription"
     ],
-    "changedFieldPaths": [
-      "invoice.parent"
-    ],
+    "changedFieldPaths": [],
     "replacements": [
       {
         "from": "invoice.subscription",
