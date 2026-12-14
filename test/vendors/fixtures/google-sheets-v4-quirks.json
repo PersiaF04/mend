@@ -1,0 +1,14 @@
+{
+  "_comment": "Recorded AutoCua investigation fixture matching `autocua crawl --json` output contract for Google Sheets API v4 quirks vs v3.",
+  "ok": true,
+  "answer": "Google Sheets API v4 introduces breaking nuances vs v3: spreadsheets.get omits grid data by default unless includeGridData=true (ignored if fields is set); spreadsheets.values.get defaults dateTimeRenderOption to SERIAL_NUMBER (days since 1899-12-30) when valueRenderOption is not FORMATTED_VALUE; values endpoints require A1 notation instead of v3 R1C1 cell feeds and omit trailing empty rows/columns from 2D ValueRange.values arrays; list feed sq/orderby/reverse params are removed; and writes require valueInputOption (RAW vs USER_ENTERED). Docs quote: \"By default, data within grids is not returned\" and \"Empty trailing rows and columns are omitted.\"",
+  "url_visited": [
+    "https://developers.google.com/workspace/sheets/api/guides/migration",
+    "https://developers.google.com/workspace/sheets/api/guides/values",
+    "https://developers.google.com/workspace/sheets/api/reference/rest/v4/DateTimeRenderOption",
+    "https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/get"
+  ],
+  "steps": 5,
+  "recording": null,
+  "duration_s": 19.4
+}

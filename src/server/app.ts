@@ -136,6 +136,7 @@ export function createHandler(opts: AppOptions) {
       } catch (err) {
         if (err instanceof HttpError) return send(res, err.status, { error: err.message });
         if ((err as Error).name === "UnknownIncident") return send(res, 404, { error: (err as Error).message });
+        if ((err as Error).name === "AlreadyDecided") return send(res, 409, { error: (err as Error).message });
         const bad = err instanceof SyntaxError || (err as Error).name === "ZodError" || (err as Error).message === "body too large";
         if (bad) return send(res, 400, { error: (err as Error).message });
         log("error", "unhandled", { method: req.method, path, error: (err as Error).message });

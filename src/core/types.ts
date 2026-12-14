@@ -277,3 +277,44 @@ export const AuditEventSchema = z.object({
   at: when,
 });
 export type AuditEvent = z.infer<typeof AuditEventSchema>;
+
+// ---- 90-day history (seeded for the demo workspace; read by the analytics endpoints) ----
+
+/** One workflow's runs on one UTC day. `run_daily` is a time-series collection on `day`, meta `meta`. */
+export const RunDaySchema = z.object({
+  day: when,
+  meta: z.object({ workspaceId: id, workflowId: id, client: z.string(), platform: PlatformSchema }),
+  runs: z.number().int().nonnegative(),
+  failed: z.number().int().nonnegative(),
+});
+export type RunDay = z.infer<typeof RunDaySchema>;
+
+/** A vendor change that already happened, kept apart from `vendor_changes` (which triggers impact analysis). */
+export const PastChangeSchema = z.object({
+  _id: id,
+  workspaceId: id,
+  vendor: z.string(),
+  title: z.string(),
+  effectiveAt: when,
+  workflowIds: z.array(id),
+});
+export type PastChange = z.infer<typeof PastChangeSchema>;
+
+/** One workflow broken (or about to be) by a past change, and how it was fixed. */
+export const IncidentSchema = z.object({
+  _id: id,
+  workspaceId: id,
+  changeId: id,
+  workflowId: id,
+  client: z.string(),
+  platform: PlatformSchema,
+  detectedAt: when,
+  provenAt: when, // the fix went green on replay
+  approvedAt: when,
+  fixedBy: id, // the member who wrote the fix
+  approvedBy: id,
+  caughtBeforeCustomers: z.boolean(),
+  failedRuns: z.number().int().nonnegative(), // customer-visible failed runs before the fix
+  summary: z.string(),
+});
+export type Incident = z.infer<typeof IncidentSchema>;

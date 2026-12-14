@@ -3,6 +3,7 @@
  * Use `collections(db)` for typed handles; call `ensureIndexes(db)` once at startup (idempotent).
  */
 import { MongoClient, type Db, type IndexDescription, type SearchIndexDescription } from "mongodb";
+import { mongoClientOptions } from "./timeouts.ts";
 import type { Approval, Failure, Fix, Impact, Investigation, Proof, Run, VendorChange, Workflow } from "./types.ts";
 
 export const COLLECTIONS = {
@@ -15,6 +16,7 @@ export const COLLECTIONS = {
   fixes: "fixes",
   proofs: "proofs",
   approvals: "approvals",
+  resumeClaims: "resume_claims",
 } as const;
 
 export function collections(db: Db) {
@@ -45,6 +47,7 @@ export const INDEXES: Record<string, IndexDescription[]> = {
   [COLLECTIONS.fixes]: [{ key: { workflowId: 1 } }, { key: { changeId: 1 } }],
   [COLLECTIONS.proofs]: [{ key: { fixId: 1, createdAt: -1 } }],
   [COLLECTIONS.approvals]: [{ key: { fixId: 1 } }],
+  [COLLECTIONS.resumeClaims]: [{ key: { at: -1 } }],
 };
 
 /** Atlas Search (lexical) over the fix memory: exact error tokens like `invoice.subscription`. */
@@ -80,7 +83,7 @@ export const FIXES_VECTOR_INDEX: SearchIndexDescription = {
 
 export async function connect(uri = process.env.MONGODB_URI, dbName = "mend") {
   if (!uri) throw new Error("MONGODB_URI is not set (see .env.example)");
-  const client = await new MongoClient(uri).connect();
+  const client = await new MongoClient(uri, mongoClientOptions()).connect();
   return { client, db: client.db(dbName) };
 }
 
