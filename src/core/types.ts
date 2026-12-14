@@ -26,6 +26,7 @@ export type WorkflowNode = z.infer<typeof WorkflowNodeSchema>;
 
 export const WorkflowSchema = z.object({
   _id: id,
+  workspaceId: id.optional(), // the owning agency; optional until every writer sets it (#149)
   platform: PlatformSchema,
   externalId: z.string(), // the workflow's id on its platform
   client: z.string(), // e.g. "Acme Gym"
@@ -49,6 +50,7 @@ export type RunStep = z.infer<typeof RunStepSchema>;
 /** A recorded execution. `runs` is a time-series collection on `startedAt`, meta `workflowId`. */
 export const RunSchema = z.object({
   _id: id,
+  workspaceId: id.optional(), // the owning agency; optional until every writer sets it (#149)
   workflowId: id,
   client: z.string(),
   platform: PlatformSchema,
@@ -78,6 +80,7 @@ export type VendorChange = z.infer<typeof VendorChangeSchema>;
 /** One affected (workflow, node, field path) for a change. Written before anything fails. */
 export const ImpactSchema = z.object({
   _id: id,
+  workspaceId: id.optional(), // the owning agency; optional until every writer sets it (#149)
   changeId: id,
   workflowId: id,
   client: z.string(),
@@ -93,6 +96,7 @@ export type Impact = z.infer<typeof ImpactSchema>;
 /** A failed (or silently wrong) run, as Mend understands it. */
 export const FailureSchema = z.object({
   _id: id,
+  workspaceId: id.optional(), // the owning agency; optional until every writer sets it (#149)
   runId: id,
   workflowId: id,
   client: z.string(),
@@ -111,6 +115,7 @@ export type Failure = z.infer<typeof FailureSchema>;
 /** What the browser agent (AutoCua) found, with where it found it. */
 export const InvestigationSchema = z.object({
   _id: id,
+  workspaceId: id.optional(), // the owning agency; optional until every writer sets it (#149)
   failureId: id.optional(),
   question: z.string(),
   answer: z.string(),
@@ -128,6 +133,7 @@ export type Patch = z.infer<typeof PatchSchema>;
 /** A fix, and Mend's fix memory (`fixes` carries the Search and vector indexes). */
 export const FixSchema = z.object({
   _id: id,
+  workspaceId: id.optional(), // the owning agency; optional until every writer sets it (#149)
   workflowId: id,
   failureId: id.optional(),
   changeId: id.optional(),
@@ -158,6 +164,7 @@ export type ProofRun = z.infer<typeof ProofRunSchema>;
 
 export const ProofSchema = z.object({
   _id: id,
+  workspaceId: id.optional(), // the owning agency; optional until every writer sets it (#149)
   fixId: id,
   workflowId: id,
   mode: z.enum(["live", "offline"]),
@@ -171,6 +178,7 @@ export type Proof = z.infer<typeof ProofSchema>;
 
 export const ApprovalSchema = z.object({
   _id: id,
+  workspaceId: id.optional(), // the owning agency; optional until every writer sets it (#149)
   fixId: id,
   proofId: id,
   decision: z.enum(["approved", "rejected"]),
@@ -180,3 +188,92 @@ export const ApprovalSchema = z.object({
   appliedAt: when.optional(), // set once the patch is live on the platform
 });
 export type Approval = z.infer<typeof ApprovalSchema>;
+
+// ---- Product layer (#149): the agency, its people, clients and platform accounts ----
+
+export const RoleSchema = z.enum(["owner", "engineer", "viewer"]);
+export type Role = z.infer<typeof RoleSchema>;
+
+/** An agency. `demo` marks the seeded, read/approve-only demo workspace. */
+export const WorkspaceSchema = z.object({
+  _id: id,
+  name: z.string().min(1).max(80),
+  slug: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/),
+  plan: z.enum(["demo", "free", "team"]).default("free"),
+  demo: z.boolean().default(false),
+  createdAt: when,
+});
+export type Workspace = z.infer<typeof WorkspaceSchema>;
+
+/** A person in a workspace. `userId` is "github:<id>" or "demo". */
+export const MemberSchema = z.object({
+  _id: id,
+  workspaceId: id,
+  userId: id,
+  login: z.string().min(1),
+  name: z.string().optional(),
+  avatarUrl: z.url().optional(),
+  role: RoleSchema,
+  joinedAt: when,
+});
+export type Member = z.infer<typeof MemberSchema>;
+
+/** A pending teammate invite; the link carries a signed token naming this id. */
+export const InviteSchema = z.object({
+  _id: id,
+  workspaceId: id,
+  role: RoleSchema,
+  createdBy: id,
+  expiresAt: when,
+  acceptedBy: id.optional(),
+});
+export type Invite = z.infer<typeof InviteSchema>;
+
+/** One of the agency's clients, e.g. "Acme Gym". */
+export const ClientSchema = z.object({
+  _id: id,
+  workspaceId: id,
+  name: z.string().min(1).max(80),
+  contactEmail: z.email().optional(),
+  reportEmail: z.email().optional(),
+  createdAt: when,
+});
+export type Client = z.infer<typeof ClientSchema>;
+
+/** An AES-256-GCM envelope (src/crypto/envelope.ts); base64 fields, `v` is the key version. */
+export const SealedSecretSchema = z.object({ v: z.number().int().positive(), iv: z.string(), tag: z.string(), data: z.string() });
+export type SealedSecret = z.infer<typeof SealedSecretSchema>;
+
+/** A client's platform account. `secret` is stored sealed and never leaves the server. */
+export const ConnectionSchema = z.object({
+  _id: id,
+  workspaceId: id,
+  clientId: id,
+  platform: PlatformSchema,
+  baseUrl: z.url(),
+  status: z.enum(["connected", "error", "untested"]).default("untested"),
+  statusDetail: z.string().optional(),
+  testedAt: when.optional(),
+  secret: SealedSecretSchema,
+  secretLast4: z.string().max(4),
+  createdAt: when,
+});
+export type Connection = z.infer<typeof ConnectionSchema>;
+/** What the API returns for a connection: everything but the sealed secret. */
+export const ConnectionViewSchema = ConnectionSchema.omit({ secret: true });
+export type ConnectionView = z.infer<typeof ConnectionViewSchema>;
+
+export const AuditActionSchema = z.enum(["connect", "disconnect", "invite", "join", "approve", "apply", "reject", "create", "update", "delete", "sign-in"]);
+export type AuditAction = z.infer<typeof AuditActionSchema>;
+
+/** Append-only: who did what, to what, and when. Never updated or deleted. */
+export const AuditEventSchema = z.object({
+  _id: id,
+  workspaceId: id,
+  actor: id, // a userId, or "slack:<user>" / "system"
+  action: AuditActionSchema,
+  target: z.object({ type: z.string().min(1), id }),
+  detail: z.record(z.string(), z.unknown()).optional(),
+  at: when,
+});
+export type AuditEvent = z.infer<typeof AuditEventSchema>;
