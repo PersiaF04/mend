@@ -1,0 +1,63 @@
+import { NavLink, Route, Routes } from "react-router-dom";
+import { Placeholder } from "./components/Placeholder.tsx";
+import styles from "./App.module.css";
+
+/** Demo pages — devin ports the raw web/*.html versions into these slots. */
+const demoRoutes = [
+  { path: "/", name: "Home" },
+  { path: "/map", name: "Blast radius" },
+  { path: "/ship", name: "Ship the change" },
+];
+
+/**
+ * Product pages — each session swaps its Placeholder for the real component
+ * (one import + one line here; keep the table sorted by path).
+ */
+const productRoutes = [
+  { path: "/activity", name: "Activity", element: <Placeholder name="Activity" /> },
+  { path: "/clients", name: "Clients", element: <Placeholder name="Clients" /> },
+  { path: "/connections", name: "Connections", element: <Placeholder name="Connections" /> },
+  { path: "/onboarding/client", name: "Add a client", element: <Placeholder name="Add a client" /> },
+  { path: "/onboarding/connect", name: "Connect a platform", element: <Placeholder name="Connect a platform" /> },
+  { path: "/onboarding/scan", name: "First scan", element: <Placeholder name="First scan" /> },
+  { path: "/onboarding/workspace", name: "Create workspace", element: <Placeholder name="Create workspace" /> },
+  { path: "/settings/danger", name: "Danger zone", element: <Placeholder name="Danger zone" /> },
+  { path: "/settings/invite", name: "Invite link", element: <Placeholder name="Invite link" /> },
+  { path: "/settings/members", name: "Members", element: <Placeholder name="Members" /> },
+  { path: "/sign-in", name: "Sign in", element: <Placeholder name="Sign in" /> },
+];
+
+const navRoutes = productRoutes.filter((r) => ["/clients", "/connections", "/activity", "/settings/members"].includes(r.path));
+
+export function App() {
+  return (
+    <div className={styles.app}>
+      <a className={styles.skip} href="#main">
+        Skip to content
+      </a>
+      <header className={styles.bar}>
+        <NavLink to="/" className={styles.logo}>
+          Mend
+        </NavLink>
+        <nav className={styles.nav} aria-label="Product">
+          {navRoutes.map((r) => (
+            <NavLink key={r.path} to={r.path} className={({ isActive }) => (isActive ? styles.navActive : styles.navLink)}>
+              {r.name}
+            </NavLink>
+          ))}
+        </nav>
+      </header>
+      <main id="main" className={styles.wrap}>
+        <Routes>
+          {demoRoutes.map((r) => (
+            <Route key={r.path} path={r.path} element={<Placeholder name={`${r.name} (demo port)`} />} />
+          ))}
+          {productRoutes.map((r) => (
+            <Route key={r.path} path={r.path} element={r.element} />
+          ))}
+          <Route path="*" element={<Placeholder name="Page not found" />} />
+        </Routes>
+      </main>
+    </div>
+  );
+}
