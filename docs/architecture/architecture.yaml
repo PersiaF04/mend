@@ -1,40 +1,39 @@
 # Mend's C4 model: the single source of truth for every architecture diagram.
 # `npm run diagrams` renders docs/architecture/README.md (Mermaid) and overview.excalidraw from it.
 # Arrow labels read `verb phrase [technology]`. style: call (solid) | event (dashed: event or stream).
-# band places each element in the hand-drawn overview: people | sources | core | atlas.
 
 system: { id: mend, name: Mend, description: "Tells agencies which client workflows a vendor change will break, and proves the fix on recorded runs" }
 
 people:
-  - { id: engineer, name: Agency engineer, band: people, description: "Watches the blast radius, reviews proofs, approves fixes" }
-  - { id: client, name: Client, band: people, description: "Owns the workflows; reads the monthly proof report" }
+  - { id: engineer, name: Agency engineer, description: "Watches the blast radius, reviews proofs, approves fixes" }
+  - { id: client, name: Client, description: "Owns the workflows; reads the monthly proof report" }
 
 external:
-  - { id: stripe, name: Stripe changelog, band: sources, description: "Vendor change: API version Basil drops invoice.subscription" }
-  - { id: n8n, name: n8n, band: sources, description: "Client workflows, failed executions, the disposable replay instance" }
-  - { id: make, name: Make, band: sources, description: "Client scenarios (recorded fixtures in the demo)" }
-  - { id: zapier, name: Zapier, band: sources, description: "Client zaps (recorded fixtures in the demo)" }
-  - { id: autocua, name: AutoCua and its browser, band: sources, description: "Browser agent that reads the changelog and returns the answer with its source URL" }
-  - { id: anthropic, name: Anthropic API, band: sources, description: "Claude writes the patched workflow JSON" }
-  - { id: voyage, name: Voyage via Atlas, band: atlas, description: "voyage-3.5 embeddings, 1024 dims, from ai.mongodb.com" }
-  - { id: slack, name: Slack, band: people, description: "Before and after, one Approve button" }
+  - { id: stripe, name: Stripe changelog, description: "Vendor change: API version Basil drops invoice.subscription" }
+  - { id: n8n, name: n8n, description: "Client workflows, failed executions, the disposable replay instance" }
+  - { id: make, name: Make, description: "Client scenarios (recorded fixtures in the demo)" }
+  - { id: zapier, name: Zapier, description: "Client zaps (recorded fixtures in the demo)" }
+  - { id: autocua, name: AutoCua and its browser, description: "Browser agent that reads the changelog and returns the answer with its source URL" }
+  - { id: anthropic, name: Anthropic API, description: "Claude writes the patched workflow JSON" }
+  - { id: voyage, name: Voyage via Atlas, description: "voyage-3.5 embeddings, 1024 dims, from ai.mongodb.com" }
+  - { id: slack, name: Slack, description: "Before and after, one Approve button" }
 
 containers:
-  - { id: web, name: Web UI, tech: "HTML, CSS, JS", band: people, path: web/, description: "Home, break and fixed screens, blast radius map, phone trigger page" }
-  - { id: api, name: API server, tech: "Node http, SSE", band: core, path: src/server/, description: "Stateless REST API; streams stage events to the UI" }
-  - { id: ingest, name: Ingest poller, tech: Node, band: core, path: src/ingest/, description: "Polls failed executions, imports recorded runs, parses field paths" }
-  - { id: agent, name: Orchestrator agent, tech: "LangGraph", band: core, path: "src/agent/, src/investigate/, src/memory/, src/approve/", description: "investigate, match, fix, prove, approve (interrupt), apply, remember" }
-  - { id: replay, name: Replay sandbox, tech: "Node vm, disposable n8n", band: core, path: src/proof/, description: "Replays recorded runs with business checks; never customer credentials" }
+  - { id: web, name: Web UI, tech: "HTML, CSS, JS", path: web/, description: "Home, break and fixed screens, blast radius map, phone trigger page" }
+  - { id: api, name: API server, tech: "Node http, SSE", path: src/server/, description: "Stateless REST API; streams stage events to the UI" }
+  - { id: ingest, name: Ingest poller, tech: Node, path: src/ingest/, description: "Polls failed executions, imports recorded runs, parses field paths" }
+  - { id: agent, name: Orchestrator agent, tech: "LangGraph", path: "src/agent/, src/investigate/, src/memory/, src/approve/", description: "investigate, match, fix, prove, approve (interrupt), apply, remember" }
+  - { id: replay, name: Replay sandbox, tech: "Node vm, disposable n8n", path: src/proof/, description: "Replays recorded runs with business checks; never customer credentials" }
 
 stores:
-  - { id: runs, name: runs, tech: time series, band: atlas, description: "Every run, its error and workflow version" }
-  - { id: workflows, name: workflows, tech: collection, band: atlas, description: "Workflow JSON and the vendor field paths each one reads" }
-  - { id: changes, name: changes and impacts, tech: collection, band: atlas, description: "vendor_changes and the workflows each change breaks" }
-  - { id: failures, name: failures and investigations, tech: collection, band: atlas, description: "What broke and why, with the source URL" }
-  - { id: fixes, name: fixes, tech: "Atlas Search + Vector Search", band: atlas, description: "Fix memory; hybrid search with $rankFusion" }
-  - { id: proofs, name: proofs, tech: collection, band: atlas, description: "Red then green replay results" }
-  - { id: approvals, name: approvals, tech: collection, band: atlas, description: "Who approved what, and when" }
-  - { id: checkpoints, name: checkpoints, tech: MongoDBSaver, band: atlas, description: "LangGraph state parked while waiting for a person" }
+  - { id: runs, name: runs, tech: time series, description: "Every run, its error and workflow version" }
+  - { id: workflows, name: workflows, tech: collection, description: "Workflow JSON and the vendor field paths each one reads" }
+  - { id: changes, name: changes and impacts, tech: collection, description: "vendor_changes and the workflows each change breaks" }
+  - { id: failures, name: failures and investigations, tech: collection, description: "What broke and why, with the source URL" }
+  - { id: fixes, name: fixes, tech: "Atlas Search + Vector Search", description: "Fix memory; hybrid search with $rankFusion" }
+  - { id: proofs, name: proofs, tech: collection, description: "Red then green replay results" }
+  - { id: approvals, name: approvals, tech: collection, description: "Who approved what, and when" }
+  - { id: checkpoints, name: checkpoints, tech: MongoDBSaver, description: "LangGraph state parked while waiting for a person" }
 
 # System context: Mend as one box.
 context:
@@ -94,3 +93,14 @@ flow:
   - { stage: approve, steps: [park, askok, approve, clicked, approved, resume] }
   - { stage: apply, steps: [apply] }
   - { stage: remember, steps: [remember, sse] }
+
+# The hand-drawn overview: bands top to bottom, boxes left to right, and the arrows worth drawing.
+overview:
+  title: "Mend: which client workflows a vendor change breaks, proved before anyone approves"
+  note: "Replay uses recorded data in Mend's own sandbox, never client credentials. Nothing applies without a person."
+  bands:
+    - { name: People, ids: [engineer, web, slack, client] }
+    - { name: Sources, ids: [n8n, make, zapier, stripe, autocua, anthropic] }
+    - { name: Mend core, ids: [ingest, api, agent, replay] }
+    - { name: MongoDB Atlas, ids: [runs, workflows, changes, failures, fixes, voyage, proofs, approvals, checkpoints] }
+  arrows: [watch, trigger, sse, poll, store, changed, ask, browse, match, embed, write, prove, rerun, proved, askok, clicked, apply, remember, park]
