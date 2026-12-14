@@ -9,6 +9,7 @@ import { CreateWorkspace } from "./routes/product/onboarding/workspace.tsx";
 import { FirstScan } from "./routes/product/onboarding/scan.tsx";
 import { DangerZone } from "./routes/product/settings/danger.tsx";
 import { Notifications } from "./routes/product/settings/notifications.tsx";
+import { ApprovalPolicy } from "./routes/product/settings/policy.tsx";
 import { SignIn } from "./routes/product/sign-in.tsx";
 import { Workflows } from "./routes/product/workflows.tsx";
 import { Approve } from "./routes/demo/Approve.tsx";
@@ -47,7 +48,7 @@ const productRoutes = [
   { path: "/settings/invite", name: "Invite link", element: <Placeholder name="Invite link" /> },
   { path: "/settings/members", name: "Members", element: <Placeholder name="Members" /> },
   { path: "/settings/notifications", name: "Notifications", element: <Notifications /> },
-  { path: "/settings/policy", name: "Approval policy", element: <Placeholder name="Approval policy" /> },
+  { path: "/settings/policy", name: "Approval policy", element: <ApprovalPolicy /> },
   { path: "/sign-in", name: "Sign in", element: <SignIn /> },
   { path: "/workflows", name: "Workflows", element: <Workflows /> },
 ];
