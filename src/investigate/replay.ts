@@ -28,7 +28,7 @@ interface RecordedFixtureEntry {
 
 const RECORDED_RUNS: Readonly<Record<string, RecordedFixtureEntry>> = {
   "stripe-basil": {
-    fixtureUrl: new URL("../../test/investigate/fixtures/demo-stripe-basil-run.json", import.meta.url),
+    fixtureUrl: new URL("../../fixtures/investigate/demo-stripe-basil-run.json", import.meta.url),
     task: STRIPE_BASIL_TASK,
     fallbackUrl: STRIPE_CHANGELOG_URL,
   },
