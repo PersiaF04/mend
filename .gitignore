@@ -6,3 +6,5 @@ dist/
 coverage/
 .claude/
 .vercel/
+test-results/
+playwright-report/
