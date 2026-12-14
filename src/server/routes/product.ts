@@ -13,6 +13,7 @@ import { requireRole, requireSession, sessionSecret, type Session } from "../../
 import { ensureProductIndexes, productCollections } from "../../product/db.ts";
 import { DEMO_USER } from "../../product/demo.ts";
 import { HttpError, sendError } from "../../product/http.ts";
+import { workspaceRoutes } from "../../product/workspaces.ts";
 
 export interface ProductDeps {
   db: Db;
@@ -45,7 +46,7 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
 
 export function productRouter(deps: ProductDeps) {
   const env = deps.env ?? process.env;
-  const routes: Route[] = [...authRoutes, ...githubRoutes];
+  const routes: Route[] = [...authRoutes, ...githubRoutes, ...workspaceRoutes];
   return async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
     const url = new URL(req.url ?? "/", "http://mend");
     for (const [method, pattern, handler] of routes) {
