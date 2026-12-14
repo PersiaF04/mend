@@ -4,7 +4,7 @@ import { collections } from "../core/db.ts";
 import { SeriesPointSchema, StatsOverviewSchema, type SeriesPoint, type StatsOverview } from "../core/types.ts";
 import { dailySeries, incidentTotals, windowDays } from "../history/pipelines.ts";
 import { HISTORY, historyCollections } from "../history/seed.ts";
-import type { Route } from "../server/routes/product.ts";
+import type { Route } from "./route.ts";
 import { sendJson } from "./http.ts";
 
 /** Used for hours saved only when the workspace has no unguarded break to measure a manual fix by. */
