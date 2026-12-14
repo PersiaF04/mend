@@ -34,7 +34,7 @@ export interface SimilarHit {
 }
 
 export interface SimilarResult {
-  method: "rankFusion" | "app-rrf";
+  method: "rankFusion" | "app-rrf" | "text-only";
   note: string;
   hits: SimilarHit[];
 }
@@ -54,11 +54,20 @@ export async function similar(
   const weights = deps.weights ?? DEFAULT_WEIGHTS;
   const text = failureQuery(failure);
   const tokens = [...new Set([...(failure.fieldPath ? [failure.fieldPath] : []), ...exactTokens(text)])];
-  const [vector] = await deps.embedder.embed([text], "query");
   const lexical: LexicalQuery = {
     index: FIXES_SEARCH_INDEX.name!, text, textPaths: ["searchText", "summary"], tokens, tokenPaths: ["searchText"], limit: limit * 2,
   };
-  const semantic: SemanticQuery = { index: FIXES_VECTOR_INDEX.name!, path: "embedding", vector: vector!, limit: limit * 2 };
+  // Voyage down or slow must not break the memory step on stage: exact tokens still find the fix.
+  const vector = await deps.embedder.embed([text], "query").then(([v]) => v, (err: unknown) => err as Error);
+  if (!Array.isArray(vector)) {
+    const docs = await deps.fixes.aggregate([...lexicalPipeline(lexical), { $project: Object.fromEntries(HIDE.map((f) => [f, 0])) }]).toArray();
+    const hits = docs.slice(0, limit).map((doc, i) => {
+      const details = scoreDetails({ ranks: { lexical: i + 1 }, fused: i + 1 }, weights);
+      return { fix: doc as Fix, score: details.value, fused: i + 1, ranks: details.ranks, label: details.label, scoreDetails: details };
+    });
+    return { method: "text-only", note: `Embeddings unavailable (${(vector?.message ?? "no vector").slice(0, 120)}); matched on Atlas Search alone.`, hits };
+  }
+  const semantic: SemanticQuery = { index: FIXES_VECTOR_INDEX.name!, path: "embedding", vector, limit: limit * 2 };
 
   try {
     const docs = await deps.fixes.aggregate(rankFusionPipeline(lexical, semantic, limit, HIDE, weights)).toArray();
