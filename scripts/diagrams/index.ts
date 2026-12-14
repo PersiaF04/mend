@@ -6,13 +6,14 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { loadModel } from "./model.ts";
 import { renderReadme } from "./mermaid.ts";
+import { renderOverview } from "./excalidraw.ts";
 
 const DIR = new URL("../../docs/architecture/", import.meta.url);
 
 /** Generated file name → its contents. */
 export function generate(): Record<string, string> {
   const m = loadModel();
-  return { "README.md": renderReadme(m) };
+  return { "README.md": renderReadme(m), "overview.excalidraw": renderOverview(m) };
 }
 
 export function stale(): string[] {

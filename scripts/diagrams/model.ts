@@ -26,7 +26,7 @@ export function loadModel(text = readFileSync(MODEL_PATH, "utf8")): Model {
   const bad: string[] = [];
   for (const r of [...m.context, ...m.containers_rel]) for (const e of [r.from, r.to]) if (!ids.has(e)) bad.push(`relation endpoint ${e}`);
   for (const f of m.flow) for (const s of f.steps) if (!relIds.has(s)) bad.push(`flow step ${s}`);
-  for (const b of m.overview.bands) for (const id of b.ids) if (!ids.has(id)) bad.push(`overview box ${id}`);
+  for (const b of m.overview.bands) for (const id of b.ids) if (id !== "_" && !ids.has(id)) bad.push(`overview box ${id}`);
   for (const a of m.overview.arrows) if (!relIds.has(a)) bad.push(`overview arrow ${a}`);
   if (bad.length) throw new Error(`architecture.yaml: unknown ${bad.join(", ")}`);
   return m;
