@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { N8nRest } from "./n8n.ts";
+import { N8nRest, toExecution } from "./n8n.ts";
 
 const fixture = (name: string) => JSON.parse(readFileSync(new URL(`../../fixtures/n8n/${name}`, import.meta.url), "utf8"));
 
@@ -78,4 +78,19 @@ test("pins plain items as n8n items and updates only writable fields", async () 
   assert.deepEqual(sent.workflowData.pinData, { "Stripe invoice.paid": [{ json: { body: { id: "evt_1" } } }] });
   await api.updateWorkflow(wf.id, wf);
   assert.deepEqual(Object.keys(calls[2]!.body as object), ["name", "nodes", "connections", "settings"]);
+});
+
+test("#390: a workflowId that isn't a string can't become a Mongo operator", () => {
+  const raw = { id: 7, workflowId: { $ne: null }, status: "error", startedAt: "2025-12-15T09:00:00Z" } as unknown as Parameters<typeof toExecution>[0];
+  assert.equal(typeof toExecution(raw).workflowId, "string");
+});
+
+test("a stalled n8n aborts after timeoutMs instead of hanging (#160)", async () => {
+  // Holds the event loop open the way a real stalled socket does; only the abort ends it.
+  const hang = (async (_url: string, init: RequestInit) => new Promise((_, reject) => {
+    const socket = setTimeout(() => reject(new Error("never aborted")), 5_000);
+    init.signal!.addEventListener("abort", () => { clearTimeout(socket); reject(init.signal!.reason); });
+  })) as unknown as typeof globalThis.fetch;
+  const n8n = new N8nRest({ baseUrl: "https://n8n.test", apiKey: "k", fetch: hang, timeoutMs: 20 });
+  await assert.rejects(n8n.getWorkflow("wf"), /TimeoutError|timed out|aborted/i);
 });

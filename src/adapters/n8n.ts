@@ -2,6 +2,7 @@
  * n8n over its REST API (`X-N8N-API-KEY`). `N8N_URL` and `N8N_API_KEY` live only in
  * Persia's `.env`; tests inject `fetch` and answer with recorded JSON from fixtures/n8n.
  */
+import { timeoutMs } from "../core/timeouts.ts";
 import type { N8nAdapter, N8nExecution, N8nWorkflow } from "./types.ts";
 
 export interface N8nRestOptions {
@@ -10,6 +11,8 @@ export interface N8nRestOptions {
   fetch?: typeof fetch;
   /** Waits between polls for a run to finish; tests pass a no-op. */
   wait?: (ms: number) => Promise<void>;
+  /** Abort each request after this long (default `N8N_TIMEOUT_MS`, 15 s). */
+  timeoutMs?: number;
 }
 
 /** Recorded node output in n8n's own shape, as `POST /workflows/{id}/run` takes it. */
@@ -43,7 +46,7 @@ export function toExecution(raw: RawExecution): N8nExecution {
   const failed = raw.status ? raw.status === "error" || raw.status === "crashed" : raw.finished === false;
   const exec: N8nExecution = {
     id: String(raw.id),
-    workflowId: raw.workflowId,
+    workflowId: String(raw.workflowId), // never an object in a Mongo filter (#390)
     status: failed ? "error" : "success",
     startedAt: raw.startedAt,
     runData,
@@ -60,12 +63,14 @@ export class N8nRest implements N8nAdapter {
   private readonly apiKey: string;
   private readonly fetch: typeof fetch;
   private readonly wait: (ms: number) => Promise<void>;
+  private readonly timeoutMs: number;
 
   constructor(opts: N8nRestOptions) {
     this.base = opts.baseUrl.replace(/\/+$/, "");
     this.apiKey = opts.apiKey;
     this.fetch = opts.fetch ?? fetch;
     this.wait = opts.wait ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
+    this.timeoutMs = opts.timeoutMs ?? timeoutMs("N8N_TIMEOUT_MS");
   }
 
   protected async call<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -73,6 +78,7 @@ export class N8nRest implements N8nAdapter {
       method,
       headers: { "X-N8N-API-KEY": this.apiKey, accept: "application/json", ...(body ? { "content-type": "application/json" } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
+      signal: AbortSignal.timeout(this.timeoutMs),
     });
     if (!res.ok) throw new Error(`n8n ${method} ${path} failed: ${res.status} ${await res.text()}`);
     return (await res.json()) as T;

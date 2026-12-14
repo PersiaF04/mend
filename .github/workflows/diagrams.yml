@@ -22,44 +22,23 @@ jobs:
       - run: node --test scripts/diagrams/*.test.ts
 
   # overview.svg is exported from overview.excalidraw by Excalidraw itself in Chromium (Virgil embedded).
-  # PRs upload it as an artifact; on main it is committed whenever the scene is newer than the SVG.
+  # main is protected, so CI can't commit it: the job uploads it as the overview-svg artifact, and the
+  # check job's test fails until a PR commits an SVG stamped with the current scene's hash.
   svg:
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - name: Is the SVG older than the scene?
-        id: stale
-        run: |
-          scene=$(git log -1 --format=%H -- docs/architecture/overview.excalidraw)
-          svg=$(git log -1 --format=%H -- docs/architecture/overview.svg)
-          if [ -n "$svg" ] && git merge-base --is-ancestor "$scene" "$svg"; then echo "stale=false" >> "$GITHUB_OUTPUT"; else echo "stale=true" >> "$GITHUB_OUTPUT"; fi
-      - if: github.event_name == 'pull_request' || steps.stale.outputs.stale == 'true'
-        run: |
-          npm ci
-          npm i --no-save playwright@1.49.1
-          npx playwright install --with-deps chromium
-          npm run diagrams -- --svg
-      - if: github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v4
+      - run: npm ci
+      - run: npm i --no-save playwright@1.49.1
+      - run: npx playwright install --with-deps chromium
+      - run: npm run diagrams -- --svg
+      - uses: actions/upload-artifact@v4
         with:
           name: overview-svg
           path: docs/architecture/overview.svg
-      - name: Commit the SVG on main
-        if: github.event_name == 'push' && steps.stale.outputs.stale == 'true'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/architecture/overview.svg
-          git diff --cached --quiet && exit 0
-          git commit -m "docs(architecture): render overview.svg from overview.excalidraw" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
-          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && exit 0; sleep 5; done; exit 1

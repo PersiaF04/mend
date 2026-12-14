@@ -1,0 +1,17 @@
+{
+  "taskId": "twilio-whatsapp-legacy-templates-deprecation",
+  "task": "find what replaced sending WhatsApp templates via Body in Twilio's changelog",
+  "url": "https://www.twilio.com/en-us/changelog",
+  "recordedAt": "2026-12-14T19:50:00Z",
+  "ok": true,
+  "answer": "Twilio deprecated legacy WhatsApp Templates on 2025-04-01 with cutoff after 2025-04-22. Sending WhatsApp templates via Messages.Body fails with error 63016; remove Body and MediaUrl and send ContentSid with ContentVariables instead. Changelog quote: \"Sending WhatsApp templates using the body parameter will be deprecated. Customers need to migrate to Content Template Builder (formerly known as Content API and Content Editor) and change their how they send templates to use Content Sid and Content Variables to avoid a disruption.\"",
+  "url_visited": [
+    "https://www.twilio.com/en-us/changelog",
+    "https://www.twilio.com/en-us/changelog/legacy-whatsapp-"
+  ],
+  "steps": 5,
+  "duration_s": 19.4,
+  "recording": null,
+  "sourceUrl": "https://www.twilio.com/en-us/changelog/legacy-whatsapp-",
+  "quote": "Sending WhatsApp templates using the body parameter will be deprecated. Customers need to migrate to Content Template Builder (formerly known as Content API and Content Editor) and change their how they send templates to use Content Sid and Content Variables to avoid a disruption."
+}
