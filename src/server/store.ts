@@ -14,8 +14,11 @@ export function resolveChange(body: unknown, known: VendorChange[] = KNOWN_CHANG
   return VendorChangeSchema.parse({ ...base, ...b });
 }
 
-/** The HTTP layer's view of Atlas. Shipping writes `vendor_changes`; the change stream does the rest. */
-export function mongoStore(db: Db): ApiStore {
+/**
+ * The HTTP layer's view of Atlas. Shipping writes `vendor_changes`; locally the change
+ * stream does the rest, and on Vercel (no watcher, #88) `onShip` runs after the write.
+ */
+export function mongoStore(db: Db, opts: { onShip?(change: VendorChange): Promise<void> } = {}): ApiStore {
   const c = collections(db);
   return {
     workflows: () => c.workflows.find().sort({ client: 1, platform: 1 }).toArray(),
@@ -28,6 +31,7 @@ export function mongoStore(db: Db): ApiStore {
       await c.vendorChanges.deleteMany({ vendor: change.vendor, version: change.version, _id: { $ne: change._id } });
       // Replace, not insert: re-shipping during rehearsals fires the stream again.
       await c.vendorChanges.replaceOne({ _id: change._id }, change, { upsert: true });
+      await opts.onShip?.(change);
       return { id: change._id };
     },
     async ping() {

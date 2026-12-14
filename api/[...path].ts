@@ -1,13 +1,12 @@
 /**
  * Every /api route except /api/events, as one Vercel Function (Node, Fluid compute).
- * It wraps lane 8's stateless handler; nothing lives in memory between requests (#88).
+ * It wraps lane 8's createApi, the same API main.ts serves locally; nothing lives in
+ * memory between requests (#88).
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { analyzeChange } from "../src/impact/analyze.ts";
-import { createHandler } from "../src/server/app.ts";
+import { createApi } from "../src/server/api.ts";
 import { jsonLog as log } from "../src/server/log.ts";
-import { EventHub } from "../src/server/sse.ts";
-import { mongoStore, resolveChange } from "../src/server/store.ts";
 import { db } from "./_lib/mongo.ts";
 
 type Handler = (req: IncomingMessage, res: ServerResponse) => Promise<void>;
@@ -19,21 +18,10 @@ const site = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 let app: Promise<Handler> | undefined;
 async function build(): Promise<Handler> {
   const d = await db();
-  const store = mongoStore(d);
-  const ship = store.shipChange.bind(store);
+  const env = { ...process.env, CORS_ORIGIN: process.env.CORS_ORIGIN ?? (site ? `https://${site}` : undefined) };
   // No background watcher on Vercel: the impact analysis runs inside the request.
-  store.shipChange = async (body) => {
-    const shipped = await ship(body);
-    await analyzeChange(d, resolveChange(body));
-    return shipped;
-  };
-  return createHandler({
-    store,
-    hub: new EventHub(), // unused: /api/events is api/events.ts, a change stream per connection
-    triggerToken: process.env.MEND_TRIGGER_TOKEN || undefined,
-    corsOrigin: process.env.CORS_ORIGIN ?? (site ? `https://${site}` : undefined),
-    log,
-  });
+  const { handler } = await createApi(d, { log, env, onShip: async (change) => void (await analyzeChange(d, change)) });
+  return handler;
 }
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
