@@ -1,0 +1,32 @@
+{
+  "id": "tpl-stripe-invoice-renewal-01",
+  "name": "Sync Stripe paid invoices to HubSpot renewal deals",
+  "active": false,
+  "nodes": [
+    {
+      "id": "n1", "name": "Stripe Invoice Paid", "type": "n8n-nodes-base.stripeTrigger", "typeVersion": 1, "position": [0, 0],
+      "parameters": { "events": ["invoice.paid"] }
+    },
+    {
+      "id": "n2", "name": "Map Renewal Fields", "type": "n8n-nodes-base.set", "typeVersion": 3.4, "position": [240, 0],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "a1", "name": "invoice_id", "type": "string", "value": "={{ $json.data.object.id }}" },
+            { "id": "a2", "name": "subscription_id", "type": "string", "value": "={{ $json.data.object.subscription }}" },
+            { "id": "a3", "name": "customer_email", "type": "string", "value": "={{ $json.data.object.customer_email }}" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "n3", "name": "Update HubSpot Deal", "type": "n8n-nodes-base.hubspot", "typeVersion": 2, "position": [480, 0],
+      "parameters": { "resource": "deal", "operation": "update", "dealId": "={{ $json.subscription_id }}" }
+    }
+  ],
+  "connections": {
+    "Stripe Invoice Paid": { "main": [[{ "node": "Map Renewal Fields", "type": "main", "index": 0 }]] },
+    "Map Renewal Fields": { "main": [[{ "node": "Update HubSpot Deal", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}

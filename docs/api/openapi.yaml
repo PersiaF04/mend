@@ -1,0 +1,1100 @@
+# Generated from src/core/types.ts Zod schemas by src/client/openapi.ts. Do not edit by hand.
+openapi: 3.1.0
+info:
+  title: Mend API
+  version: 0.1.0
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    Workflow:
+      type: object
+      properties:
+        _id:
+          type: string
+          minLength: 1
+        workspaceId:
+          type: string
+          minLength: 1
+        platform:
+          type: string
+          enum:
+            - n8n
+            - make
+            - zapier
+        externalId:
+          type: string
+        client:
+          type: string
+        name:
+          type: string
+        version:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        vendors:
+          type: array
+          items:
+            type: string
+        fieldPaths:
+          type: array
+          items:
+            type: string
+        nodes:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              type:
+                type: string
+              vendor:
+                type: string
+              fieldPaths:
+                default: []
+                type: array
+                items:
+                  type: string
+            required:
+              - name
+              - type
+              - fieldPaths
+            additionalProperties: false
+        definition: {}
+      required:
+        - _id
+        - platform
+        - externalId
+        - client
+        - name
+        - version
+        - vendors
+        - fieldPaths
+        - nodes
+      additionalProperties: false
+    Impact:
+      type: object
+      properties:
+        _id:
+          type: string
+          minLength: 1
+        workspaceId:
+          type: string
+          minLength: 1
+        changeId:
+          type: string
+          minLength: 1
+        workflowId:
+          type: string
+          minLength: 1
+        client:
+          type: string
+        platform:
+          type: string
+          enum:
+            - n8n
+            - make
+            - zapier
+        node:
+          type: string
+        fieldPath:
+          type: string
+        severity:
+          default: medium
+          type: string
+          enum:
+            - high
+            - medium
+            - low
+        detectedAt:
+          type: string
+          format: date-time
+      required:
+        - _id
+        - changeId
+        - workflowId
+        - client
+        - platform
+        - node
+        - fieldPath
+        - severity
+        - detectedAt
+      additionalProperties: false
+    Failure:
+      type: object
+      properties:
+        _id:
+          type: string
+          minLength: 1
+        workspaceId:
+          type: string
+          minLength: 1
+        runId:
+          type: string
+          minLength: 1
+        workflowId:
+          type: string
+          minLength: 1
+        client:
+          type: string
+        platform:
+          type: string
+          enum:
+            - n8n
+            - make
+            - zapier
+        node:
+          type: string
+        kind:
+          type: string
+          enum:
+            - error
+            - silent-wrong-data
+        message:
+          type: string
+        fieldPath:
+          type: string
+        vendor:
+          type: string
+        changeId:
+          type: string
+          minLength: 1
+        occurredAt:
+          type: string
+          format: date-time
+        embedding:
+          type: array
+          items:
+            type: number
+      required:
+        - _id
+        - runId
+        - workflowId
+        - client
+        - platform
+        - node
+        - kind
+        - message
+        - occurredAt
+      additionalProperties: false
+    Fix:
+      type: object
+      properties:
+        _id:
+          type: string
+          minLength: 1
+        workspaceId:
+          type: string
+          minLength: 1
+        workflowId:
+          type: string
+          minLength: 1
+        failureId:
+          type: string
+          minLength: 1
+        changeId:
+          type: string
+          minLength: 1
+        kind:
+          type: string
+          enum:
+            - naive
+            - structural
+        summary:
+          type: string
+        searchText:
+          type: string
+        patches:
+          minItems: 1
+          type: array
+          items:
+            type: object
+            properties:
+              node:
+                type: string
+              before:
+                type: string
+              after:
+                type: string
+            required:
+              - node
+              - before
+              - after
+            additionalProperties: false
+        patchedDefinition: {}
+        embedding:
+          minItems: 1024
+          maxItems: 1024
+          type: array
+          items:
+            type: number
+        createdAt:
+          type: string
+          format: date-time
+        approvedBy:
+          type: string
+        approvedAt:
+          type: string
+          format: date-time
+      required:
+        - _id
+        - workflowId
+        - kind
+        - summary
+        - searchText
+        - patches
+        - createdAt
+      additionalProperties: false
+    RankedFix:
+      type: object
+      properties:
+        _id:
+          type: string
+          minLength: 1
+        workspaceId:
+          type: string
+          minLength: 1
+        workflowId:
+          type: string
+          minLength: 1
+        failureId:
+          type: string
+          minLength: 1
+        changeId:
+          type: string
+          minLength: 1
+        kind:
+          type: string
+          enum:
+            - naive
+            - structural
+        summary:
+          type: string
+        searchText:
+          type: string
+        patches:
+          minItems: 1
+          type: array
+          items:
+            type: object
+            properties:
+              node:
+                type: string
+              before:
+                type: string
+              after:
+                type: string
+            required:
+              - node
+              - before
+              - after
+            additionalProperties: false
+        patchedDefinition: {}
+        embedding:
+          minItems: 1024
+          maxItems: 1024
+          type: array
+          items:
+            type: number
+        createdAt:
+          type: string
+          format: date-time
+        approvedBy:
+          type: string
+        approvedAt:
+          type: string
+          format: date-time
+        score:
+          type: number
+        scoreDetails:
+          type: object
+          properties:
+            label:
+              type: string
+            ranks:
+              type: object
+              propertyNames:
+                type: string
+              additionalProperties:
+                type: number
+            fused:
+              type: number
+            method:
+              type: string
+          required:
+            - label
+            - ranks
+            - fused
+            - method
+          additionalProperties: false
+      required:
+        - _id
+        - workflowId
+        - kind
+        - summary
+        - searchText
+        - patches
+        - createdAt
+        - score
+        - scoreDetails
+      additionalProperties: false
+    Proof:
+      type: object
+      properties:
+        _id:
+          type: string
+          minLength: 1
+        workspaceId:
+          type: string
+          minLength: 1
+        fixId:
+          type: string
+          minLength: 1
+        workflowId:
+          type: string
+          minLength: 1
+        mode:
+          type: string
+          enum:
+            - live
+            - offline
+        runs:
+          type: array
+          items:
+            type: object
+            properties:
+              runId:
+                type: string
+                minLength: 1
+              passed:
+                type: boolean
+              error:
+                type: string
+              checks:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                    passed:
+                      type: boolean
+                    detail:
+                      type: string
+                  required:
+                    - name
+                    - passed
+                  additionalProperties: false
+            required:
+              - runId
+              - passed
+              - checks
+            additionalProperties: false
+        passed:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        failed:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        verdict:
+          type: string
+          enum:
+            - green
+            - red
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - _id
+        - fixId
+        - workflowId
+        - mode
+        - runs
+        - passed
+        - failed
+        - verdict
+        - createdAt
+      additionalProperties: false
+    ProofReplay:
+      type: object
+      properties:
+        _id:
+          type: string
+          minLength: 1
+        workspaceId:
+          type: string
+          minLength: 1
+        fixId:
+          type: string
+          minLength: 1
+        workflowId:
+          type: string
+          minLength: 1
+        mode:
+          type: string
+          enum:
+            - live
+            - offline
+        runs:
+          type: array
+          items:
+            type: object
+            properties:
+              runId:
+                type: string
+                minLength: 1
+              passed:
+                type: boolean
+              error:
+                type: string
+              checks:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                    passed:
+                      type: boolean
+                    detail:
+                      type: string
+                  required:
+                    - name
+                    - passed
+                  additionalProperties: false
+            required:
+              - runId
+              - passed
+              - checks
+            additionalProperties: false
+        passed:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        failed:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        verdict:
+          type: string
+          enum:
+            - green
+            - red
+        createdAt:
+          type: string
+          format: date-time
+        total:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        red:
+          type: array
+          items:
+            type: object
+            properties:
+              runId:
+                type: string
+              oneOff:
+                type: boolean
+              error:
+                type: string
+            required:
+              - runId
+              - oneOff
+            additionalProperties: false
+      required:
+        - _id
+        - fixId
+        - workflowId
+        - mode
+        - runs
+        - passed
+        - failed
+        - verdict
+        - createdAt
+        - total
+        - red
+      additionalProperties: false
+    Approval:
+      type: object
+      properties:
+        _id:
+          type: string
+          minLength: 1
+        workspaceId:
+          type: string
+          minLength: 1
+        fixId:
+          type: string
+          minLength: 1
+        proofId:
+          type: string
+          minLength: 1
+        decision:
+          type: string
+          enum:
+            - approved
+            - rejected
+        by:
+          type: string
+        channel:
+          type: string
+          enum:
+            - slack
+            - app
+            - phone
+        decidedAt:
+          type: string
+          format: date-time
+        appliedAt:
+          type: string
+          format: date-time
+      required:
+        - _id
+        - fixId
+        - proofId
+        - decision
+        - by
+        - channel
+        - decidedAt
+      additionalProperties: false
+    ApprovalResponse:
+      type: object
+      properties:
+        _id:
+          type: string
+          minLength: 1
+        workspaceId:
+          type: string
+          minLength: 1
+        fixId:
+          type: string
+          minLength: 1
+        proofId:
+          type: string
+          minLength: 1
+        decision:
+          type: string
+          enum:
+            - approved
+            - rejected
+        by:
+          type: string
+        channel:
+          type: string
+          enum:
+            - slack
+            - app
+            - phone
+        decidedAt:
+          type: string
+          format: date-time
+        appliedAt:
+          type: string
+          format: date-time
+        applied:
+          type: array
+          items:
+            type: object
+            properties:
+              platform:
+                type: string
+              ok:
+                type: boolean
+              detail:
+                type: string
+            required:
+              - platform
+              - ok
+            additionalProperties: false
+      required:
+        - _id
+        - fixId
+        - proofId
+        - decision
+        - by
+        - channel
+        - decidedAt
+      additionalProperties: false
+    VendorChange:
+      type: object
+      properties:
+        _id:
+          type: string
+          minLength: 1
+        vendor:
+          type: string
+        version:
+          type: string
+        title:
+          type: string
+        removedFieldPaths:
+          type: array
+          items:
+            type: string
+        changedFieldPaths:
+          type: array
+          items:
+            type: string
+        replacements:
+          default: []
+          type: array
+          items:
+            type: object
+            properties:
+              from:
+                type: string
+              to:
+                type: string
+              note:
+                type: string
+            required:
+              - from
+              - to
+            additionalProperties: false
+        sourceUrl:
+          type: string
+          format: uri
+        publishedAt:
+          type: string
+          format: date-time
+      required:
+        - _id
+        - vendor
+        - version
+        - title
+        - removedFieldPaths
+        - changedFieldPaths
+        - replacements
+        - sourceUrl
+        - publishedAt
+      additionalProperties: false
+    ShipChangeRequest:
+      type: object
+      properties:
+        _id:
+          type: string
+          minLength: 1
+        vendor:
+          type: string
+        version:
+          type: string
+        title:
+          type: string
+        removedFieldPaths:
+          type: array
+          items:
+            type: string
+        changedFieldPaths:
+          type: array
+          items:
+            type: string
+        replacements:
+          default: []
+          type: array
+          items:
+            type: object
+            properties:
+              from:
+                type: string
+              to:
+                type: string
+              note:
+                type: string
+            required:
+              - from
+              - to
+            additionalProperties: false
+        sourceUrl:
+          type: string
+          format: uri
+        publishedAt:
+          type: string
+          format: date-time
+      additionalProperties: false
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+      additionalProperties: false
+    Health:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        error:
+          type: string
+      required:
+        - ok
+      additionalProperties: false
+    Version:
+      type: object
+      properties:
+        version:
+          type: string
+        sha:
+          type: string
+      required:
+        - version
+        - sha
+      additionalProperties: false
+    ShipResponse:
+      type: object
+      properties:
+        id:
+          type: string
+      required:
+        - id
+      additionalProperties: false
+    ProveRequest:
+      type: object
+      properties:
+        workflowId:
+          type: string
+          minLength: 1
+        fix:
+          type: string
+          enum:
+            - naive
+            - structural
+      required:
+        - workflowId
+        - fix
+      additionalProperties: false
+    ApproveRequest:
+      type: object
+      properties:
+        proofId:
+          type: string
+          minLength: 1
+        by:
+          type: string
+      required:
+        - proofId
+      additionalProperties: false
+    DecisionRequest:
+      type: object
+      properties:
+        approved:
+          type: boolean
+        by:
+          type: string
+      required:
+        - approved
+      additionalProperties: false
+    SecondBreakResponse:
+      type: object
+      properties:
+        failureId:
+          type: string
+      required:
+        - failureId
+      additionalProperties: false
+paths:
+  /healthz:
+    get:
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+  /readyz:
+    get:
+      responses:
+        "200":
+          description: Ready
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+        "503":
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+  /api/version:
+    get:
+      responses:
+        "200":
+          description: Build version
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Version"
+  /api/workflows:
+    get:
+      responses:
+        "200":
+          description: Workflows
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Workflow"
+  /api/impacts:
+    get:
+      parameters:
+        - name: changeId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Impacts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Impact"
+  /api/failures/{id}:
+    get:
+      parameters: &a1
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Failure
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Failure"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/failures/{id}/matches:
+    get:
+      parameters: *a1
+      responses:
+        "200":
+          description: Matching fixes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/RankedFix"
+                required:
+                  - results
+  /api/proofs/{id}:
+    get:
+      parameters: *a1
+      responses:
+        "200":
+          description: Proof
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Proof"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/proofs:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProveRequest"
+      responses:
+        "201":
+          description: Proof created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProofReplay"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/events:
+    get:
+      responses:
+        "200":
+          description: SSE change stream
+          content:
+            text/event-stream:
+              schema:
+                type: string
+  /api/changes:
+    post:
+      security: &a2
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShipChangeRequest"
+      responses:
+        "202":
+          description: Change queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShipResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/changes/{id}/ship:
+    post:
+      security: *a2
+      parameters: *a1
+      responses:
+        "202":
+          description: Change queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShipResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/search:
+    get:
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/RankedFix"
+                required:
+                  - results
+  /api/approvals:
+    get:
+      responses:
+        "200":
+          description: Approvals
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  approvals:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Approval"
+                required:
+                  - approvals
+    post:
+      security: *a2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApproveRequest"
+      responses:
+        "201":
+          description: Approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/demo/second-break:
+    post:
+      security: *a2
+      responses:
+        "202":
+          description: Second break queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SecondBreakResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/incidents/{id}:
+    get:
+      parameters: *a1
+      responses:
+        "200":
+          description: Incident state
+          content:
+            application/json:
+              schema:
+                type: object
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/incidents/{id}/decision:
+    post:
+      security: *a2
+      parameters: *a1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DecisionRequest"
+      responses:
+        "200":
+          description: Decision applied
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"

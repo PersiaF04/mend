@@ -1,0 +1,31 @@
+{
+  "id": "tpl-shopify-order-sheets-04",
+  "name": "Log paid Shopify orders to Google Sheets",
+  "active": false,
+  "nodes": [
+    {
+      "id": "n1", "name": "Shopify Order Paid", "type": "n8n-nodes-base.shopifyTrigger", "typeVersion": 1, "position": [0, 0],
+      "parameters": { "events": ["order.paid"] }
+    },
+    {
+      "id": "n2", "name": "Format Order Row", "type": "n8n-nodes-base.set", "typeVersion": 3.4, "position": [240, 0],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "o1", "name": "order_number", "type": "string", "value": "={{ $json.order_number }}" },
+            { "id": "o2", "name": "total_price", "type": "string", "value": "={{ $json.total_price }}" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "n3", "name": "Append Order Row", "type": "n8n-nodes-base.googleSheets", "typeVersion": 4.5, "position": [480, 0],
+      "parameters": { "operation": "append", "documentId": "sheet-orders-template", "sheetName": "Orders" }
+    }
+  ],
+  "connections": {
+    "Shopify Order Paid": { "main": [[{ "node": "Format Order Row", "type": "main", "index": 0 }]] },
+    "Format Order Row": { "main": [[{ "node": "Append Order Row", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}

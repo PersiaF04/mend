@@ -1,7 +1,7 @@
 # src/agent: the incident agent (lane 9)
 
 One incident runs as a LangGraph graph:
-investigate → match → fix → prove → **approve** (`interrupt()`) → apply → remember.
+investigate → match → fix → prove → **approve** (`interrupt()`) → decide → remember (approved only).
 
 At `approve` the run stops and its state is parked in the checkpointer. With
 `MONGODB_URI` set that is Atlas (`MongoDBSaver`, collections `checkpoints` and
@@ -20,7 +20,9 @@ closeAgent(): Promise<void> // closes the Mongo connection, e.g. on shutdown
 ```
 
 ```ts
-interface Decision { approved: boolean; by?: string; note?: string }
+// The approvals doc's own fields (src/core/types.ts), so the agent and src/approve share one model.
+type Decision = Pick<Approval, "decision" | "by" | "channel"> & { note?: string };
+// The HTTP body stays { approved: boolean, by? }: toDecision() maps it.
 
 interface IncidentView {
   threadId: string;
@@ -37,7 +39,10 @@ interface ApprovalRequest { changeId: string; patch: Fix; proof: Proof } // Fix,
   button's value.
 - `resume` throws if the incident isn't waiting for approval, so a double
   click on Approve can't apply twice.
-- A rejection ends the incident with `status: "rejected"` and applies nothing.
+- Both outcomes go through the `decide` port, which in production is
+  `makeApprover().decide()` (src/server/wire.ts): one path records the
+  `approvals` doc and, only when approved, applies the patch. A rejection ends
+  the incident with `status: "rejected"` and applies nothing.
 
 ## Wiring real lanes
 
@@ -45,8 +50,9 @@ interface ApprovalRequest { changeId: string; patch: Fix; proof: Proof } // Fix,
 It defaults to `demoPorts` (`demo-ports.ts`) over lane 0's demo world: impacts
 from `src/impact`, the investigation from `src/investigate`'s recorded AutoCua
 run, the fix from `src/fix` (`generateFix`) and the proof from `src/proof`
-(`prove`, over recorded runs reshaped to Basil). Memory and apply stay on
-`stubPorts` until wired. Change ids: `change-stripe-basil` (lane 0) or
+(`prove`, over recorded runs reshaped to Basil). The server's composition root,
+`src/server/wire.ts`, overrides impacts, memory and decide with the real lanes
+over Atlas. Change ids: `change-stripe-basil` (lane 0) or
 `chg-stripe-basil` (impact fixture). For your
 own checkpointer, use `createAgent(ports, checkpointer)` from `agent.ts`.
 

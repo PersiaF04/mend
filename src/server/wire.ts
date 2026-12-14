@@ -11,11 +11,14 @@ import { demoPorts } from "../agent/demo-ports.ts";
 import { platformAppliers } from "../approve/appliers.ts";
 import { makeApprover } from "../approve/approve.ts";
 import { collections } from "../core/db.ts";
+import type { Fix } from "../core/types.ts";
 import { analyzeChange } from "../impact/analyze.ts";
 import { rememberFix } from "../memory/remember.ts";
 import { similar, type Embedder, type SimilarResult } from "../memory/similar.ts";
 import type { Logger } from "./log.ts";
 import { createOrchestrator, stagePorts } from "./orchestrator.ts";
+import { inputsFrom, proposeFix, proveFix } from "./proofs.ts";
+import { secondBreak } from "./second.ts";
 import { HttpError, type Services } from "./routes.ts";
 
 export interface WireOptions {
@@ -38,37 +41,34 @@ export async function wire(db: Db, opts: WireOptions) {
     },
     appliers: platformAppliers(env),
   });
-  const proofOf = new Map<string, string>(); // fixId → latest proofId
+  const proposed = new Map<string, Fix>(); // fixes proposed over HTTP, by id, until approved
+  // The flywheel: an approved fix becomes searchable for the next break.
+  const remember = (fix: Fix) =>
+    rememberFix(fix, { fixes: c.fixes, embedder, timeoutMs: 10_000 }).then(
+      () => {},
+      (err: Error) => opts.log("warn", "fix not remembered yet", { fixId: fix._id, error: err.message }),
+    );
 
   const ports = stagePorts(
     {
       ...demoPorts,
       impacts: (changeId) => c.impacts.find({ changeId }).toArray(),
-      async prove(fix) {
-        const proof = await demoPorts.prove(fix);
-        proofOf.set(fix._id, proof._id);
-        return proof;
+      // One path records every decision and applies only approved ones: src/approve (#157).
+      async decide(fix, proof, d) {
+        const { approval, applied } = await approver.decide({ fix, proofId: proof._id, decision: d.decision, by: d.by, channel: d.channel });
+        const ok = approval.decision === "approved" && applied.every((r) => r.ok);
+        return { workflowId: fix.workflowId, applied: ok, approvalId: approval._id, detail: applied.map((r) => `${r.platform}: ${r.ok ? "ok" : r.detail}`).join("; ") };
       },
-      async apply(fix, decision) {
-        const proofId = proofOf.get(fix._id) ?? "unknown";
-        const { applied } = await approver.decide({ fix, proofId, decision: "approved", by: decision.by ?? "in-app", channel: "app" });
-        return { workflowId: fix.workflowId, applied: applied.every((r) => r.ok), detail: applied.map((r) => `${r.platform}: ${r.ok ? "ok" : r.detail}`).join("; ") };
-      },
-      async remember(fix) {
-        // The flywheel: an approved fix becomes searchable for the next break.
-        await rememberFix(fix, { fixes: c.fixes, embedder, timeoutMs: 10_000 }).catch((err: Error) =>
-          opts.log("warn", "fix not remembered yet", { fixId: fix._id, error: err.message }),
-        );
-      },
+      remember: (fix) => remember(fix),
     },
     { write: async (coll, doc) => void (await db.collection<{ _id: string }>(coll).replaceOne({ _id: doc._id }, doc, { upsert: true })) },
   );
 
   const checkpointer = await openCheckpointer(opts.uri, opts.dbName);
-  const orchestrator = createOrchestrator({ analyze: (change) => analyzeChange(db, change), agent: createAgent(ports, checkpointer.checkpointer), log: opts.log });
+  const orchestrator = createOrchestrator({ analyze: (change) => analyzeChange(db, change), agent: createAgent(ports, checkpointer.checkpointer, checkpointer.claims), log: opts.log });
 
   const results = (r: SimilarResult) =>
-    r.hits.map((h) => ({ ...h.fix, score: h.score, scoreDetails: { label: h.label, ranks: h.ranks, fused: h.fused, method: r.method } }));
+    r.hits.map((h) => ({ ...h.fix, score: h.score, scoreDetails: { ...h.scoreDetails, method: r.method } }));
 
   const services: Services = {
     search: async (q) => results(await similar({ message: q, ...(/\w\.\w/.test(q) && { fieldPath: q }) }, { fixes: c.fixes, embedder })),
@@ -77,15 +77,36 @@ export async function wire(db: Db, opts: WireOptions) {
       if (!failure) throw new HttpError(404, `no failure ${id}`);
       return results(await similar(failure, { fixes: c.fixes, embedder }));
     },
+    async prove({ workflowId, fix: kind }) {
+      const fix = proposeFix(workflowId, kind);
+      proposed.set(fix._id, fix);
+      const proof = proveFix(fix, inputsFrom(await c.runs.find({ workflowId }).sort({ startedAt: 1 }).toArray()));
+      const { total: _t, red: _r, ...doc } = proof;
+      await c.proofs.replaceOne({ _id: doc._id }, doc, { upsert: true }); // → "proved" over SSE
+      return proof;
+    },
     approvals: () => c.approvals.find().sort({ decidedAt: -1 }).toArray(),
     async approve({ proofId, by }) {
+      // A parked incident waiting on this proof resumes; it records the approval itself.
       const changeId = await orchestrator.changeForProof(proofId);
-      if (!changeId) throw new HttpError(404, `no incident is waiting on proof ${proofId}`);
-      await orchestrator.decide(changeId, { approved: true, by });
-      const approval = await c.approvals.find({ proofId }).sort({ decidedAt: -1 }).limit(1).next();
-      if (!approval) throw new HttpError(500, "approval was not recorded");
-      return approval;
+      if (changeId) {
+        await orchestrator.decide(changeId, { decision: "approved", by, channel: "app" });
+        const approval = await c.approvals.find({ proofId }).sort({ decidedAt: -1 }).limit(1).next();
+        if (!approval) throw new HttpError(500, "approval was not recorded");
+        return approval;
+      }
+      // Otherwise a proof made over HTTP: only a green one can be approved.
+      const proof = await c.proofs.findOne({ _id: proofId });
+      if (!proof) throw new HttpError(404, `no proof ${proofId}`);
+      if (proof.verdict !== "green") throw new HttpError(409, "only a green proof can be approved");
+      const fix = proposed.get(proof.fixId) ?? (await c.fixes.findOne({ _id: proof.fixId }));
+      if (!fix) throw new HttpError(404, `no fix ${proof.fixId}`);
+      const { approval, applied } = await approver.decide({ fix, proofId, decision: "approved", by, channel: "app" });
+      await remember({ ...fix, approvedBy: by, approvedAt: approval.decidedAt });
+      proposed.delete(fix._id);
+      return { ...approval, applied };
     },
+    secondBreak: () => secondBreak(db),
     incident: (changeId) => orchestrator.incident(changeId),
     decide: (changeId, decision) => orchestrator.decide(changeId, decision),
   };

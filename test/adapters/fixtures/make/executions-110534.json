@@ -1,0 +1,6 @@
+{
+  "scenarioLogs": [
+    { "imtId": "exec-901", "status": 3, "timestamp": "2026-12-14T10:15:00.000Z", "detail": { "error": { "moduleId": 2, "message": "Missing value of required parameter 'subscription_id'" } } },
+    { "imtId": "exec-900", "status": 1, "timestamp": "2026-12-14T09:00:00.000Z" }
+  ]
+}

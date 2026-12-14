@@ -15,17 +15,16 @@
 <style>
 .done{max-width:760px;margin:48px auto 0}
 .done .tick{width:64px;height:64px;border-radius:50%;background:oklch(83% 0.14 152 / .2);display:grid;place-items:center;margin-bottom:24px}
-.done h1{font-size:clamp(2.25rem,1.6rem + 2vw,3.4rem)}
 .done h1 span{color:var(--held)}
 .done .lede{margin-bottom:32px}
 .done .label{margin-bottom:8px}
-.undo{display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin-top:32px;padding:24px;background:var(--sunk);border-radius:var(--r2)}
-.undo p{color:var(--ink-2);font-size:17px}
+.undo{display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin-top:32px;padding:24px;background:var(--sunk);border-radius:var(--r3)}
+.undo p{color:var(--ink-2);font-size:16px}
 .undo .btn{padding:12px 24px;min-height:48px}
 .next{margin-top:32px;display:flex;gap:24px;align-items:center;flex-wrap:wrap}
-.next p{color:var(--ink-2);font-size:17px}
+.next p{color:var(--ink-2);font-size:16px}
 .next b{color:var(--ink);font-weight:600}
-@media (max-width:900px){.done{margin-top:16px}.done h1{font-size:30px}.undo .btn{width:100%}}
+@media (max-width:900px){.done{margin-top:16px}.undo .btn{width:100%}}
 </style>
 </head>
 <body>
@@ -50,7 +49,7 @@
     </div>
     <div class="next">
       <p><span class="dot ok" aria-hidden="true"></span>All 12 automations are healthy again. <b>Mend fixed 4 · You fixed 0</b> this month.</p>
-      <a class="textlink" href="index.html">Back home</a>
+      <a class="btn primary" href="index.html">Back home</a>
     </div>
   </section>
 </main>

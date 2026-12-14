@@ -1,20 +1,25 @@
 /**
  * `npm run diagrams` writes every generated architecture file from docs/architecture/architecture.yaml.
  * `npm run diagrams -- --check` writes nothing and exits 1 if a file is out of date.
- * `npm run diagrams -- --svg` also exports overview.svg (Playwright Chromium; CI does this on main).
+ * `npm run diagrams -- --svg` also exports overview.svg (Playwright Chromium; CI uploads it as an artifact).
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { loadModel } from "./model.ts";
 import { renderReadme } from "./mermaid.ts";
 import { renderOverview } from "./excalidraw.ts";
+import { architectureSection, spliceReadme } from "./readme.ts";
 
 const DIR = new URL("../../docs/architecture/", import.meta.url);
 
-/** Generated file name → its contents. */
+/** A generated file's path from the repo root. */
+const shown = (name: string) => (name.startsWith("../../") ? name.slice(6) : `docs/architecture/${name}`);
+
+/** Generated file name (relative to docs/architecture) → its contents. */
 export function generate(): Record<string, string> {
   const m = loadModel();
-  return { "README.md": renderReadme(m), "overview.excalidraw": renderOverview(m) };
+  const root = readFileSync(new URL("../../README.md", DIR), "utf8");
+  return { "README.md": renderReadme(m), "overview.excalidraw": renderOverview(m), "../../README.md": spliceReadme(root, architectureSection(m)) };
 }
 
 export function stale(): string[] {
@@ -22,7 +27,7 @@ export function stale(): string[] {
     .filter(([name, text]) => {
       try { return readFileSync(new URL(name, DIR), "utf8") !== text; } catch { return true; }
     })
-    .map(([name]) => `docs/architecture/${name}`);
+    .map(([name]) => shown(name));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -32,7 +37,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log("diagrams are up to date");
   } else {
     for (const [name, text] of Object.entries(generate())) writeFileSync(new URL(name, DIR), text);
-    console.log(`wrote ${Object.keys(generate()).map((n) => `docs/architecture/${n}`).join(", ")}`);
+    console.log(`wrote ${Object.keys(generate()).map(shown).join(", ")}`);
     if (process.argv.includes("--svg")) await import(new URL("./render-svg.mjs", import.meta.url).href);
   }
 }

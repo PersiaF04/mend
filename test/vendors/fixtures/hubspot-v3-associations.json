@@ -1,0 +1,13 @@
+{
+  "_comment": "Recorded stand-in fixture matching AutoCua `autocua crawl --json` output contract for HubSpot CRM v3 Associations API replacing v1 endpoints.",
+  "ok": true,
+  "answer": "HubSpot CRM API v3 (GA 2020-03-31) replaced legacy /crm-associations/v1/associations PUT/GET endpoints with typed batch endpoints under POST /crm/v3/associations/{fromObjectType}/{toObjectType}/batch/{create,read,archive}. Pass string IDs in inputs[].from.id and inputs[].to.id and specify the association type in inputs[].type instead of numeric fromObjectId, toObjectId, and definitionId.",
+  "url_visited": [
+    "https://developers.hubspot.com/changelog",
+    "https://developers.hubspot.com/docs/api-reference/legacy/crm/associations/migration-guide",
+    "https://developers.hubspot.com/docs/api-reference/legacy/crm/associations/v3/associate-records"
+  ],
+  "steps": 5,
+  "recording": null,
+  "duration_s": 19.4
+}

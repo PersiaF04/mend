@@ -121,6 +121,7 @@ export const InvestigationSchema = z.object({
   answer: z.string(),
   replacementFieldPath: z.string().optional(),
   sourceUrl: z.url(),
+  quote: z.string().optional(), // the sentence on the source page that says so, shown as evidence
   via: z.enum(["autocua", "recorded"]),
   foundAt: when,
 });
@@ -188,6 +189,26 @@ export const ApprovalSchema = z.object({
   appliedAt: when.optional(), // set once the patch is live on the platform
 });
 export type Approval = z.infer<typeof ApprovalSchema>;
+
+/** One fix-memory hit for a failure or change (#161): the "matches 2 past breaks" beat. */
+export const MatchSchema = z.object({
+  _id: id,
+  workspaceId: id.optional(),
+  failureId: id.optional(),
+  changeId: id.optional(),
+  fixId: id, // the remembered fix that matched
+  workflowId: id.optional(), // the workflow that fix was written for
+  label: z.string(), // "lexical #1 · semantic #2 → fused #1"
+  ranks: z.object({ lexical: z.number().int().positive().optional(), semantic: z.number().int().positive().optional() }),
+  fused: z.number().int().positive(),
+  score: z.number().optional(),
+  createdAt: when,
+});
+export type Match = z.infer<typeof MatchSchema>;
+
+/** The signed receipt for an approval decision; `_id` mirrors the approval it signs (#161). */
+export const ApprovalReceiptSchema = z.object({ _id: id, hash: z.string().regex(/^[0-9a-f]{64}$/), signedAt: when });
+export type ApprovalReceipt = z.infer<typeof ApprovalReceiptSchema>;
 
 // ---- Product layer (#149): the agency, its people, clients and platform accounts ----
 
@@ -277,3 +298,60 @@ export const AuditEventSchema = z.object({
   at: when,
 });
 export type AuditEvent = z.infer<typeof AuditEventSchema>;
+
+/** Where a workspace's alerts and digests go. One document per workspace; `_id` is the workspaceId. */
+export const NotificationSettingsInputSchema = z.object({
+  /** A Slack channel name ("#client-alerts") or id ("C0123ABCD"); unset means no Slack posts. */
+  slackChannel: z.string().trim().regex(/^(#?[a-z0-9][a-z0-9._-]{0,79}|[CG][A-Z0-9]{8,})$/, "a Slack channel name or id").optional(),
+  emailRecipients: z.array(z.email()).max(20).default([]),
+  digest: z.enum(["off", "daily", "weekly"]).default("weekly"),
+  breakAlerts: z.boolean().default(true),
+});
+export const NotificationSettingsSchema = NotificationSettingsInputSchema.extend({
+  _id: id,
+  workspaceId: id,
+  updatedAt: when,
+  updatedBy: id.optional(),
+});
+export type NotificationSettings = z.infer<typeof NotificationSettingsSchema>;
+
+// ---- 90-day history (seeded for the demo workspace; read by the analytics endpoints) ----
+
+/** One workflow's runs on one UTC day. `run_daily` is a time-series collection on `day`, meta `meta`. */
+export const RunDaySchema = z.object({
+  day: when,
+  meta: z.object({ workspaceId: id, workflowId: id, client: z.string(), platform: PlatformSchema }),
+  runs: z.number().int().nonnegative(),
+  failed: z.number().int().nonnegative(),
+});
+export type RunDay = z.infer<typeof RunDaySchema>;
+
+/** A vendor change that already happened, kept apart from `vendor_changes` (which triggers impact analysis). */
+export const PastChangeSchema = z.object({
+  _id: id,
+  workspaceId: id,
+  vendor: z.string(),
+  title: z.string(),
+  effectiveAt: when,
+  workflowIds: z.array(id),
+});
+export type PastChange = z.infer<typeof PastChangeSchema>;
+
+/** One workflow broken (or about to be) by a past change, and how it was fixed. */
+export const IncidentSchema = z.object({
+  _id: id,
+  workspaceId: id,
+  changeId: id,
+  workflowId: id,
+  client: z.string(),
+  platform: PlatformSchema,
+  detectedAt: when,
+  provenAt: when, // the fix went green on replay
+  approvedAt: when,
+  fixedBy: id, // the member who wrote the fix
+  approvedBy: id,
+  caughtBeforeCustomers: z.boolean(),
+  failedRuns: z.number().int().nonnegative(), // customer-visible failed runs before the fix
+  summary: z.string(),
+});
+export type Incident = z.infer<typeof IncidentSchema>;

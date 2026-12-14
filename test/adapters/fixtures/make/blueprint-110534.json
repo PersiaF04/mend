@@ -1,0 +1,12 @@
+{
+  "code": "OK",
+  "response": {
+    "blueprint": {
+      "name": "Renewal reminder",
+      "flow": [
+        { "id": 1, "module": "stripe:watchEvents", "label": "Watch events", "parameters": { "eventTypes": ["invoice.paid"] } },
+        { "id": 2, "module": "builtin:SetVariables", "label": "Map fields", "mapper": { "variables": [{ "name": "subscription_id", "value": "{{1.data.object.subscription}}" }] } }
+      ]
+    }
+  }
+}

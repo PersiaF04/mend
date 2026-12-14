@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1920,height=1080">
+<title>Mend — Launch Film</title>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script><style>
+:root{--ground:oklch(24% 0.068 262);--surface:oklch(32% 0.072 262);--sunk:oklch(20% 0.06 262);--ink:oklch(97% 0.01 250);--ink2:oklch(83% 0.03 255);--rule:oklch(46% 0.06 262);--thread:oklch(85% 0.15 82);--on-thread:oklch(22% 0.06 262);--torn:oklch(72% 0.17 25);--held:oklch(82% 0.15 152);--paper:oklch(98.5% 0.004 250);--pink:oklch(22% 0.03 262);--sans:Onest,system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:var(--ground);color:var(--ink);font-family:var(--sans)}
+#root{position:relative;width:1920px;height:1080px;overflow:hidden;background:radial-gradient(ellipse 80% 70% at 50% 25%,oklch(31% 0.075 262),var(--ground) 72%)}
+.clip{position:absolute;inset:0}.in{width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;padding:72px 104px}
+.in.center{align-items:center;text-align:center}
+.kicker{font:600 28px/1 var(--mono);letter-spacing:.1em;color:var(--thread);text-transform:uppercase;margin-bottom:18px}
+.hero{font:800 84px/1.05 var(--sans);letter-spacing:-.03em;max-width:20ch}
+.sub{font:400 34px/1.35 var(--sans);color:var(--ink2);margin-top:24px;max-width:46ch}
+.brand{display:flex;align-items:center;gap:18px;font:800 46px/1 var(--sans);letter-spacing:-.02em;margin-bottom:28px}.brand svg{width:54px;height:54px}
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:20px;padding:34px 38px;box-shadow:0 24px 64px oklch(10% 0.05 262 / .45)}
+.diff{margin-top:28px;display:grid;gap:16px;font:600 30px/1.35 var(--mono)}
+.diff .del{background:oklch(72% 0.17 25 / .18);border-left:6px solid var(--torn);padding:18px 24px;border-radius:10px;color:var(--torn)}
+.diff .add{background:oklch(82% 0.15 152 / .16);border-left:6px solid var(--held);padding:18px 24px;border-radius:10px;color:var(--held)}
+.note{margin-top:22px;display:inline-block;padding:14px 24px;border-radius:999px;background:var(--sunk);border:1px solid var(--rule);color:var(--ink2);font:600 28px/1.2 var(--sans)}
+.grid7{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:26px}
+.wf{background:var(--surface);border:2px solid var(--held);border-radius:16px;padding:20px 22px;display:flex;flex-direction:column;gap:8px}
+.wf .plat{font:600 28px/1 var(--mono);color:var(--ink2);text-transform:uppercase}.wf .name{font:800 28px/1.15 var(--sans)}
+.wf .st{font:600 28px/1 var(--mono);color:var(--held)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:26px}
+.panel{background:var(--surface);border-radius:20px;padding:28px;border:2px solid var(--rule)}.panel.red{border-color:var(--torn)}.panel.grn{border-color:var(--held)}
+.panel h2{font:800 34px/1.15 var(--sans);margin-bottom:6px}.panel .meta{font:600 28px/1.25 var(--mono);color:var(--ink2);margin-bottom:18px}
+.run{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-radius:10px;background:var(--sunk);margin-bottom:10px;font:600 28px/1.2 var(--mono)}
+.run .ok{color:var(--held)}.run .fail{color:var(--torn)}
+.approve-wrap{display:grid;grid-template-columns:540px 1fr;gap:56px;align-items:center;margin-top:20px}
+.phone{background:var(--sunk);border:4px solid var(--rule);border-radius:42px;padding:26px;box-shadow:0 32px 80px oklch(8% 0.05 262 / .6)}
+.phone .bar{width:120px;height:8px;border-radius:99px;background:var(--rule);margin:0 auto 20px}
+.slack{background:var(--paper);color:var(--pink);border-radius:16px;padding:22px;display:grid;gap:12px}
+.slack h3{font:800 30px/1.2 var(--sans)}.slack p{font:400 28px/1.3 var(--sans)}
+.slack .b{background:oklch(72% 0.17 25 / .22);padding:2px 6px;border-radius:4px}.slack .g{background:oklch(82% 0.15 152 / .3);padding:2px 6px;border-radius:4px}
+.cta{margin-top:16px;width:100%;padding:20px;border-radius:14px;background:var(--thread);color:var(--on-thread);font:800 30px/1 var(--sans);text-align:center}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:26px}
+.chip{background:var(--surface);border:2px solid var(--torn);border-radius:16px;padding:20px;text-align:center;font:800 30px/1.2 var(--sans)}
+.chip span{display:block;font:600 28px/1.25 var(--mono);color:var(--torn);margin-top:8px}
+</style></head><body>
+<div id="root" data-composition-id="mend-launch" data-start="0" data-duration="60" data-width="1920" data-height="1080" data-fps="30">
+  <section id="s0" class="clip" data-start="0" data-duration="6" data-track-index="0"><div class="in center" id="in0">
+    <div class="brand"><svg viewBox="0 0 30 30"><path d="M3 15h24" stroke="oklch(85% 0.03 255)" stroke-width="4" stroke-linecap="round"/><path d="M9 9l4 12M15 9l4 12" stroke="oklch(85% 0.15 82)" stroke-width="3" stroke-linecap="round"/></svg>Mend</div>
+    <h1 class="hero">Before a vendor change breaks your clients.</h1>
+    <p class="sub" id="sub0">Cross-platform change control for automation agencies · n8n · Make · Zapier</p>
+  </div></section>
+  <section id="s1" class="clip" data-start="6" data-duration="10" data-track-index="0"><div class="in" id="in1">
+    <div class="kicker">01 · Vendor Change Detected</div>
+    <h1 class="hero">Stripe ships 2025-03-31.basil.</h1>
+    <div class="card diff"><div class="del" id="d-del">- invoice.subscription (removed)</div><div class="add" id="d-add">+ invoice.parent.subscription_details.subscription</div></div>
+    <div class="note" id="d-note">One-off invoices have parent: null — naive renames break production.</div>
+  </div></section>
+  <section id="s2" class="clip" data-start="16" data-duration="14" data-track-index="0"><div class="in" id="in2">
+    <div class="kicker">02 · Blast Radius Before Any Run Fails</div>
+    <h1 class="hero">7 workflows across 3 platforms light up red.</h1>
+    <div class="grid7" id="grid7"></div>
+    <div class="note" id="m-note">Matched in MongoDB Atlas · Voyage AI hybrid search ($rankFusion)</div>
+  </div></section>
+  <section id="s3" class="clip" data-start="30" data-duration="14" data-track-index="0"><div class="in" id="in3">
+    <div class="kicker">03 · Side-Effect-Free Replay Proof</div>
+    <h1 class="hero">Naive fix fails. Structural fix goes green.</h1>
+    <div class="split">
+      <div class="panel red"><h2>Naive rename</h2><div class="meta">4 / 5 pass · 1 FAIL</div><div id="runs-red"></div></div>
+      <div class="panel grn"><h2>Mend structural patch</h2><div class="meta">5 / 5 PASS · 0 side effects</div><div id="runs-grn"></div></div>
+    </div>
+  </div></section>
+  <section id="s4" class="clip" data-start="44" data-duration="10" data-track-index="0"><div class="in" id="in4">
+    <div class="kicker">04 · Human-in-the-Loop Approval</div>
+    <div class="approve-wrap">
+      <div class="phone" id="phone"><div class="bar"></div><div class="slack">
+        <h3>Mend · Stripe Basil fix</h3>
+        <p>Before: <span class="b">Renewal: undefined</span></p>
+        <p>After: <span class="g">Renewal: sub_9f2a</span></p>
+      </div><div class="cta" id="cta">Approve &amp; deploy (7)</div></div>
+      <div><h1 class="hero">One tap on a phone. All 7 patched.</h1>
+        <div class="chips"><div class="chip" id="c0">n8n<span id="cs0">2 · AT RISK</span></div><div class="chip" id="c1">Make<span id="cs1">2 · AT RISK</span></div><div class="chip" id="c2">Zapier<span id="cs2">3 · AT RISK</span></div></div>
+      </div>
+    </div>
+  </div></section>
+  <section id="s5" class="clip" data-start="54" data-duration="6" data-track-index="0"><div class="in center" id="in5">
+    <div class="brand"><svg viewBox="0 0 30 30"><path d="M3 15h24" stroke="oklch(85% 0.03 255)" stroke-width="4" stroke-linecap="round"/><path d="M9 9l4 12M15 9l4 12" stroke="oklch(85% 0.15 82)" stroke-width="3" stroke-linecap="round"/></svg>Mend</div>
+    <h1 class="hero">Predict. Prove. Approve.</h1>
+    <p class="sub">Zero bad records across n8n, Make, and Zapier.</p>
+  </div></section>
+</div><script>
+const WFS=[["n8n","Send invoice"],["Make","Renewal reminder"],["Zapier","Member churn alert"],["n8n","Plan invoice to Xero"],["Zapier","Patient plan renewal"],["Make","MRR to Sheets"],["Zapier","Seat change to CRM"]];
+const RUNS=[["in_0038",1],["in_0039",1],["in_0040",1],["in_0041",1],["in_0042 (one-off)",0]];
+document.getElementById("grid7").innerHTML=WFS.map(([p,n],i)=>`<div class="wf" id="w${i}"><span class="plat">${p}</span><span class="name">${n}</span><span class="st" id="ws${i}">HEALTHY</span></div>`).join("");
+document.getElementById("runs-red").innerHTML=RUNS.map(([r,ok],i)=>`<div class="run" id="rr${i}"><span>${r}</span><span class="${ok?"ok":"fail"}">${ok?"PASS":"FAIL"}</span></div>`).join("");
+document.getElementById("runs-grn").innerHTML=RUNS.map(([r],i)=>`<div class="run" id="rg${i}"><span>${r}</span><span class="ok">PASS</span></div>`).join("");
+window.__timelines=window.__timelines||{};
+const tl=gsap.timeline({paused:true});
+tl.fromTo("#in0",{scale:1},{scale:1.03,duration:5.8,ease:"none"},0).fromTo("#sub0",{y:14,opacity:.4},{y:0,opacity:1,duration:.8,ease:"power2.out"},.4);
+[[1,6,10],[2,16,14],[3,30,14],[4,44,10],[5,54,6]].forEach(([n,a,d])=>{tl.fromTo("#in"+n,{opacity:0,y:20,scale:.99},{opacity:1,y:0,scale:1,duration:.45,ease:"power3.out"},a);tl.to("#in"+n,{scale:1.02,duration:d-.5,ease:"none"},a+.45)});
+tl.fromTo("#d-del",{x:-36,opacity:0},{x:0,opacity:1,duration:.5,ease:"power3.out"},7.0).fromTo("#d-add",{x:-36,opacity:0},{x:0,opacity:1,duration:.5,ease:"power3.out"},9.2).fromTo("#d-note",{y:16,opacity:0},{y:0,opacity:1,duration:.5},11.5);
+WFS.forEach((_,i)=>tl.to("#w"+i,{borderColor:"oklch(72% 0.17 25)",backgroundColor:"oklch(29% 0.09 25 / 0.55)",duration:.25,onStart:()=>{const e=document.getElementById("ws"+i);if(e){e.textContent="AT RISK";e.style.color="oklch(72% 0.17 25)"}},onReverseComplete:()=>{const e=document.getElementById("ws"+i);if(e){e.textContent="HEALTHY";e.style.color="oklch(82% 0.15 152)"}}},17.6+i*1.1));
+tl.fromTo("#m-note",{y:16,opacity:0},{y:0,opacity:1,duration:.5},26.0);
+RUNS.forEach((_,i)=>{tl.fromTo("#rr"+i,{x:-24,opacity:0},{x:0,opacity:1,duration:.35},31.2+i*.9);tl.fromTo("#rg"+i,{x:24,opacity:0},{x:0,opacity:1,duration:.35},36.5+i*.9)});
+tl.fromTo("#phone",{y:36,opacity:0},{y:0,opacity:1,duration:.55,ease:"power3.out"},44.5);
+tl.to("#cta",{scale:.94,duration:.14,yoyo:true,repeat:1},48.2).to("#cta",{backgroundColor:"oklch(82% 0.15 152)",duration:.25,onStart:()=>{const e=document.getElementById("cta");if(e)e.textContent="Approved · 7/7 patched"},onReverseComplete:()=>{const e=document.getElementById("cta");if(e)e.textContent="Approve & deploy (7)"}},48.6);
+[2,2,3].forEach((cnt,i)=>tl.to("#c"+i,{borderColor:"oklch(82% 0.15 152)",duration:.3,onStart:()=>{const s=document.getElementById("cs"+i);if(s){s.textContent=cnt+" · PATCHED";s.style.color="oklch(82% 0.15 152)"}},onReverseComplete:()=>{const s=document.getElementById("cs"+i);if(s){s.textContent=cnt+" · AT RISK";s.style.color="oklch(72% 0.17 25)"}}},49.2+i*.5));
+window.__timelines["mend-launch"]=tl;tl.seek(0);
+</script></body></html>

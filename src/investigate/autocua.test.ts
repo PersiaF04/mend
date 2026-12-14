@@ -1,17 +1,19 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { InvestigationSchema } from "../core/types.ts";
 import {
   DEFAULT_TIMEOUT_MS,
   InvestigationError,
   STRIPE_BASIL_TASK,
   STRIPE_CHANGELOG_URL,
+  AutoCuaCli,
   crawlWithAutocua,
   parseAutocuaOutput,
   watchWithAutocua,
 } from "./autocua.ts";
 
-const FIXTURE_PATH = new URL("../../test/investigate/fixtures/stripe-basil.json", import.meta.url);
+const FIXTURE_PATH = new URL("../../fixtures/investigate/stripe-basil.json", import.meta.url);
 
 test("parseAutocuaOutput parses the Stripe Basil fixture into a valid Investigation", () => {
   const result = parseAutocuaOutput(readFileSync(FIXTURE_PATH, "utf8"), STRIPE_CHANGELOG_URL);
@@ -82,18 +84,35 @@ test("crawlWithAutocua passes custom timeoutMs to CLI and runner", async () => {
   assert.equal(seenArgs[seenArgs.indexOf("--timeout") + 1], "45");
 });
 
-test("crawlWithAutocua falls back to fixture on failure for the Stripe demo task", async () => {
+test("crawlWithAutocua falls back to fixture on failure for the Stripe demo task, marked recorded and logged (#159)", async () => {
   const demo = { task: STRIPE_BASIL_TASK, url: STRIPE_CHANGELOG_URL };
+  const logged: { msg: string; reason: string }[] = [];
+  const onFallback = (e: { msg: string; reason: string }) => void logged.push(e);
   const onTimeout = await crawlWithAutocua(demo, {
     runner: async () => {
       throw Object.assign(new Error("killed"), { killed: true });
     },
+    onFallback,
   });
   const onBadJson = await crawlWithAutocua(demo, {
     runner: async () => ({ stdout: "garbled", stderr: "" }),
+    onFallback,
   });
   assert.match(onTimeout.answer, /invoice\.parent\.subscription_details\.subscription/);
   assert.equal(onBadJson.sourceUrl, "https://docs.stripe.com/changelog/basil");
+  assert.equal(onTimeout.via, "recorded", "a recorded answer must say so");
+  assert.equal(onBadJson.via, "recorded");
+  assert.deepEqual(logged.map((e) => [e.msg, e.reason]), [["autocua fallback", "timeout"], ["autocua fallback", "parse"]]);
+});
+
+test("runtime code reads no test/ files, and the screenshot has a hard timeout (#159)", async () => {
+  const { readdirSync, readFileSync: read } = await import("node:fs");
+  const dir = new URL("./", import.meta.url);
+  for (const f of readdirSync(dir).filter((n) => n.endsWith(".ts") && !n.endsWith(".test.ts"))) {
+    assert.doesNotMatch(read(new URL(f, dir), "utf8"), /test\/investigate/, f);
+  }
+  const { SCREENSHOT_EXEC_OPTIONS } = await import("./evidence.ts");
+  assert.deepEqual(SCREENSHOT_EXEC_OPTIONS, { timeout: 60_000, killSignal: "SIGKILL", maxBuffer: 10 * 1024 * 1024 });
 });
 
 test("crawlWithAutocua surfaces InvestigationError for non-demo tasks", async () => {
@@ -129,4 +148,18 @@ test("watchWithAutocua runs visible browser mode with inherited stdio", async ()
   assert.equal(seen?.stdio, "inherit");
   assert.equal(seen?.timeoutMs, DEFAULT_TIMEOUT_MS);
   assert.deepEqual(seen?.args.slice(0, 6), ["crawl", "--watch", "--task", STRIPE_BASIL_TASK, "--url", STRIPE_CHANGELOG_URL]);
+});
+
+test("AutoCua output is a storable core Investigation, via the adapter port (#158)", async () => {
+  const stdout = readFileSync(FIXTURE_PATH, "utf8");
+  const live = parseAutocuaOutput(stdout, { task: STRIPE_BASIL_TASK, url: STRIPE_CHANGELOG_URL });
+  assert.deepEqual(InvestigationSchema.parse(live), live);
+  assert.equal(live.question, STRIPE_BASIL_TASK);
+  assert.equal(live.via, "autocua");
+  assert.match(live._id, /^inv-/);
+
+  const cli = new AutoCuaCli({ runner: async () => ({ stdout, stderr: "" }) });
+  const inv = await cli.investigate({ question: STRIPE_BASIL_TASK, url: STRIPE_CHANGELOG_URL, failureId: "fail-1" });
+  assert.equal(inv.failureId, "fail-1");
+  assert.equal(InvestigationSchema.parse(inv).sourceUrl, "https://docs.stripe.com/changelog/basil");
 });

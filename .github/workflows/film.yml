@@ -1,0 +1,27 @@
+name: film
+
+on:
+  pull_request:
+    paths: ["media/launch/**", ".github/workflows/film.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: node --test media/launch/render.test.ts
+      - run: node media/launch/render.ts --out media/launch/out/mend-launch.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mend-launch-film
+          path: media/launch/out/mend-launch.mp4
+          if-no-files-found: error

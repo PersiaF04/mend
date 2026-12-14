@@ -5,7 +5,7 @@
 import { createServer, request, type IncomingMessage, type ServerResponse } from "node:http";
 import { readFile } from "node:fs/promises";
 import { networkInterfaces } from "node:os";
-import { extname, join, normalize, resolve } from "node:path";
+import { extname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -28,20 +28,26 @@ function proxy(apiBase: string, triggerToken: string, req: IncomingMessage, res:
 export function makeHandler({ apiBase = process.env.MEND_API_URL ?? "", triggerToken = process.env.MEND_TRIGGER_TOKEN ?? "" } = {}) {
   return function handler(req: IncomingMessage, res: ServerResponse): void {
     if ((req.url ?? "").startsWith("/api/")) return proxy(apiBase, triggerToken, req, res);
-    let path: string;
+    let raw: string;
     try {
-      path = normalize(decodeURIComponent((req.url ?? "/").split("?")[0]));
+      raw = decodeURIComponent((req.url ?? "/").split("?")[0]);
     } catch {
       res.writeHead(400).end();
       return;
     }
-    const file = join(root, path === "\\" || path === "/" ? "index.html" : path.replace(/^([/\\])+/, ""));
+    const rel = raw === "\\" || raw === "/" ? "index.html" : raw.replace(/^([/\\])+/, "");
+    const file = resolve(root, rel);
     if (!file.startsWith(root)) {
       res.writeHead(403).end();
       return;
     }
+    const type = types[extname(file)];
+    if (!type) {
+      res.writeHead(404).end("not found");
+      return;
+    }
     readFile(file).then(
-      (body) => res.writeHead(200, { "content-type": types[extname(file)] ?? "application/octet-stream" }).end(body),
+      (body) => res.writeHead(200, { "content-type": type }).end(body),
       () => res.writeHead(404).end("not found"),
     );
   };
