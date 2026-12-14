@@ -24,8 +24,8 @@ jobs:
   # overview.svg is exported from overview.excalidraw by Excalidraw itself in Chromium (Virgil embedded).
   # main is protected, so CI can't commit it: the job uploads it as the overview-svg artifact, and the
   # check job's test fails until a PR commits an SVG stamped with the current scene's hash.
+  # It doesn't wait for check: a PR that changes the scene fails check until it commits this artifact.
   svg:
-    needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
