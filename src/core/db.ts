@@ -3,8 +3,9 @@
  * Use `collections(db)` for typed handles; call `ensureIndexes(db)` once at startup (idempotent).
  */
 import { MongoClient, type Db, type IndexDescription, type SearchIndexDescription } from "mongodb";
+import { ensureProductIndexes } from "../product/db.ts";
 import { mongoClientOptions } from "./timeouts.ts";
-import type { Approval, Failure, Fix, Impact, Investigation, Proof, Run, VendorChange, Workflow } from "./types.ts";
+import type { Approval, ApprovalReceipt, Failure, Fix, Impact, Investigation, Match, Proof, Run, VendorChange, Workflow } from "./types.ts";
 
 export const COLLECTIONS = {
   workflows: "workflows",
@@ -19,6 +20,8 @@ export const COLLECTIONS = {
   proofs: "proofs",
   approvals: "approvals",
   resumeClaims: "resume_claims",
+  matches: "matches",
+  approvalReceipts: "approval_receipts",
 } as const;
 
 export function collections(db: Db) {
@@ -34,24 +37,47 @@ export function collections(db: Db) {
     proposedFixes: db.collection<Fix>(c.proposedFixes),
     proofs: db.collection<Proof>(c.proofs),
     approvals: db.collection<Approval>(c.approvals),
+    matches: db.collection<Match>(c.matches),
+    approvalReceipts: db.collection<ApprovalReceipt>(c.approvalReceipts),
   };
 }
 
 /** `runs` is a time-series collection. Note: time-series collections don't enforce unique `_id`. */
 export const RUNS_TIMESERIES = { timeField: "startedAt", metaField: "workflowId", granularity: "minutes" } as const;
 
+/**
+ * Every query in src/ has an index here (see docs/PERFORMANCE.md). Equality first, then the sort,
+ * then the range. The workspaceId-first compounds serve the #149 workspace-scoped reads.
+ */
 export const INDEXES: Record<string, IndexDescription[]> = {
-  [COLLECTIONS.workflows]: [{ key: { fieldPaths: 1 } }, { key: { client: 1, platform: 1 } }],
-  [COLLECTIONS.runs]: [{ key: { workflowId: 1, startedAt: -1 } }],
+  [COLLECTIONS.workflows]: [
+    { key: { fieldPaths: 1 } },
+    { key: { client: 1, platform: 1 } },
+    { key: { platform: 1, externalId: 1 } }, // ingest: n8n execution → workflow
+    { key: { workspaceId: 1, client: 1, platform: 1 } },
+  ],
+  [COLLECTIONS.runs]: [{ key: { workflowId: 1, startedAt: -1 } }, { key: { workspaceId: 1, startedAt: -1 } }],
   [COLLECTIONS.vendorChanges]: [{ key: { vendor: 1, version: 1 }, unique: true }],
-  [COLLECTIONS.impacts]: [{ key: { changeId: 1, workflowId: 1 } }],
-  [COLLECTIONS.failures]: [{ key: { workflowId: 1, occurredAt: -1 } }],
+  [COLLECTIONS.impacts]: [
+    { key: { changeId: 1, workflowId: 1 } },
+    { key: { changeId: 1, detectedAt: 1, _id: 1 } }, // blast-radius map for one change
+    { key: { detectedAt: 1, _id: 1 } }, // every impact, in order
+    { key: { workspaceId: 1, changeId: 1, detectedAt: 1, _id: 1 } },
+  ],
+  [COLLECTIONS.failures]: [{ key: { workflowId: 1, occurredAt: -1 } }, { key: { workspaceId: 1, occurredAt: -1 } }],
   [COLLECTIONS.investigations]: [{ key: { failureId: 1 } }],
   [COLLECTIONS.proposedFixes]: [{ key: { workflowId: 1, createdAt: -1 } }],
-  [COLLECTIONS.fixes]: [{ key: { workflowId: 1 } }, { key: { changeId: 1 } }],
-  [COLLECTIONS.proofs]: [{ key: { fixId: 1, createdAt: -1 } }],
-  [COLLECTIONS.approvals]: [{ key: { fixId: 1 } }],
+  [COLLECTIONS.fixes]: [{ key: { workflowId: 1 } }, { key: { changeId: 1 } }, { key: { workspaceId: 1, workflowId: 1 } }],
+  [COLLECTIONS.proofs]: [{ key: { fixId: 1, createdAt: -1 } }, { key: { workspaceId: 1, createdAt: -1 } }],
+  [COLLECTIONS.approvals]: [
+    { key: { fixId: 1 } },
+    { key: { proofId: 1, decidedAt: -1 } }, // latest decision on a proof
+    { key: { decidedAt: -1 } }, // the approvals list
+    { key: { workspaceId: 1, decidedAt: -1 } },
+  ],
   [COLLECTIONS.resumeClaims]: [{ key: { at: -1 } }],
+  [COLLECTIONS.matches]: [{ key: { failureId: 1, fused: 1 } }, { key: { changeId: 1, fused: 1 } }, { key: { fixId: 1 } }],
+  [COLLECTIONS.approvalReceipts]: [{ key: { signedAt: -1 } }],
 };
 
 /** Atlas Search (lexical) over the fix memory: exact error tokens like `invoice.subscription`. */
@@ -91,7 +117,7 @@ export async function connect(uri = process.env.MONGODB_URI, dbName = "mend") {
   return { client, db: client.db(dbName) };
 }
 
-/** Creates collections and indexes. `search` is false when the server has no Atlas Search (plain mongod). */
+/** Creates collections and indexes (core and product); `npm run seed` runs it. `search` is false when the server has no Atlas Search (plain mongod). */
 export async function ensureIndexes(db: Db): Promise<{ search: boolean; reason?: string }> {
   const existing = new Set((await db.listCollections({}, { nameOnly: true }).toArray()).map((c) => c.name));
   for (const name of Object.values(COLLECTIONS)) {
@@ -99,6 +125,7 @@ export async function ensureIndexes(db: Db): Promise<{ search: boolean; reason?:
     await db.createCollection(name, name === COLLECTIONS.runs ? { timeseries: RUNS_TIMESERIES } : {});
   }
   for (const [name, specs] of Object.entries(INDEXES)) await db.collection(name).createIndexes(specs);
+  await ensureProductIndexes(db); // workspaces, members, clients, audit…: ready before the first request
   try {
     const fixes = db.collection(COLLECTIONS.fixes);
     const have = new Set((await fixes.listSearchIndexes().toArray()).map((i) => i.name));

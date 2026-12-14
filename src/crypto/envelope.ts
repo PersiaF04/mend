@@ -50,8 +50,10 @@ export function open(sealed: SealedSecret, ring: Keyring, aad = ""): string {
   const key = ring.keys.get(sealed.v);
   if (!key) throw new Error(`no key for version ${sealed.v}`);
   try {
-    const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(sealed.iv, "base64")).setAAD(Buffer.from(aad));
-    decipher.setAuthTag(Buffer.from(sealed.tag, "base64"));
+    const tag = Buffer.from(sealed.tag, "base64");
+    if (tag.length !== 16) throw new Error("short tag"); // a truncated GCM tag is forgeable (#400)
+    const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(sealed.iv, "base64"), { authTagLength: 16 }).setAAD(Buffer.from(aad));
+    decipher.setAuthTag(tag);
     return Buffer.concat([decipher.update(Buffer.from(sealed.data, "base64")), decipher.final()]).toString("utf8");
   } catch {
     throw new Error("secret could not be decrypted (wrong key or tampered)");

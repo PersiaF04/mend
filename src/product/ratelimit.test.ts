@@ -7,9 +7,14 @@ import { cookieFor, startProduct, TEST_URI } from "./testkit.ts";
 
 const req = (headers: Record<string, string>) => ({ headers, socket: { remoteAddress: "10.0.0.1" } }) as unknown as IncomingMessage;
 
-test("clientIp takes the first forwarded hop, else the socket", () => {
-  assert.equal(clientIp(req({ "x-forwarded-for": "203.0.113.7, 10.1.1.1" })), "203.0.113.7");
-  assert.equal(clientIp(req({})), "10.0.0.1");
+test("clientIp takes the first forwarded hop on Vercel, else the socket", () => {
+  assert.equal(clientIp(req({ "x-forwarded-for": "203.0.113.7, 10.1.1.1" }), { VERCEL: "1" }), "203.0.113.7");
+  assert.equal(clientIp(req({ "x-forwarded-for": "203.0.113.7" }), { MEND_TRUST_PROXY: "1" }), "203.0.113.7");
+  assert.equal(clientIp(req({}), { VERCEL: "1" }), "10.0.0.1");
+});
+
+test("#391: self-hosted, a client-sent x-forwarded-for is ignored", () => {
+  assert.equal(clientIp(req({ "x-forwarded-for": "198.51.100.1" }), {}), "10.0.0.1");
 });
 
 test("a counting failure fails open", async () => {

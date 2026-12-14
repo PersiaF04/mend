@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { connect, ensureIndexes } from "../core/db.ts";
+import { connect, ensureIndexes, waitForSearchIndexes } from "../core/db.ts";
 import { BASIL, WORKFLOWS } from "../impact/fixture.ts";
 import { wire } from "./wire.ts";
 
@@ -11,7 +11,8 @@ test("shipped change → parked incident → approve by proof id → approval re
   const { client, db } = await connect(uri, dbName);
   const wired = await wire(db, { uri, dbName, log: () => {}, env: {} });
   try {
-    await ensureIndexes(db);
+    // Fresh search indexes answer INITIAL_SYNC errors until built; the orchestrator searches at once.
+    if ((await ensureIndexes(db)).search) await waitForSearchIndexes(db);
     await db.collection("workflows").insertMany(WORKFLOWS as never[]);
     const { impacts, incident } = await wired.orchestrator.onChange(BASIL);
     assert.equal(impacts.length, 7);

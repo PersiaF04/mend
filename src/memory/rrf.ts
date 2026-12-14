@@ -41,6 +41,34 @@ export function fuse<T>(
     .map((e, i) => ({ ...e, fused: i + 1 }));
 }
 
+/** One pipeline's part in a fused score: its rank, its weight and what it added. */
+export interface PipelineDetail {
+  pipeline: PipelineName;
+  rank: number;
+  weight: number;
+  /** weight / (k + rank), the RRF term this pipeline added to the fused score. */
+  contribution: number;
+}
+
+/** Why a fix matched, for the UI's Details panel; the same shape for `$rankFusion` and app RRF. */
+export interface ScoreDetails {
+  label: string;
+  fused: number;
+  ranks: Partial<Record<PipelineName, number>>;
+  /** Fused score: the sum of the pipelines' contributions. */
+  value: number;
+  pipelines: PipelineDetail[];
+}
+
+export function scoreDetails(hit: Pick<Ranked<unknown>, "ranks" | "fused">, weights: Weights = DEFAULT_WEIGHTS): ScoreDetails {
+  const pipelines = (["lexical", "semantic"] as const).flatMap((pipeline) => {
+    const rank = hit.ranks[pipeline];
+    return rank === undefined ? [] : [{ pipeline, rank, weight: weights[pipeline], contribution: weights[pipeline] / (RRF_K + rank) }];
+  });
+  const value = pipelines.reduce((s, p) => s + p.contribution, 0);
+  return { label: explain(hit), fused: hit.fused, ranks: hit.ranks, value, pipelines };
+}
+
 /** "lexical #1 · semantic #2 → fused #1"; a pipeline that missed shows "—". */
 export function explain(hit: Pick<Ranked<unknown>, "ranks" | "fused">): string {
   const r = (n?: number) => (n === undefined ? "—" : `#${n}`);
