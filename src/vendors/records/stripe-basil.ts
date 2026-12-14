@@ -21,6 +21,12 @@ export const stripeBasilRecord: VendorChangeRecord = {
       kind: "move",
       guard: "invoice.parent.type === 'subscription_details'",
     },
+    {
+      from: "subscription.current_period_end",
+      to: "items.data[].current_period_end",
+      kind: "move",
+      guard: "Read the period end per subscription item; top-level field removed",
+    },
   ],
   platforms: ["n8n", "make", "zapier"],
 };

@@ -7,7 +7,7 @@
   --torn:oklch(74% 0.15 25); --held:oklch(83% 0.14 152);
   --paper:oklch(98.5% 0.004 250); --paper-ink:oklch(22% 0.03 262); --paper-ink-2:oklch(42% 0.02 262);
   --focus:oklch(90% 0.12 82);
-  --r1:4px; --r2:12px; --pill:999px;
+  --r1:4px; --r2:6px; --r3:8px;
   --dur-press:140ms; --dur-hover:160ms; --ease-out:cubic-bezier(.2,.8,.2,1);
   --sans:Onest,system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
 }
@@ -20,14 +20,14 @@ a{color:inherit}
 
 /* top bar */
 .bar{display:flex;align-items:center;gap:24px;padding:16px 48px}
-.logo{font:800 24px/1 var(--sans);letter-spacing:-.02em;display:flex;align-items:center;gap:8px;text-decoration:none}
+.logo{font:800 24px/1 var(--sans);letter-spacing:-.02em;display:flex;align-items:center;gap:8px;text-decoration:none;min-height:44px}
 .logo svg{width:28px;height:28px}
 .bar .meta{margin-left:auto;font-size:16px;color:var(--ink-2)}
 .ex{display:inline-block;font:600 14px/1 var(--sans);color:var(--on-thread);background:var(--ink-2);border-radius:var(--r1);padding:4px 8px;vertical-align:3px}
 
 .wrap{max-width:1180px;margin:0 auto;padding:24px 48px 64px}
-h1{font:800 clamp(2.25rem,1.6rem + 2vw,3.5rem)/1.06 var(--sans);letter-spacing:-.025em;text-wrap:balance}
-h2{font:600 22px/1.25 var(--sans)}
+h1{font:800 48px/1.06 var(--sans);letter-spacing:-.025em;text-wrap:balance}
+h2{font:600 24px/1.25 var(--sans)}
 .lede{font-size:20px;color:var(--ink-2);margin-top:12px;max-width:56ch}
 .label{font:600 16px/1.2 var(--sans);color:var(--ink-2)}
 
@@ -39,23 +39,25 @@ h2{font:600 22px/1.25 var(--sans)}
 .primary:hover{background:oklch(90% 0.13 82)}
 .ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--rule)}
 .ghost:hover{box-shadow:inset 0 0 0 2px var(--ink-2)}
-.textlink{font:600 17px var(--sans);color:var(--ink);text-decoration:underline;text-decoration-color:var(--thread);text-decoration-thickness:2px;text-underline-offset:4px}
+.textlink{display:inline-flex;align-items:center;min-height:44px;font:600 16px var(--sans);color:var(--ink);text-decoration:underline;text-decoration-color:var(--thread);text-decoration-thickness:2px;text-underline-offset:4px}
 
 /* the team's chat message, drawn plainly (no vendor logo) */
-.msg{background:var(--paper);color:var(--paper-ink);border-radius:var(--r2);padding:16px 24px;display:grid;grid-template-columns:40px 1fr;gap:4px 12px;align-items:start}
-.msg .av{grid-row:span 2;width:40px;height:40px;border-radius:8px;background:oklch(88% 0.03 255);display:grid;place-items:center;font:800 18px/1 var(--sans);color:var(--paper-ink)}
+.msg{background:var(--paper);color:var(--paper-ink);border-radius:var(--r3);padding:16px 24px;display:grid;grid-template-columns:40px 1fr;gap:4px 12px;align-items:start}
+.msg .av{grid-row:span 2;width:40px;height:40px;border-radius:var(--r3);background:oklch(88% 0.03 255);display:grid;place-items:center;font:800 18px/1 var(--sans);color:var(--paper-ink)}
 .msg .who{font:600 16px/1.3 var(--sans)}
-.msg .who small{font-weight:400;color:var(--paper-ink-2);margin-left:6px;font-size:15px}
+.msg .who small{font-weight:400;color:var(--paper-ink-2);margin-left:6px;font-size:14px}
 .msg .say{font-size:20px;line-height:1.35}
-.msg .bad{background:oklch(74% 0.15 25 / .28);box-shadow:inset 0 -2px 0 oklch(55% 0.17 25);padding:0 4px;border-radius:2px}
-.msg .good{background:oklch(83% 0.14 152 / .35);box-shadow:inset 0 -2px 0 oklch(52% 0.13 152);padding:0 4px;border-radius:2px}
+.msg .bad{background:oklch(74% 0.15 25 / .28);box-shadow:inset 0 -2px 0 oklch(55% 0.17 25);padding:0 4px;border-radius:var(--r1)}
+.msg .good{background:oklch(83% 0.14 152 / .35);box-shadow:inset 0 -2px 0 oklch(52% 0.13 152);padding:0 4px;border-radius:var(--r1)}
 
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:0}
 .dot.ok{background:var(--held)} .dot.bad{background:var(--torn)}
 
+@media (min-width:1100px){h1{font-size:56px}}
 @media (max-width:900px){
+  h1{font-size:32px}
   .bar{padding:12px 16px}.bar .meta{font-size:14px}
   .wrap{padding:16px 16px 48px}
-  .lede{font-size:17px}
+  .lede{font-size:18px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

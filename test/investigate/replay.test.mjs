@@ -8,9 +8,10 @@ import {
   recordedTaskIds,
   replay,
 } from "../../src/investigate/replay.ts";
-import { AutocuaRawResultSchema, InvestigationSchema } from "../../src/investigate/types.ts";
+import { InvestigationSchema } from "../../src/core/types.ts";
+import { AutocuaRawResultSchema } from "../../src/investigate/types.ts";
 
-const FIXTURE_URL = new URL("./fixtures/demo-stripe-basil-run.json", import.meta.url);
+const FIXTURE_URL = new URL("../../fixtures/investigate/demo-stripe-basil-run.json", import.meta.url);
 
 test("demo-stripe-basil-run fixture matches autocua raw and emitted Investigation shapes", () => {
   const text = readFileSync(FIXTURE_URL, "utf8");
@@ -25,8 +26,8 @@ test("demo-stripe-basil-run fixture matches autocua raw and emitted Investigatio
   ]);
 
   const parsed = parseAutocuaOutput(text, STRIPE_CHANGELOG_URL);
-  const direct = InvestigationSchema.parse(json);
-  assert.deepEqual(parsed, direct);
+  assert.deepEqual(InvestigationSchema.parse(parsed), parsed, "storable as a core Investigation (#158)");
+  assert.equal(parsed.via, "autocua");
   assert.match(parsed.answer, /invoice\.parent\.subscription_details\.subscription/);
   assert.match(parsed.answer, /invoice\.parent\.type/);
   assert.equal(parsed.sourceUrl, "https://docs.stripe.com/changelog/basil");
@@ -59,7 +60,10 @@ test("replay supports zero delay and rejects unknown tasks or invalid delayMs", 
     sleep: async () => { called = true; },
   });
   assert.equal(called, false);
-  assert.deepEqual(result, loadRecordedRun("stripe-basil").investigation);
+  const { foundAt: _a, ...got } = result;
+  const { foundAt: _b, ...want } = loadRecordedRun("stripe-basil").investigation;
+  assert.deepEqual(got, want);
+  assert.equal(result.via, "recorded", "a replayed run says it is recorded");
 
   await assert.rejects(() => replay("unknown-task", { delayMs: 0 }), /Unknown recorded investigation task/);
   await assert.rejects(() => replay("stripe-basil", { delayMs: -5 }), /delayMs must be a non-negative/);

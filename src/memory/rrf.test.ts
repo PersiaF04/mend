@@ -41,3 +41,15 @@ test("explains a hit for the UI", () => {
   assert.equal(explain({ ranks: { lexical: 1, semantic: 2 }, fused: 1 }), "lexical #1 · semantic #2 → fused #1");
   assert.equal(explain({ ranks: { semantic: 3 }, fused: 2 }), "lexical — · semantic #3 → fused #2");
 });
+
+test("scoreDetails breaks the fused score into each pipeline's weighted term", async () => {
+  const { scoreDetails } = await import("./rrf.ts");
+  const d = scoreDetails({ ranks: { lexical: 1, semantic: 3 }, fused: 1 }, { lexical: 2, semantic: 1 });
+  assert.equal(d.label, "lexical #1 · semantic #3 → fused #1");
+  assert.deepEqual(d.pipelines, [
+    { pipeline: "lexical", rank: 1, weight: 2, contribution: 2 / (RRF_K + 1) },
+    { pipeline: "semantic", rank: 3, weight: 1, contribution: 1 / (RRF_K + 3) },
+  ]);
+  assert.equal(d.value, 2 / (RRF_K + 1) + 1 / (RRF_K + 3));
+  assert.deepEqual(scoreDetails({ ranks: { semantic: 2 }, fused: 4 }).pipelines.map((p) => p.pipeline), ["semantic"]);
+});

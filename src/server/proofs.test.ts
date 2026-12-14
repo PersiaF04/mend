@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { generateFixtures } from "../core/fixtures-runs.ts";
 import { inputsFrom, proposeFix, proveFix } from "./proofs.ts";
 
 const WF = "wf-acme-n8n-send-invoice";
@@ -15,4 +16,19 @@ test("structural fix: 50/50 pass, green", () => {
   const proof = proveFix(fix, inputsFrom([]));
   assert.deepEqual([proof.total, proof.passed, proof.verdict, proof.fixId], [50, 50, "green", fix._id]);
   assert.match(fix.patches[0]!.after, /parent\?\.type === 'subscription_details'/);
+});
+
+test("lane 0's recorded runs are reshaped to Basil: the one-offs go red under the naive rename", () => {
+  const runs = generateFixtures().runs.filter((r) => r.workflowId === WF);
+  const oneOffs = runs.filter((r) => !(r.steps[0]?.output as { body: { data: { object: { subscription?: string } } } }).body.data.object.subscription).length;
+  const naive = proveFix(proposeFix(WF, "naive"), inputsFrom(runs));
+  assert.deepEqual([naive.total, naive.red.length], [runs.length, oneOffs]);
+  assert.ok(oneOffs > 0 && naive.red.every((r) => r.oneOff));
+  assert.equal(proveFix(proposeFix(WF, "structural"), inputsFrom(runs)).passed, runs.length);
+});
+
+test("the demo workflow's recorded runs hold exactly 9 one-offs, so the naive rename is 41/50 on stage", () => {
+  const runs = generateFixtures().runs.filter((r) => r.workflowId === WF);
+  const naive = proveFix(proposeFix(WF, "naive"), inputsFrom(runs));
+  assert.deepEqual([naive.total, naive.passed, naive.red.length], [50, 41, 9]);
 });
