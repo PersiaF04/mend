@@ -24,6 +24,8 @@ export function mongoStore(db: Db): ApiStore {
     proof: (id) => c.proofs.findOne({ _id: id }),
     async shipChange(body) {
       const change = resolveChange(body);
+      // The same vendor version under another id (e.g. seeded) would trip the unique index.
+      await c.vendorChanges.deleteMany({ vendor: change.vendor, version: change.version, _id: { $ne: change._id } });
       // Replace, not insert: re-shipping during rehearsals fires the stream again.
       await c.vendorChanges.replaceOne({ _id: change._id }, change, { upsert: true });
       return { id: change._id };

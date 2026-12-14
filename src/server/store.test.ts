@@ -20,6 +20,9 @@ test("mongoStore ships, re-ships and filters impacts", { skip: !uri && "MONGODB_
     await store.ping();
     assert.deepEqual(await store.shipChange({ _id: BASIL._id }), { id: BASIL._id });
     await store.shipChange({ _id: BASIL._id }); // idempotent for rehearsals
+    await db.collection("vendor_changes").deleteMany({});
+    await db.collection("vendor_changes").insertOne({ ...BASIL, _id: "change-stripe-basil" } as never);
+    await store.shipChange({ _id: BASIL._id }); // the same version seeded under another id
     assert.equal(await db.collection("vendor_changes").countDocuments(), 1);
     await db.collection("impacts").insertMany([{ changeId: BASIL._id }, { changeId: "other" }] as never[]);
     assert.equal((await store.impacts({ changeId: BASIL._id })).length, 1);
