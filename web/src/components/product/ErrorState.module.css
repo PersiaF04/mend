@@ -1,0 +1,45 @@
+.state {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 64px 24px;
+  text-align: center;
+  border-top: 3px solid var(--torn);
+}
+
+.title {
+  font: 600 var(--fs-xl)/1.25 var(--sans);
+}
+
+.detail {
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+  max-width: 48ch;
+}
+
+/* secondary button — the ghost style from design/mend.css */
+.retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 8px;
+  padding: 14px 28px;
+  min-height: 48px;
+  font: 600 var(--fs-md)/1 var(--sans);
+  color: var(--ink);
+  border: 0;
+  border-radius: var(--r2);
+  cursor: pointer;
+  box-shadow: inset 0 0 0 2px var(--rule);
+  transition:
+    box-shadow var(--dur-hover),
+    transform var(--dur-press) var(--ease-out);
+}
+
+.retry:hover {
+  box-shadow: inset 0 0 0 2px var(--ink-2);
+}
+
+.retry:active {
+  transform: scale(0.97);
+}

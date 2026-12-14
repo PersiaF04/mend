@@ -10,7 +10,7 @@ import {
   exactTokens, isRankFusionUnavailable, lexicalPipeline, rankFusionPipeline, ranksFromScoreDetails, semanticPipeline,
   type Document, type LexicalQuery, type SemanticQuery,
 } from "./pipelines.ts";
-import { explain, fuse, type PipelineName } from "./rrf.ts";
+import { DEFAULT_WEIGHTS, explain, fuse, scoreDetails, type PipelineName, type ScoreDetails, type Weights } from "./rrf.ts";
 
 /** Anything that embeds like Voyage: the real VoyageEmbedder or lane 0's FakeVoyage. */
 export interface Embedder {
@@ -29,6 +29,8 @@ export interface SimilarHit {
   ranks: Partial<Record<PipelineName, number>>;
   /** "lexical #1 · semantic #2 → fused #1" */
   label: string;
+  /** Per-pipeline rank, weight and contribution: why this past fix matched. */
+  scoreDetails: ScoreDetails;
 }
 
 export interface SimilarResult {
@@ -46,9 +48,10 @@ export function failureQuery(f: Pick<Failure, "message" | "fieldPath" | "vendor"
 
 export async function similar(
   failure: Pick<Failure, "message" | "fieldPath" | "vendor">,
-  deps: { fixes: FixStore; embedder: Embedder; limit?: number },
+  deps: { fixes: FixStore; embedder: Embedder; limit?: number; weights?: Weights },
 ): Promise<SimilarResult> {
   const limit = deps.limit ?? 5;
+  const weights = deps.weights ?? DEFAULT_WEIGHTS;
   const text = failureQuery(failure);
   const tokens = [...new Set([...(failure.fieldPath ? [failure.fieldPath] : []), ...exactTokens(text)])];
   const [vector] = await deps.embedder.embed([text], "query");
@@ -58,10 +61,11 @@ export async function similar(
   const semantic: SemanticQuery = { index: FIXES_VECTOR_INDEX.name!, path: "embedding", vector: vector!, limit: limit * 2 };
 
   try {
-    const docs = await deps.fixes.aggregate(rankFusionPipeline(lexical, semantic, limit, HIDE)).toArray();
+    const docs = await deps.fixes.aggregate(rankFusionPipeline(lexical, semantic, limit, HIDE, weights)).toArray();
     const hits = docs.map(({ _score, _scoreDetails, ...fix }, i) => {
       const ranks = ranksFromScoreDetails(_scoreDetails);
-      return { fix: fix as Fix, score: Number(_score ?? 0), fused: i + 1, ranks, label: explain({ ranks, fused: i + 1 }) };
+      const details = scoreDetails({ ranks, fused: i + 1 }, weights);
+      return { fix: fix as Fix, score: Number(_score ?? 0), fused: i + 1, ranks, label: details.label, scoreDetails: details };
     });
     return { method: "rankFusion", note: "Fused on Atlas by $rankFusion (Atlas Search + Vector Search).", hits };
   } catch (err) {
@@ -73,8 +77,8 @@ export async function similar(
     deps.fixes.aggregate([...lexicalPipeline(lexical), hide]).toArray(),
     deps.fixes.aggregate([...semanticPipeline(semantic), hide]).toArray(),
   ]);
-  const hits = fuse({ lexical: lex, semantic: sem }, (d) => String(d._id))
+  const hits = fuse({ lexical: lex, semantic: sem }, (d) => String(d._id), weights)
     .slice(0, limit)
-    .map((r) => ({ fix: r.doc as Fix, score: r.score, fused: r.fused, ranks: r.ranks, label: explain(r) }));
+    .map((r) => ({ fix: r.doc as Fix, score: r.score, fused: r.fused, ranks: r.ranks, label: explain(r), scoreDetails: scoreDetails(r, weights) }));
   return { method: "app-rrf", note: "$rankFusion unavailable here; ran Atlas Search and Vector Search, fused in the app (RRF, k = 60).", hits };
 }
