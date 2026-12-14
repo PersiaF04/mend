@@ -1,5 +1,6 @@
 import { NavLink, Route, Routes } from "react-router-dom";
 import { Placeholder } from "./components/Placeholder.tsx";
+import { Clients } from "./routes/product/clients.tsx";
 import styles from "./App.module.css";
 
 /** Demo pages — devin ports the raw web/*.html versions into these slots. */
@@ -15,7 +16,7 @@ const demoRoutes = [
  */
 const productRoutes = [
   { path: "/activity", name: "Activity", element: <Placeholder name="Activity" /> },
-  { path: "/clients", name: "Clients", element: <Placeholder name="Clients" /> },
+  { path: "/clients", name: "Clients", element: <Clients /> },
   { path: "/connections", name: "Connections", element: <Placeholder name="Connections" /> },
   { path: "/onboarding/client", name: "Add a client", element: <Placeholder name="Add a client" /> },
   { path: "/onboarding/connect", name: "Connect a platform", element: <Placeholder name="Connect a platform" /> },
