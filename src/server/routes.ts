@@ -1,0 +1,75 @@
+/**
+ * Routes served by other lanes' services, injected at startup. A service that isn't
+ * wired yet answers 501, which the e2e storyline reports as pending, not failed.
+ */
+import type { IncomingMessage, ServerResponse } from "node:http";
+import type { Decision } from "../agent/ports.ts";
+
+export class HttpError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export interface Services {
+  /** Lane 2: hybrid search over the fix memory; each result carries `scoreDetails`. */
+  search?(q: string): Promise<unknown[]>;
+  /** Lane 2: fixes that match a stored failure, best first (each has the fix's `_id`). */
+  failureMatches?(failureId: string): Promise<unknown[]>;
+  /** Lane 4: replay recorded runs through a naive or structural fix. */
+  prove?(input: { workflowId: string; fix: "naive" | "structural" }): Promise<unknown>;
+  /** Lane 5: approve a proof; returns the approval (with `fixId`). */
+  approve?(input: { proofId: string; by: string }): Promise<unknown>;
+  approvals?(): Promise<unknown[]>;
+  /** Lane 7: inject the second, similar break; returns its failure id. */
+  secondBreak?(): Promise<{ failureId: string }>;
+  /** The orchestrator: an incident's state, and a person's decision on it. */
+  incident?(changeId: string): Promise<unknown>;
+  decide?(changeId: string, decision: Decision): Promise<unknown>;
+}
+
+type Send = (res: ServerResponse, status: number, body: unknown) => void;
+export type Route = [method: string, pattern: RegExp, handler: (req: IncomingMessage, res: ServerResponse, param: string) => Promise<void>];
+
+const str = (body: Record<string, unknown>, key: string): string => {
+  const v = body[key];
+  if (typeof v !== "string" || !v) throw new HttpError(400, `${key} is required`);
+  return v;
+};
+
+export function serviceRoutes(s: Services, h: { send: Send; readJson(req: IncomingMessage): Promise<unknown>; guard(req: IncomingMessage): void }): Route[] {
+  const need = <K extends keyof Services>(k: K): NonNullable<Services[K]> => {
+    const fn = s[k];
+    if (!fn) throw new HttpError(501, `${k} is not wired yet`);
+    return fn.bind(s) as NonNullable<Services[K]>;
+  };
+  const body = async (req: IncomingMessage) => ((await h.readJson(req)) ?? {}) as Record<string, unknown>;
+  const query = (req: IncomingMessage, key: string) => new URL(req.url ?? "/", "http://mend").searchParams.get(key) ?? "";
+
+  return [
+    ["GET", /^\/api\/search$/, async (req, res) => h.send(res, 200, { results: await need("search")(query(req, "q")) })],
+    ["GET", /^\/api\/failures\/([\w.-]+)\/matches$/, async (_q, res, id) => h.send(res, 200, { results: await need("failureMatches")(id) })],
+    ["POST", /^\/api\/proofs$/, async (req, res) => {
+      const b = await body(req);
+      const fix = str(b, "fix");
+      if (fix !== "naive" && fix !== "structural") throw new HttpError(400, "fix is naive or structural");
+      h.send(res, 201, await need("prove")({ workflowId: str(b, "workflowId"), fix }));
+    }],
+    ["POST", /^\/api\/approvals$/, async (req, res) => {
+      h.guard(req);
+      const b = await body(req);
+      h.send(res, 201, await need("approve")({ proofId: str(b, "proofId"), by: typeof b.by === "string" ? b.by : "in-app" }));
+    }],
+    ["GET", /^\/api\/approvals$/, async (_q, res) => h.send(res, 200, { approvals: await need("approvals")() })],
+    ["POST", /^\/api\/demo\/second-break$/, async (req, res) => (h.guard(req), h.send(res, 202, await need("secondBreak")()))],
+    ["GET", /^\/api\/incidents\/([\w.-]+)$/, async (_q, res, id) => h.send(res, 200, await need("incident")(id))],
+    ["POST", /^\/api\/incidents\/([\w.-]+)\/decision$/, async (req, res, id) => {
+      h.guard(req);
+      const b = await body(req);
+      if (typeof b.approved !== "boolean") throw new HttpError(400, "approved must be true or false");
+      h.send(res, 200, await need("decide")(id, { approved: b.approved, by: typeof b.by === "string" ? b.by : "in-app" }));
+    }],
+  ];
+}
