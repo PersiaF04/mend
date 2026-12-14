@@ -7,7 +7,7 @@ import { productRouter, type ProductDeps } from "../server/routes/product.ts";
 export const TEST_URI = process.env.MONGODB_TEST_URI;
 export const SECRET_ENV = { MEND_SESSION_SECRET: "t".repeat(40), MEND_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64") };
 
-export interface Reply { status: number; json: any; cookie?: string; location?: string }
+export interface Reply { status: number; json: any; cookie?: string; cookies: string[]; location?: string }
 
 export async function startProduct(opts: Omit<ProductDeps, "db"> = {}) {
   const { client, db } = await connect(TEST_URI, `mend_product_${Date.now()}_${Math.floor(Math.random() * 1e6)}`);
@@ -22,8 +22,9 @@ export async function startProduct(opts: Omit<ProductDeps, "db"> = {}) {
       body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body),
     });
     const text = await r.text();
-    const set = r.headers.get("set-cookie");
-    return { status: r.status, json: text ? JSON.parse(text) : null, cookie: set?.split(";")[0], location: r.headers.get("location") ?? undefined };
+    const cookies = r.headers.getSetCookie().map((c) => c.split(";")[0] ?? "");
+    const session = cookies.find((c) => c.startsWith("mend_session=")) ?? cookies[0];
+    return { status: r.status, json: text ? JSON.parse(text) : null, cookie: session, cookies, location: r.headers.get("location") ?? undefined };
   }
   const close = async () => (server.close(), await db.dropDatabase().catch(() => {}), await client.close());
   return { db, call, close };
