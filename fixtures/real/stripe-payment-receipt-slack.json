@@ -1,0 +1,19 @@
+{
+  "id": "tpl-stripe-charge-slack-02",
+  "name": "Post Stripe charge receipts to Slack",
+  "active": false,
+  "nodes": [
+    {
+      "id": "n1", "name": "Stripe Charge Succeeded", "type": "n8n-nodes-base.stripeTrigger", "typeVersion": 1, "position": [0, 0],
+      "parameters": { "events": ["charge.succeeded"] }
+    },
+    {
+      "id": "n2", "name": "Post Receipt to Slack", "type": "n8n-nodes-base.slack", "typeVersion": 2.2, "position": [240, 0],
+      "parameters": { "channel": "#billing-alerts", "text": "=Charge {{ $json.data.object.id }} paid: {{ $json.data.object.amount }}" }
+    }
+  ],
+  "connections": {
+    "Stripe Charge Succeeded": { "main": [[{ "node": "Post Receipt to Slack", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}
