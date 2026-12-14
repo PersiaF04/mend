@@ -1,5 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { generate, stale } from "./index.ts";
 import { spliceReadme } from "./readme.ts";
 
@@ -20,4 +22,11 @@ test("the README's Architecture section is replaced and nothing else", () => {
   const readme = "# Mend\n\nintro\n\n## Architecture\n\nold picture\n\n## License\n\nMIT\n";
   assert.equal(spliceReadme(readme, "## Architecture\n\nnew\n\n"), "# Mend\n\nintro\n\n## Architecture\n\nnew\n\n## License\n\nMIT\n");
   assert.throws(() => spliceReadme("# Mend\n", "x"), /no ## Architecture/);
+});
+
+test("overview.svg was rendered from the current overview.excalidraw", () => {
+  const scene = generate()["overview.excalidraw"];
+  const svg = readFileSync(new URL("../../docs/architecture/overview.svg", import.meta.url), "utf8");
+  const want = `sha256:${createHash("sha256").update(scene).digest("hex")}`;
+  assert.ok(svg.startsWith(`<!-- overview.excalidraw ${want} -->`), "run `npm run diagrams -- --svg` (or commit the overview-svg artifact) and commit overview.svg");
 });
