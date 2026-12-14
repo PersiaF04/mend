@@ -9,12 +9,14 @@ import { createAgent } from "../agent/agent.ts";
 import { openCheckpointer } from "../agent/default.ts";
 import { demoPorts } from "../agent/demo-ports.ts";
 import { platformAppliers } from "../approve/appliers.ts";
-import { makeApprover } from "../approve/approve.ts";
+import { makeApprover, type DecideInput } from "../approve/approve.ts";
+import { mongoNonces } from "../approve/phoneLink.ts";
 import { collections } from "../core/db.ts";
 import { resetDemo } from "../demo/reset.ts";
 import type { Fix, Investigation } from "../core/types.ts";
 import { analyzeChange } from "../impact/analyze.ts";
 import { rememberFix } from "../memory/remember.ts";
+import { interactivityHandler } from "../notify/slack/interactivity.ts";
 import { similar, toMatches, type Embedder, type SimilarResult } from "../memory/similar.ts";
 import type { Logger } from "./log.ts";
 import { createOrchestrator, mongoIncidents, stagePorts } from "./orchestrator.ts";
@@ -136,6 +138,32 @@ export async function wire(db: Db, opts: WireOptions) {
     },
     incident: (changeId) => orchestrator.incident(changeId),
     decide: (changeId, decision) => orchestrator.decide(changeId, decision),
+    // Slack's Approve/Reject buttons (#299). Closed (501) until SLACK_SIGNING_SECRET is set.
+    ...(env.SLACK_SIGNING_SECRET && {
+      slackInteractions: interactivityHandler({
+        secret: env.SLACK_SIGNING_SECRET,
+        approvers: (env.MEND_SLACK_APPROVERS ?? "").split(",").map((s) => s.trim()).filter(Boolean),
+        once: mongoNonces(db),
+        getProof: async (id) => (await c.proofs.findOne({ _id: id })) ?? undefined,
+        // A remembered fix, or the one a parked incident is waiting on.
+        async getFix(id) {
+          const known = await c.fixes.findOne({ _id: id });
+          if (known) return known;
+          const proof = await c.proofs.findOne({ fixId: id });
+          const changeId = proof && (await orchestrator.changeForProof(proof._id));
+          const fix = changeId ? ((await orchestrator.incident(changeId)).state as { fix?: Fix } | undefined)?.fix : undefined;
+          return fix?._id === id ? fix : undefined;
+        },
+        // A parked incident resumes (it records the approval); otherwise the approver decides directly.
+        approver: {
+          async decide(input: DecideInput) {
+            const changeId = await orchestrator.changeForProof(input.proofId);
+            if (changeId) return orchestrator.decide(changeId, { decision: input.decision, by: input.by, channel: "slack" });
+            return approver.decide(input);
+          },
+        },
+      }),
+    }),
   };
   return { orchestrator, services, close: checkpointer.close };
 }
