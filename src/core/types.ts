@@ -318,3 +318,29 @@ export const IncidentSchema = z.object({
   summary: z.string(),
 });
 export type Incident = z.infer<typeof IncidentSchema>;
+
+// ---- analytics responses (GET /api/stats/overview, /api/clients/:id/reliability, /api/vendors/upcoming) ----
+
+/** One UTC day of a series: runs, failed runs, that day's uptime and the 7-day rolling uptime (0..1). */
+export const SeriesPointSchema = z.object({
+  day: when,
+  runs: z.number().int().nonnegative(),
+  failed: z.number().int().nonnegative(),
+  uptime: z.number().min(0).max(1),
+  uptime7d: z.number().min(0).max(1),
+});
+export type SeriesPoint = z.infer<typeof SeriesPointSchema>;
+
+export const StatsOverviewSchema = z.object({
+  workflowsGuarded: z.number().int().nonnegative(),
+  breaksCaughtBeforeCustomers: z.number().int().nonnegative(),
+  breaksTotal: z.number().int().nonnegative(),
+  meanMinutesToProvenFix: z.number().nonnegative().nullable(), // null until a break has been caught
+  hoursSaved: z.number().nonnegative(),
+  /** How hoursSaved is counted, in plain words for a "Details" disclosure. */
+  hoursSavedBasis: z.string(),
+  runs90d: z.number().int().nonnegative(),
+  uptime90d: z.number().min(0).max(1),
+  series: z.array(SeriesPointSchema), // 90 days, densified: one point per day
+});
+export type StatsOverview = z.infer<typeof StatsOverviewSchema>;

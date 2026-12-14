@@ -15,6 +15,7 @@ import { ensureProductIndexes, productCollections } from "../../product/db.ts";
 import { DEMO_USER } from "../../product/demo.ts";
 import { HttpError, sendError } from "../../product/http.ts";
 import { rateLimit } from "../../product/ratelimit.ts";
+import { statsRoutes } from "../../product/stats.ts";
 import { clientRoutes } from "../../product/clients.ts";
 import { connectionRoutes } from "../../product/connections.ts";
 import { inviteRoutes } from "../../product/invites.ts";
@@ -51,7 +52,7 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
 
 export function productRouter(deps: ProductDeps) {
   const env = deps.env ?? process.env;
-  const routes: Route[] = [...authRoutes, ...githubRoutes, ...workspaceRoutes, ...inviteRoutes, ...clientRoutes, ...connectionRoutes, ...auditRoutes];
+  const routes: Route[] = [...authRoutes, ...githubRoutes, ...workspaceRoutes, ...inviteRoutes, ...clientRoutes, ...connectionRoutes, ...auditRoutes, ...statsRoutes];
   return async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
     const url = new URL(req.url ?? "/", "http://mend");
     for (const [method, pattern, handler] of routes) {
