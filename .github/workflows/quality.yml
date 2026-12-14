@@ -35,6 +35,8 @@ jobs:
           npm ci && npm run build -w web || (cd web && npm install --no-audit --no-fund && npm run build)
       - run: npm install --no-package-lock --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
+      - name: Gate unit tests
+        run: npm test
       - name: Audit pages
         id: audit
         continue-on-error: true
