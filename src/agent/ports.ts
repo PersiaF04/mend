@@ -1,14 +1,14 @@
 /**
  * The agent's view of the other lanes. Each node calls one port; the real
  * implementations live in their own lanes (impact, investigate, memory, proof,
- * approve) and are wired in by whoever builds the agent. Until they land,
- * `stubPorts` returns the Stripe Basil demo answers so the graph runs end to end.
+ * approve). Until they're wired in, `stubPorts` returns the Stripe Basil demo
+ * answers as valid src/core/types.ts documents, so the graph runs end to end.
  *
- * Values are kept as plain JSON: the checkpointer stores them in Atlas while
- * the agent waits for a person. Typed loosely on purpose; once the contract in
- * src/core/types.ts lands these narrow to its Impact, Investigation, Fix, Proof.
+ * Values are checkpointed (MongoDBSaver: Atlas) while the agent waits for a
+ * person, and Dates come back from a checkpoint as ISO strings, so the graph
+ * re-parses state through the core schemas before handing it to a port.
  */
-export type Json = Record<string, unknown>;
+import type { Fix, Impact, Investigation, Proof } from "../core/types.ts";
 
 /** A person's answer at the approval step, from Slack or the in-app button. */
 export interface Decision {
@@ -17,46 +17,67 @@ export interface Decision {
   note?: string;
 }
 
-export interface AgentPorts {
-  /** Every (workflow, node, field) the vendor change touches. */
-  impacts(changeId: string): Promise<Json[]>;
-  /** Why it breaks and what replaced the field, with a source URL. */
-  investigate(changeId: string, impacts: Json[]): Promise<Json>;
-  /** Past breaks like this one, from fix memory (memory lane `similar`). */
-  similar(investigation: Json): Promise<Json[]>;
-  /** The patched workflow, reusing a remembered fix when one matches. */
-  fix(investigation: Json, matches: Json[]): Promise<Json>;
-  /** Replay recorded runs: old version red, patched version green. */
-  prove(fix: Json): Promise<Json>;
-  /** Push the approved patch to the platforms. */
-  apply(fix: Json, decision: Decision): Promise<Json>;
-  /** Write the approved fix back to memory (memory lane `rememberFix`). */
-  remember(fix: Json, proof: Json): Promise<void>;
+/** What applying the patch did on each platform. */
+export interface Applied {
+  workflowId: string;
+  applied: boolean;
+  detail?: string;
 }
 
+export interface AgentPorts {
+  /** Every (workflow, node, field) the vendor change touches. */
+  impacts(changeId: string): Promise<Impact[]>;
+  /** Why it breaks and what replaced the field, with a source URL. */
+  investigate(changeId: string, impacts: Impact[]): Promise<Investigation>;
+  /** Past fixes like this one, from fix memory (memory lane `similar`). */
+  similar(investigation: Investigation): Promise<Fix[]>;
+  /** The patched workflow, reusing a remembered fix when one matches. */
+  fix(investigation: Investigation, matches: Fix[]): Promise<Fix>;
+  /** Replay recorded runs: old version red, patched version green. */
+  prove(fix: Fix): Promise<Proof>;
+  /** Push the approved patch to the platforms. */
+  apply(fix: Fix, decision: Decision): Promise<Applied>;
+  /** Write the approved fix back to memory (memory lane `rememberFix`). */
+  remember(fix: Fix, proof: Proof): Promise<void>;
+}
+
+const WF = "wf-acme-n8n-send-invoice";
 const BASIL_TO = "invoice.parent.subscription_details.subscription";
+const at = new Date("2026-12-15T09:00:00Z");
 
 /** Canned answers for the Stripe Basil break, so the graph runs with no other lane. */
 export const stubPorts: AgentPorts = {
   async impacts(changeId) {
-    return [{ changeId, workflowId: "wf-acme-n8n-send-invoice", node: "Stripe Trigger", fieldPath: "invoice.subscription" }];
+    return [{ _id: `imp-${changeId}-1`, changeId, workflowId: WF, client: "acme-gym", platform: "n8n", node: "Map invoice to deal", fieldPath: "invoice.subscription", severity: "high", detectedAt: at }];
   },
   async investigate(changeId) {
     return {
-      changeId,
-      from: "invoice.subscription",
-      to: BASIL_TO,
+      _id: `inv-${changeId}`,
+      question: "find what replaced invoice.subscription in Stripe's Basil changelog",
+      answer: `invoice.subscription moved to ${BASIL_TO}, set only when invoice.parent.type is subscription_details`,
+      replacementFieldPath: BASIL_TO,
       sourceUrl: "https://docs.stripe.com/changelog/basil",
+      via: "recorded",
+      foundAt: at,
     };
   },
   async similar() {
     return [];
   },
   async fix(investigation) {
-    return { changeId: investigation.changeId, workflowId: "wf-acme-n8n-send-invoice", reads: BASIL_TO, guard: "invoice.parent.type" };
+    return {
+      _id: `fix-${investigation._id}`,
+      workflowId: WF,
+      kind: "structural",
+      summary: "Read the subscription id from invoice.parent, and route one-off invoices to a one-off sale.",
+      searchText: `invoice.subscription ${BASIL_TO} stripe basil`,
+      patches: [{ node: "Map invoice to deal", before: "{{ $json.body.data.object.subscription }}", after: `{{ $json.body.data.object.parent?.type === 'subscription_details' ? $json.body.data.object.${BASIL_TO.slice(8)} : null }}` }],
+      createdAt: at,
+    };
   },
   async prove(fix) {
-    return { workflowId: fix.workflowId, before: { passed: 0, failed: 5 }, after: { passed: 5, failed: 0 } };
+    const runs = [1, 2, 3, 4, 5].map((n) => ({ runId: `run-${n}`, passed: true, checks: [{ name: "subscription id present", passed: true }] }));
+    return { _id: `proof-${fix._id}`, fixId: fix._id, workflowId: fix.workflowId, mode: "offline", runs, passed: 5, failed: 0, verdict: "green", createdAt: at };
   },
   async apply(fix) {
     return { workflowId: fix.workflowId, applied: true };

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { Command, MemorySaver } from "@langchain/langgraph";
 import { buildGraph, type ApprovalRequest } from "./graph.ts";
 import { stubPorts } from "./ports.ts";
+import { FixSchema, ImpactSchema, InvestigationSchema, ProofSchema } from "../core/types.ts";
 
 const cfg = (thread_id: string) => ({ configurable: { thread_id } });
 
@@ -13,7 +14,7 @@ test("stops at approve with the patch and proof, before applying", async () => {
   assert.deepEqual(snap.next, ["approve"]);
   const request = snap.tasks[0]?.interrupts[0]?.value as ApprovalRequest;
   assert.equal(request.changeId, "chg-stripe-basil");
-  assert.equal(request.patch.reads, "invoice.parent.subscription_details.subscription");
+  assert.match(request.patch.patches[0]!.after, /parent\.subscription_details\.subscription/);
   assert.equal(snap.values.applied, undefined);
 });
 
@@ -31,4 +32,12 @@ test("reject ends without applying", async () => {
   const done = await graph.invoke(new Command({ resume: { approved: false } }), cfg("g3"));
   assert.equal(done.applied, undefined);
   assert.deepEqual((await graph.getState(cfg("g3"))).next, []);
+});
+
+test("the stubs are valid core documents", async () => {
+  const [impact] = await stubPorts.impacts("chg-stripe-basil");
+  const inv = InvestigationSchema.parse(await stubPorts.investigate("chg-stripe-basil", [impact!]));
+  const fix = FixSchema.parse(await stubPorts.fix(inv, []));
+  ImpactSchema.parse(impact);
+  ProofSchema.parse(await stubPorts.prove(fix));
 });
