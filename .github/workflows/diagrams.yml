@@ -29,10 +29,14 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+    # Runs on main one at a time, each from the newest main, so two pushes never race to commit the SVG.
+    concurrency:
+      group: svg-${{ github.event_name == 'push' && 'main' || github.ref }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          ref: ${{ github.event_name == 'push' && 'main' || '' }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
