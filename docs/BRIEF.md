@@ -28,6 +28,14 @@ Sponsor fit: MongoDB Atlas plus Voyage AI are the core, not an add-on.
 6. **Approve:** a Slack message shows the before and after, with one Approve button. Approve applies the patch to n8n and records it in `approvals`.
 7. **Stretch, only after 1–6 run:** a UI bot breaks because a button moved. AutoCua finds it by intent, and Mend updates the step.
 
+## Wow layer (build in this order, only once steps 1–6 run end to end)
+1. **Blast radius before the break:** a vendor change lands, and Mend lights up every affected workflow across 3 clients and 3 platforms (n8n, Make, Zapier as recorded fixtures) before any of them fails. It's one live map, the opening shot of the demo.
+2. **The judge pulls the trigger:** a QR code on screen opens a phone page with one button, "Ship the Stripe change". The judge presses it, and the room watches Mend react.
+3. **Live from MongoDB change streams:** the UI updates from Atlas change streams, not polling. Every stage (flagged, matched, proved, approved) appears the moment it's written.
+4. **The second time is instant:** a second, similar break arrives and is matched from memory and fixed in seconds. A timer shows "first fix 90 s, this one 4 s".
+5. **The silent-wrong-data catch:** a run reports success but writes a null subscription id. Mend's business checks flag it, which no platform does.
+6. **Approve from the phone on stage:** the Slack Approve happens on Persia's phone, and the fix applies across all platforms at once.
+
 ## Rules
 - **Usable from the first merge:** the path must run with fakes from the first PR (fake n8n, fake Slack, recorded AutoCua output, local Mongo or an Atlas free cluster), so the demo never depends on all the live services at once. There's an offline replay mode for the stage.
 - **The first PR is the contract:** shared types (`Run`, `Failure`, `Investigation`, `Fix`, `Proof`, `Approval`), the Mongo collections and indexes, and the fake adapters. Nothing consumes the contract before it lands.
