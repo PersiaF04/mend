@@ -37,7 +37,7 @@ test("reject ends without applying", async () => {
 test("the stubs are valid core documents", async () => {
   const [impact] = await stubPorts.impacts("chg-stripe-basil");
   const inv = InvestigationSchema.parse(await stubPorts.investigate("chg-stripe-basil", [impact!]));
-  const fix = FixSchema.parse(await stubPorts.fix(inv, []));
+  const fix = FixSchema.parse(await stubPorts.fix(inv, [], [impact!]));
   ImpactSchema.parse(impact);
   ProofSchema.parse(await stubPorts.prove(fix));
 });
