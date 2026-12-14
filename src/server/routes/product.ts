@@ -7,6 +7,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Db } from "mongodb";
 import { z } from "zod";
 import type { Member, Role } from "../../core/types.ts";
+import { githubRoutes } from "../../auth/github.ts";
 import { authRoutes } from "../../auth/routes.ts";
 import { requireRole, requireSession, sessionSecret, type Session } from "../../auth/session.ts";
 import { ensureProductIndexes, productCollections } from "../../product/db.ts";
@@ -44,7 +45,7 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
 
 export function productRouter(deps: ProductDeps) {
   const env = deps.env ?? process.env;
-  const routes: Route[] = [...authRoutes];
+  const routes: Route[] = [...authRoutes, ...githubRoutes];
   return async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
     const url = new URL(req.url ?? "/", "http://mend");
     for (const [method, pattern, handler] of routes) {
