@@ -22,7 +22,7 @@ export interface AutoCuaFixture {
   standInNote?: string;
 }
 
-const DEFAULT_FIXTURES_DIR = new URL("../../test/investigate/fixtures/", import.meta.url);
+const DEFAULT_FIXTURES_DIR = new URL("../../fixtures/investigate/", import.meta.url);
 
 export const INVESTIGATION_TASKS: readonly InvestigationTask[] = [
   {

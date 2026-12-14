@@ -3,6 +3,7 @@ import { collections } from "../core/db.ts";
 import { VendorChangeSchema, type VendorChange } from "../core/types.ts";
 import { BASIL } from "../core/fixtures-runs.ts";
 import type { ApiStore } from "./app.ts";
+import { enqueue } from "./jobs.ts";
 
 /**
  * Changes the phone page and the e2e storyline can ship by id alone: lane 0's, the same
@@ -33,6 +34,8 @@ export function mongoStore(db: Db, opts: { onShip?(change: VendorChange): Promis
       const change = resolveChange(body);
       // The same vendor version under another id (e.g. seeded) would trip the unique index.
       await c.vendorChanges.deleteMany({ vendor: change.vendor, version: change.version, _id: { $ne: change._id } });
+      // The job first: the change stream that fires on the write below claims it (#155).
+      await enqueue(db, change._id);
       // Replace, not insert: re-shipping during rehearsals fires the stream again.
       await c.vendorChanges.replaceOne({ _id: change._id }, change, { upsert: true });
       await opts.onShip?.(change);
