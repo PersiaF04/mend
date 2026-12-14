@@ -133,6 +133,7 @@ export function createHandler(opts: AppOptions) {
       } catch (err) {
         if (err instanceof HttpError) return send(res, err.status, { error: err.message });
         if ((err as Error).name === "UnknownIncident") return send(res, 404, { error: (err as Error).message });
+        if ((err as Error).name === "AlreadyDecided") return send(res, 409, { error: (err as Error).message });
         const bad = err instanceof SyntaxError || (err as Error).name === "ZodError" || (err as Error).message === "body too large";
         return send(res, bad ? 400 : 500, { error: (err as Error).message });
       }
