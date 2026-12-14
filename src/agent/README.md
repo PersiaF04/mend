@@ -41,10 +41,11 @@ interface ApprovalRequest { changeId: string; patch: Fix; proof: Proof } // Fix,
 
 ## Wiring real lanes
 
-`defaultAgent(ports)` takes an `AgentPorts` (see `ports.ts`), typed with the core contract (`Impact`, `Investigation`, `Fix`, `Proof`). Until the impact,
-investigate, memory and proof lanes land, `stubPorts` returns the Stripe Basil
-demo answers. For your own checkpointer, use
-`createAgent(ports, checkpointer)` from `agent.ts`.
+`defaultAgent(ports)` takes an `AgentPorts` (see `ports.ts`), typed with the core contract (`Impact`, `Investigation`, `Fix`, `Proof`).
+It defaults to `demoPorts` (`demo-ports.ts`): impacts from `src/impact` over its
+fixture, the investigation from `src/investigate`'s recorded AutoCua run, and
+`stubPorts` for memory, fix, proof and apply until those are wired. For your
+own checkpointer, use `createAgent(ports, checkpointer)` from `agent.ts`.
 
 ## Tests
 
