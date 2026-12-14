@@ -45,3 +45,23 @@ test("shipped change → parked incident → approve by proof id → approval re
     await client.close();
   }
 });
+
+test("a fix proved on one instance is approved on another (#292)", { skip: !uri && "MONGODB_TEST_URI not set", timeout: 60_000 }, async () => {
+  const dbName = `mend_wire2_${Date.now()}`;
+  const { client, db } = await connect(uri, dbName);
+  // Two Vercel instances: same database, no shared memory.
+  const [a, b] = [await wire(db, { uri, dbName, log: () => {}, env: {} }), await wire(db, { uri, dbName, log: () => {}, env: {} })];
+  try {
+    await ensureIndexes(db);
+    await db.collection("workflows").insertMany(WORKFLOWS as never[]);
+    const green = (await a.services.prove!({ workflowId: "wf-acme-n8n-send-invoice", fix: "structural" })) as { _id: string; fixId: string };
+    const approval = (await b.services.approve!({ proofId: green._id, by: "e2e" })) as { fixId: string; decision: string };
+    assert.equal(approval.decision, "approved");
+    assert.equal(approval.fixId, green.fixId);
+    assert.equal(await db.collection("proposed_fixes").countDocuments(), 0, "the proposal is cleared once approved");
+  } finally {
+    await Promise.all([a.close(), b.close()]);
+    await db.dropDatabase().catch(() => {});
+    await client.close();
+  }
+});

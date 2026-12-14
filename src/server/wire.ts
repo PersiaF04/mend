@@ -42,7 +42,6 @@ export async function wire(db: Db, opts: WireOptions) {
     appliers: platformAppliers(env),
   });
   const proofOf = new Map<string, string>(); // fixId → latest proofId
-  const proposed = new Map<string, Fix>(); // fixes proposed over HTTP, by id, until approved
   // The flywheel: an approved fix becomes searchable for the next break.
   const remember = (fix: Fix) =>
     rememberFix(fix, { fixes: c.fixes, embedder, timeoutMs: 10_000 }).then(
@@ -84,7 +83,8 @@ export async function wire(db: Db, opts: WireOptions) {
     },
     async prove({ workflowId, fix: kind }) {
       const fix = proposeFix(workflowId, kind);
-      proposed.set(fix._id, fix);
+      // In Atlas, not memory: the approve request may land on another instance (#88, #292).
+      await c.proposedFixes.replaceOne({ _id: fix._id }, fix, { upsert: true });
       const proof = proveFix(fix, inputsFrom(await c.runs.find({ workflowId }).sort({ startedAt: 1 }).toArray()));
       const { total: _t, red: _r, ...doc } = proof;
       await c.proofs.replaceOne({ _id: doc._id }, doc, { upsert: true }); // → "proved" over SSE
@@ -104,11 +104,11 @@ export async function wire(db: Db, opts: WireOptions) {
       const proof = await c.proofs.findOne({ _id: proofId });
       if (!proof) throw new HttpError(404, `no proof ${proofId}`);
       if (proof.verdict !== "green") throw new HttpError(409, "only a green proof can be approved");
-      const fix = proposed.get(proof.fixId) ?? (await c.fixes.findOne({ _id: proof.fixId }));
+      const fix = (await c.proposedFixes.findOne({ _id: proof.fixId })) ?? (await c.fixes.findOne({ _id: proof.fixId }));
       if (!fix) throw new HttpError(404, `no fix ${proof.fixId}`);
       const { approval, applied } = await approver.decide({ fix, proofId, decision: "approved", by, channel: "app" });
       await remember({ ...fix, approvedBy: by, approvedAt: approval.decidedAt });
-      proposed.delete(fix._id);
+      await c.proposedFixes.deleteOne({ _id: fix._id });
       return { ...approval, applied };
     },
     secondBreak: () => secondBreak(db),

@@ -14,6 +14,8 @@ export const COLLECTIONS = {
   failures: "failures",
   investigations: "investigations",
   fixes: "fixes",
+  /** Fixes proposed over HTTP, kept until approved, so any instance can approve them (#292). */
+  proposedFixes: "proposed_fixes",
   proofs: "proofs",
   approvals: "approvals",
   resumeClaims: "resume_claims",
@@ -29,6 +31,7 @@ export function collections(db: Db) {
     failures: db.collection<Failure>(c.failures),
     investigations: db.collection<Investigation>(c.investigations),
     fixes: db.collection<Fix>(c.fixes),
+    proposedFixes: db.collection<Fix>(c.proposedFixes),
     proofs: db.collection<Proof>(c.proofs),
     approvals: db.collection<Approval>(c.approvals),
   };
@@ -44,6 +47,7 @@ export const INDEXES: Record<string, IndexDescription[]> = {
   [COLLECTIONS.impacts]: [{ key: { changeId: 1, workflowId: 1 } }],
   [COLLECTIONS.failures]: [{ key: { workflowId: 1, occurredAt: -1 } }],
   [COLLECTIONS.investigations]: [{ key: { failureId: 1 } }],
+  [COLLECTIONS.proposedFixes]: [{ key: { workflowId: 1, createdAt: -1 } }],
   [COLLECTIONS.fixes]: [{ key: { workflowId: 1 } }, { key: { changeId: 1 } }],
   [COLLECTIONS.proofs]: [{ key: { fixId: 1, createdAt: -1 } }],
   [COLLECTIONS.approvals]: [{ key: { fixId: 1 } }],
