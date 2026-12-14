@@ -1,0 +1,13 @@
+# Atlas Local: a single-node MongoDB with Atlas Search, Vector Search and $rankFusion.
+services:
+  mongo:
+    image: mongodb/mongodb-atlas-local:latest
+    ports:
+      - "27017:27017"
+    volumes:
+      - mend-data:/data/db
+      - mend-config:/data/configdb
+
+volumes:
+  mend-data:
+  mend-config:
