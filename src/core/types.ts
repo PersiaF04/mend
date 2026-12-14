@@ -386,3 +386,21 @@ export const UpcomingVendorChangeSchema = z.object({
   clients: z.array(z.object({ client: z.string(), workflows: z.array(z.object({ _id: id, name: z.string(), platform: PlatformSchema })) })),
 });
 export type UpcomingVendorChange = z.infer<typeof UpcomingVendorChangeSchema>;
+
+/** The month an agency sends a client (src/report/month.ts), from the 90-day history. */
+export const MonthSummarySchema = z.object({
+  client: z.object({ _id: id, name: z.string() }),
+  month: z.string().regex(/^\d{4}-\d{2}$/),
+  from: when,
+  to: when, // exclusive; today for the month to date
+  headline: z.string(),
+  runs: z.number().int().nonnegative(),
+  failed: z.number().int().nonnegative(),
+  uptime: z.number().min(0).max(1),
+  previousUptime: z.number().min(0).max(1).nullable(), // the month before, for "up from"
+  breaksCaughtBeforeCustomers: z.number().int().nonnegative(),
+  breaksReachedCustomers: z.number().int().nonnegative(),
+  fixes: z.array(ReliabilityIncidentSchema),
+  upcoming: z.array(z.object({ vendor: z.string(), title: z.string(), effectiveAt: z.string(), daysLeft: z.number().int(), workflows: z.array(z.string()) })),
+});
+export type MonthSummary = z.infer<typeof MonthSummarySchema>;

@@ -5,8 +5,9 @@ import { ClientReliabilitySchema, ReliabilityIncidentSchema, SeriesPointSchema, 
 import { clientIncidents, dailySeries, incidentTotals, windowDays } from "../history/pipelines.ts";
 import { HISTORY, historyCollections } from "../history/seed.ts";
 import type { Route } from "../server/routes/product.ts";
+import { loadMonthSummary, monthBounds } from "../report/month.ts";
 import { clientIn } from "./clients.ts";
-import { sendJson } from "./http.ts";
+import { HttpError, sendJson } from "./http.ts";
 
 /** Used for hours saved only when the workspace has no unguarded break to measure a manual fix by. */
 const DEFAULT_MANUAL_FIX_MINUTES = 4 * 60;
@@ -75,6 +76,18 @@ export const statsRoutes: Route[] = [
       const { session } = await ctx.auth("viewer");
       const client = await clientIn(ctx, session.ws, decodeURIComponent(ctx.params[0]!));
       sendJson(ctx.res, 200, await reliability(ctx.db, session.ws, client, ctx.now()));
+    },
+  ],
+  [
+    "GET",
+    /^\/api\/clients\/([\w-]+)\/report$/,
+    async (ctx) => {
+      const { session } = await ctx.auth("viewer");
+      const client = await clientIn(ctx, session.ws, ctx.params[0]!);
+      const month = ctx.url.searchParams.get("month") ?? undefined;
+      const b = month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? monthBounds(ctx.now(), month) : month ? null : monthBounds(ctx.now());
+      if (!b || b.to <= b.from) throw new HttpError(400, "invalid_month", "month must be YYYY-MM, this month or earlier");
+      sendJson(ctx.res, 200, await loadMonthSummary(ctx.db, session.ws, client, ctx.now(), b.month));
     },
   ],
 ];
