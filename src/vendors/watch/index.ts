@@ -40,10 +40,7 @@ export interface WatchScheduleOptions extends Omit<WatchPipelineOptions, "store"
   onError?: (error: unknown) => void;
 }
 
-export interface WatchHandle {
-  tick: () => Promise<InvestigateChangeEvent[]>;
-  stop: () => void;
-}
+export interface WatchHandle { tick: () => Promise<InvestigateChangeEvent[]>; stop: () => void; }
 
 export function memorySnapshotStore(): SnapshotStore {
   const snaps = new Map<string, string>();
@@ -86,10 +83,11 @@ export function normalizeChangeEvent(event: CandidateChangeEvent, source: Watche
 export async function runWatchCycle(opts: WatchPipelineOptions): Promise<InvestigateChangeEvent[]> {
   const records = [...(opts.records ?? allChanges())];
   const sources = new Map(sourcesFromRecords(records).map((s) => [s.url, s]));
+  const baselines = new Set<string>();
   const staged = new Map<string, string>();
   const stagedStore: SnapshotStore = {
-    read: (key) => opts.store.read(key),
-    async write(key, content) { staged.set(key, content); },
+    async read(key) { const prev = await opts.store.read(key); if (prev === null) baselines.add(key); return prev; },
+    async write(key, content) { if (baselines.has(key)) await opts.store.write(key, content); else staged.set(key, content); },
   };
   const raw = await watchChangelogs({ fetch: opts.fetch, store: stagedStore, records });
   const now = opts.now?.() ?? new Date();
