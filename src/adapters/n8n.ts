@@ -43,7 +43,7 @@ export function toExecution(raw: RawExecution): N8nExecution {
   const failed = raw.status ? raw.status === "error" || raw.status === "crashed" : raw.finished === false;
   const exec: N8nExecution = {
     id: String(raw.id),
-    workflowId: raw.workflowId,
+    workflowId: String(raw.workflowId), // never an object in a Mongo filter (#390)
     status: failed ? "error" : "success",
     startedAt: raw.startedAt,
     runData,
