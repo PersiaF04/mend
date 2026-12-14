@@ -97,7 +97,7 @@ test("crawlWithAutocua falls back to fixture on failure for the Stripe demo task
 });
 
 test("crawlWithAutocua surfaces InvestigationError for non-demo tasks", async () => {
-  const other = { task: "find rate limit change", url: "https://example.com/changelog" };
+  const other = { task: "find invoice.subscription in Acacia", url: STRIPE_CHANGELOG_URL };
   await assert.rejects(
     () => crawlWithAutocua(other, { runner: async () => { throw Object.assign(new Error("killed"), { killed: true }); } }),
     (err: unknown) => err instanceof InvestigationError && err.reason === "timeout",

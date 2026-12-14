@@ -80,8 +80,10 @@ export function buildWatchArgs(input: CrawlInput, options: WatchOptions = {}): s
 }
 
 export function isStripeBasilDemoTask(input: CrawlInput): boolean {
+  const task = input.task.toLowerCase();
   return (
-    input.task.toLowerCase().includes("invoice.subscription") &&
+    task.includes("invoice.subscription") &&
+    task.includes("basil") &&
     input.url.toLowerCase().includes("docs.stripe.com/changelog")
   );
 }
