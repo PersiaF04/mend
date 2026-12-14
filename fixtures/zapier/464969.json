@@ -1,0 +1,39 @@
+{
+  "client": "Kite SaaS",
+  "zapId": "464969",
+  "zap": {
+    "title": "Seat change to HubSpot",
+    "steps": [
+      {
+        "id": "1",
+        "title": "New event",
+        "app": "StripeCLIAPI",
+        "action": "new_invoice",
+        "params": {
+          "event": "invoice.paid"
+        }
+      },
+      {
+        "id": "2",
+        "title": "Map fields",
+        "app": "FormatterCLIAPI",
+        "action": "utilities",
+        "params": {
+          "transform": "line_itemizer",
+          "subscription_id": "{{1__subscription}}",
+          "invoice_id": "{{1__id}}",
+          "amount": "{{1__amount_paid}}"
+        }
+      },
+      {
+        "id": "3",
+        "title": "Send",
+        "app": "HubSpotCLIAPI",
+        "action": "update_deal",
+        "params": {
+          "deal": "{{2__output__subscription_id}}"
+        }
+      }
+    ]
+  }
+}
