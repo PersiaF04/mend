@@ -49,3 +49,19 @@ Short records of the decisions that shape Mend. Each has its context, the decisi
 **Decision.** Secrets are read only from environment variables (`MONGODB_URI`, `VOYAGE_API_KEY`, `ANTHROPIC_API_KEY`, `N8N_URL`, `N8N_API_KEY`, `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET`), and `.env.example` lists the names with no values. Lanes build against recorded responses and fakes; only the demo machine's `.env` holds the real n8n key. Secrets never appear in URLs, logs or error messages.
 
 **Consequences.** Every adapter takes its config from env and works with a fake when it's unset, so CI and the lanes need no secrets. Rotating a key never needs a commit.
+
+## ADR 7: Serverless on Vercel, all state in Atlas
+
+**Context.** Persia decided Mend runs on Vercel (#88): `web/` as static files and the API as Vercel Functions, with no always-on server. Instances share no memory and can stop at any time.
+
+**Decision.** The API is a stateless handler (`src/server`) wrapped by Vercel Functions; `src/server/main.ts` keeps `listen()` for local runs only. Every piece of state, including in-flight work, lives in Atlas. `GET /api/events` opens its own change stream per connection and resumes from `Last-Event-ID`. Failed n8n executions arrive by webhook (`POST /api/ingest/n8n`, shared secret); the poller stays a local script. Slow work (writing the fix, replay, AutoCua) runs after the response as a job recorded in Atlas and claimed once, so a second instance or a killed function neither loses nor repeats it (#155).
+
+**Consequences.** Scaling out is free, and a restart loses nothing. Every external call needs a timeout shorter than the function limit (#160). An in-memory `EventHub` or an in-process change-stream callback only works locally.
+
+## ADR 8: TypeScript end to end on one zod contract
+
+**Context.** About ten lanes write code against the same data, and Mend is becoming a product (#118). Hand-copied types drift: three `Investigation` shapes already exist (#158).
+
+**Decision.** TypeScript (strict, Node 22) everywhere. The zod schemas in `src/core/types.ts` are the contract, imported by the server, the agent and the web app, and changed only by a PR to that file. The web app is Vite + React 19 in `web/`, on the design tokens from `design/mend.css`. Collections are named only in `COLLECTIONS`.
+
+**Consequences.** A change to the contract breaks the build in every lane that disagrees, at compile time rather than on stage. Lanes that need a new field propose it in `src/core/types.ts` instead of redefining a type locally.

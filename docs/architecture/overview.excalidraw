@@ -535,8 +535,8 @@
   {
    "id": "arrow-poll",
    "type": "arrow",
-   "x": 561.7666666666667,
-   "y": 724,
+   "x": 698.2333333333333,
+   "y": 546,
    "width": 136.4666666666667,
    "height": 178,
    "angle": 0,
@@ -544,7 +544,7 @@
    "backgroundColor": "transparent",
    "fillStyle": "solid",
    "strokeWidth": 1,
-   "strokeStyle": "solid",
+   "strokeStyle": "dashed",
    "roughness": 1,
    "opacity": 100,
    "groupIds": [],
@@ -571,8 +571,8 @@
      0
     ],
     [
-     136.4666666666667,
-     -178
+     -136.4666666666667,
+     178
     ]
    ],
    "lastCommittedPoint": null,
@@ -580,12 +580,12 @@
    "endArrowhead": "arrow",
    "elbowed": false,
    "startBinding": {
-    "elementId": "ingest",
+    "elementId": "n8n",
     "focus": 0,
     "gap": 6
    },
    "endBinding": {
-    "elementId": "n8n",
+    "elementId": "ingest",
     "focus": 0,
     "gap": 6
    }
@@ -616,8 +616,8 @@
    "updated": 1,
    "link": null,
    "locked": false,
-   "text": "polls failed\nexecutions",
-   "originalText": "polls failed\nexecutions",
+   "text": "posts failed\nexecutions",
+   "originalText": "posts failed\nexecutions",
    "fontSize": 12,
    "fontFamily": 1,
    "textAlign": "center",
@@ -723,10 +723,10 @@
   {
    "id": "arrow-changed",
    "type": "arrow",
-   "x": 846,
-   "y": 1041.086956521739,
-   "width": 488,
-   "height": 212.17391304347814,
+   "x": 791.7666666666667,
+   "y": 1024,
+   "width": 136.4666666666667,
+   "height": 178,
    "angle": 0,
    "strokeColor": "#1e1e1e",
    "backgroundColor": "transparent",
@@ -759,8 +759,8 @@
      0
     ],
     [
-     488,
-     -212.17391304347814
+     136.4666666666667,
+     -178
     ]
    ],
    "lastCommittedPoint": null,
@@ -773,7 +773,7 @@
     "gap": 6
    },
    "endBinding": {
-    "elementId": "agent",
+    "elementId": "api",
     "focus": 0,
     "gap": 6
    }
@@ -781,7 +781,7 @@
   {
    "id": "arrow-changed-label",
    "type": "text",
-   "x": 1043.8,
+   "x": 813.8,
    "y": 920,
    "width": 92.4,
    "height": 30,
@@ -813,6 +813,59 @@
    "containerId": "arrow-changed",
    "autoResize": true,
    "lineHeight": 1.25
+  },
+  {
+   "id": "arrow-start",
+   "type": "arrow",
+   "x": 1076,
+   "y": 785,
+   "width": 258,
+   "height": 0,
+   "angle": 0,
+   "strokeColor": "#1e1e1e",
+   "backgroundColor": "transparent",
+   "fillStyle": "solid",
+   "strokeWidth": 1,
+   "strokeStyle": "solid",
+   "roughness": 1,
+   "opacity": 100,
+   "groupIds": [],
+   "frameId": null,
+   "roundness": {
+    "type": 2
+   },
+   "seed": 1306875002,
+   "version": 1,
+   "versionNonce": 166145638,
+   "isDeleted": false,
+   "boundElements": [],
+   "updated": 1,
+   "link": null,
+   "locked": false,
+   "points": [
+    [
+     0,
+     0
+    ],
+    [
+     258,
+     0
+    ]
+   ],
+   "lastCommittedPoint": null,
+   "startArrowhead": null,
+   "endArrowhead": "arrow",
+   "elbowed": false,
+   "startBinding": {
+    "elementId": "api",
+    "focus": 0,
+    "gap": 6
+   },
+   "endBinding": {
+    "elementId": "agent",
+    "focus": 0,
+    "gap": 6
+   }
   },
   {
    "id": "arrow-ask",
@@ -2774,8 +2827,8 @@
    "updated": 1,
    "link": null,
    "locked": false,
-   "text": "Ingest poller\nPolls failed executions,\nimports recorded runs,\nparses field paths",
-   "originalText": "Ingest poller\nPolls failed executions,\nimports recorded runs,\nparses field paths",
+   "text": "Ingest\nTakes failed executions,\nimports recorded runs,\nparses field paths",
+   "originalText": "Ingest\nTakes failed executions,\nimports recorded runs,\nparses field paths",
    "fontSize": 13,
    "fontFamily": 1,
    "textAlign": "center",
@@ -2823,6 +2876,14 @@
     },
     {
      "type": "arrow",
+     "id": "arrow-changed"
+    },
+    {
+     "type": "arrow",
+     "id": "arrow-start"
+    },
+    {
+     "type": "arrow",
      "id": "arrow-clicked"
     }
    ],
@@ -2833,9 +2894,9 @@
   {
    "id": "api-text",
    "type": "text",
-   "x": 892.775,
+   "x": 885.625,
    "y": 752.5,
-   "width": 164.45000000000002,
+   "width": 178.75000000000003,
    "height": 65,
    "angle": 0,
    "strokeColor": "#1e1e1e",
@@ -2856,8 +2917,8 @@
    "updated": 1,
    "link": null,
    "locked": false,
-   "text": "API server\nStateless REST API;\nstreams stage events to\nthe UI",
-   "originalText": "API server\nStateless REST API;\nstreams stage events to\nthe UI",
+   "text": "API\nStateless; ships changes,\nflags impacts, streams\nstages over SSE",
+   "originalText": "API\nStateless; ships changes,\nflags impacts, streams\nstages over SSE",
    "fontSize": 13,
    "fontFamily": 1,
    "textAlign": "center",
@@ -2897,7 +2958,7 @@
     },
     {
      "type": "arrow",
-     "id": "arrow-changed"
+     "id": "arrow-start"
     },
     {
      "type": "arrow",
@@ -3055,6 +3116,76 @@
    "textAlign": "center",
    "verticalAlign": "middle",
    "containerId": "replay",
+   "autoResize": true,
+   "lineHeight": 1.25
+  },
+  {
+   "id": "report",
+   "type": "rectangle",
+   "x": 2030,
+   "y": 730,
+   "width": 190,
+   "height": 110,
+   "angle": 0,
+   "strokeColor": "#1e1e1e",
+   "backgroundColor": "#a5d8ff",
+   "fillStyle": "solid",
+   "strokeWidth": 1,
+   "strokeStyle": "solid",
+   "roughness": 1,
+   "opacity": 100,
+   "groupIds": [],
+   "frameId": null,
+   "roundness": {
+    "type": 3
+   },
+   "seed": 577935293,
+   "version": 1,
+   "versionNonce": 895384341,
+   "isDeleted": false,
+   "boundElements": [
+    {
+     "type": "text",
+     "id": "report-text"
+    }
+   ],
+   "updated": 1,
+   "link": null,
+   "locked": false
+  },
+  {
+   "id": "report-text",
+   "type": "text",
+   "x": 2035.625,
+   "y": 752.5,
+   "width": 178.75000000000003,
+   "height": 65,
+   "angle": 0,
+   "strokeColor": "#1e1e1e",
+   "backgroundColor": "transparent",
+   "fillStyle": "solid",
+   "strokeWidth": 1,
+   "strokeStyle": "solid",
+   "roughness": 1,
+   "opacity": 100,
+   "groupIds": [],
+   "frameId": null,
+   "roundness": null,
+   "seed": 1425772243,
+   "version": 1,
+   "versionNonce": 257087518,
+   "isDeleted": false,
+   "boundElements": [],
+   "updated": 1,
+   "link": null,
+   "locked": false,
+   "text": "Client report\nOne page per client: runs\nwatched, breaks caught,\nzero bad records",
+   "originalText": "Client report\nOne page per client: runs\nwatched, breaks caught,\nzero bad records",
+   "fontSize": 13,
+   "fontFamily": 1,
+   "textAlign": "center",
+   "verticalAlign": "middle",
+   "containerId": "report",
    "autoResize": true,
    "lineHeight": 1.25
   },
@@ -3744,6 +3875,42 @@
    "locked": false,
    "text": "watches the blast radius in",
    "originalText": "watches the blast radius in",
+   "fontSize": 12,
+   "fontFamily": 1,
+   "textAlign": "center",
+   "verticalAlign": "middle",
+   "containerId": null,
+   "autoResize": true,
+   "lineHeight": 1.25
+  },
+  {
+   "id": "arrow-start-label",
+   "type": "text",
+   "x": 1145.6,
+   "y": 706.5,
+   "width": 118.80000000000001,
+   "height": 15,
+   "angle": 0,
+   "strokeColor": "#1e1e1e",
+   "backgroundColor": "#ffffff",
+   "fillStyle": "solid",
+   "strokeWidth": 1,
+   "strokeStyle": "solid",
+   "roughness": 1,
+   "opacity": 100,
+   "groupIds": [],
+   "frameId": null,
+   "roundness": null,
+   "seed": 1647843154,
+   "version": 1,
+   "versionNonce": 1210681297,
+   "isDeleted": false,
+   "boundElements": [],
+   "updated": 1,
+   "link": null,
+   "locked": false,
+   "text": "starts an incident",
+   "originalText": "starts an incident",
    "fontSize": 12,
    "fontFamily": 1,
    "textAlign": "center",
