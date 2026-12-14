@@ -27,13 +27,14 @@ export interface InvestigateChangeEvent {
 
 export interface WatchPipelineOptions {
   fetch: ChangelogFetcher;
-  store?: SnapshotStore;
+  store: SnapshotStore;
   records?: readonly VendorChangeRecord[];
   now?: () => Date;
   onChange?: (event: InvestigateChangeEvent) => void | Promise<void>;
 }
 
-export interface WatchScheduleOptions extends WatchPipelineOptions {
+export interface WatchScheduleOptions extends Omit<WatchPipelineOptions, "store"> {
+  store?: SnapshotStore;
   intervalMs: number;
   immediate?: boolean;
   onError?: (error: unknown) => void;
@@ -85,7 +86,7 @@ export function normalizeChangeEvent(event: CandidateChangeEvent, source: Watche
 export async function runWatchCycle(opts: WatchPipelineOptions): Promise<InvestigateChangeEvent[]> {
   const records = [...(opts.records ?? allChanges())];
   const sources = new Map(sourcesFromRecords(records).map((s) => [s.url, s]));
-  const raw = await watchChangelogs({ fetch: opts.fetch, store: opts.store ?? memorySnapshotStore(), records });
+  const raw = await watchChangelogs({ fetch: opts.fetch, store: opts.store, records });
   const now = opts.now?.() ?? new Date();
   const normalized: InvestigateChangeEvent[] = [];
   for (const event of raw) {
