@@ -16,7 +16,7 @@ import { analyzeChange } from "../impact/analyze.ts";
 import { rememberFix } from "../memory/remember.ts";
 import { similar, type Embedder, type SimilarResult } from "../memory/similar.ts";
 import type { Logger } from "./log.ts";
-import { createOrchestrator, stagePorts } from "./orchestrator.ts";
+import { createOrchestrator, mongoIncidents, stagePorts } from "./orchestrator.ts";
 import { inputsFrom, proposeFix, proveFix } from "./proofs.ts";
 import { secondBreak } from "./second.ts";
 import { HttpError, type Services } from "./routes.ts";
@@ -65,7 +65,7 @@ export async function wire(db: Db, opts: WireOptions) {
   );
 
   const checkpointer = await openCheckpointer(opts.uri, opts.dbName);
-  const orchestrator = createOrchestrator({ analyze: (change) => analyzeChange(db, change), agent: createAgent(ports, checkpointer.checkpointer, checkpointer.claims), log: opts.log });
+  const orchestrator = createOrchestrator({ analyze: (change) => analyzeChange(db, change), agent: createAgent(ports, checkpointer.checkpointer, checkpointer.claims), log: opts.log, incidents: mongoIncidents(db) });
 
   const results = (r: SimilarResult) =>
     r.hits.map((h) => ({ ...h.fix, score: h.score, scoreDetails: { label: h.label, ranks: h.ranks, fused: h.fused, method: r.method } }));
