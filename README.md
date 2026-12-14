@@ -3,35 +3,80 @@
 [![ci](https://github.com/PersiaF04/mend/actions/workflows/ci.yml/badge.svg)](https://github.com/PersiaF04/mend/actions/workflows/ci.yml)
 [![version](https://img.shields.io/github/v/release/PersiaF04/mend?label=version)](https://github.com/PersiaF04/mend/releases)
 
-Mend tells automation agencies which client workflows a vendor API change will break, before it breaks, and proves the fix on yesterday's real runs before anyone clicks approve.
+**Mend tells automation agencies which client workflows a vendor change will break, before it breaks, and proves the fix on yesterday's real runs before anyone presses Approve.**
 
-## What it does
+## The problem
 
-An agency runs many client automations on n8n, Make and Zapier, and a single vendor change (Stripe dropping `invoice.subscription`, say) can quietly break dozens of them. Mend reads the change, flags every workflow it touches, and writes a fix for each one. It replays recorded runs to show the old version failing and the fixed one passing, then waits for a person to approve before anything changes.
+An agency runs hundreds of client automations on n8n, Make and Zapier. When a vendor changes its API (Stripe's Basil version removed `invoice.subscription`, for example), dozens of those workflows break at once. Nobody notices until a client does. Each platform only fixes its own workflows, and only after a run has already failed.
+
+## What Mend does
+
+1. **Flags** every client workflow that reads the changed field, across all three platforms, before any of them fails.
+2. **Matches** the break to past breaks and the fixes that worked.
+3. **Writes the fix.** For Stripe that is a structural change, not a field rename.
+4. **Proves it** by replaying recorded runs in Mend's own sandbox: the old version goes red, the fix goes green, and business checks catch runs that "succeed" with bad data. No real records are created.
+5. **Waits for a person.** You approve in Slack, on your phone or in the web app. Nothing is applied without that.
 
 ![The Mend break screen: a Stripe change has broken a client's invoice workflow, with the proposed fix and its replay results](design/break-1440.png)
 
+**What to press:** open the app, press **See the fix Mend tested** to see the red and green replay, then press **Approve fix**. On stage, a judge scans a QR code and presses **Ship the Stripe change** on their phone.
+
+## The product
+
+- **Workspaces** for an agency, with members (owner, engineer, viewer) and invite links that expire after 7 days. Sign in with GitHub, or try the demo workspace.
+- **Clients**, each with a contact and a report email.
+- **Connections** to n8n, Make and Zapier per client. Keys are encrypted before they are stored and never sent back; you only ever see the last 4 characters. **Test connection** checks the key works.
+- **Approvals** in Slack (before and after, one Approve button), from a phone link, or in the app. A workspace can require two people to approve.
+- **An audit log** of who approved, applied, rejected, connected and invited, and when. It is append-only.
+- **A client proof report:** one page per client with runs watched, breaks caught and bad records after the fix.
+
 ## Quick start
 
-You need Node 22.18 or later and Docker.
+You need Node 22.18 or later. Docker is only needed for a local database.
 
 ```sh
-cp .env.example .env    # fill in MONGODB_URI, or keep the local default
-docker compose up -d    # MongoDB Atlas Local, with Search and Vector Search
-npm i
-npm run seed            # the Stripe break, 3 clients x 3 platforms, 50 recorded runs
-npm run demo            # runs the whole path with fakes, no live services needed
+npm ci
+npm run demo -- --offline --no-atlas   # the whole story from recorded data: no database, no network
 ```
 
-`npm test` runs the unit tests.
+With a database (MongoDB Atlas Local in Docker, or your Atlas cluster in `MONGODB_URI`):
 
-## How it works
+```sh
+cp .env.example .env          # keep the local default, or paste your Atlas URI
+docker compose up -d          # Atlas Local, with Search and Vector Search
+npm run seed                  # the Stripe break, 3 clients x 3 platforms, 50 recorded runs
+npm run demo                  # step through the story live; add --no-atlas to skip the database
+npm run report -- --client "Acme Gym"   # writes report.html, the client proof report
+```
 
-1. **Flag.** A vendor change or a failed run comes in. Mend stores the run and its error, and lists every client workflow that reads the changed field.
-2. **Match.** Mend searches its memory of past breaks and finds the ones that look like this one, along with the fixes that worked.
-3. **Fix.** Claude writes the patched workflow. For Stripe's change that means a structural fix, not a field rename.
-4. **Prove.** Mend replays the last recorded runs in its own sandbox, with no real credentials: the old version goes red, the patched one goes green, and business checks catch runs that "succeed" with bad data.
-5. **Approve.** A person sees the before and after in Slack or the web app and presses Approve. Only then is the fix applied, and it is saved to memory for next time.
+Run the API and the web app:
+
+```sh
+node src/server/main.ts       # API on http://localhost:3000 (MEND_SEED_FIXTURE=1 reseeds first)
+npm run dev -w web            # web app on http://localhost:5173
+```
+
+`npm test` runs the server tests, and `npm test -w web` runs the web app's tests.
+
+## Use it from your own tools
+
+- **CLI:** `node src/cli/index.ts scan | impacts | prove <workflowId> | approve <proofId> | report`. Set `MEND_URL` and `MEND_TRIGGER_TOKEN`.
+- **OpenAPI:** [docs/api/openapi.yaml](docs/api/openapi.yaml) is generated from the shared schemas, and CI fails if it is out of date. `src/client` is a typed client for it.
+- **MCP:** `src/mcp` gives an assistant four tools: `list_impacts`, `search_fixes`, `get_proof` (read-only) and `request_approval`. An assistant can ask for approval, but only a person can approve.
+
+## How it is built
+
+TypeScript end to end (#118). One set of zod schemas in [`src/core/types.ts`](src/core/types.ts) is shared by the API, the web app and the OpenAPI spec.
+
+| Part | What |
+|---|---|
+| Web app | Vite, React 19 and React Router in [`web/`](web), plain CSS on the design tokens |
+| API | a stateless request handler in [`src/server`](src/server), run as Vercel Functions |
+| Agent | LangGraph JS; it parks its state in Atlas while it waits for a person |
+| Database | MongoDB Atlas holds every piece of state |
+| Tests | `node --test`, Vitest, a Playwright storyline e2e and a quality gate at 390 and 1440 px |
+
+Mend runs on **Vercel** (#88): `web/` as static files and `api/` as functions, with no always-on server. Live updates come from Atlas change streams, so any instance can serve them. To deploy your own, follow [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Architecture
 
@@ -214,39 +259,47 @@ Key and details: [docs/architecture](docs/architecture/README.md).
 
 </details>
 
-## Built on MongoDB Atlas
+## Why MongoDB Atlas
 
-- **Hybrid search with `$rankFusion`**: error text has exact tokens like `invoice.subscription` and a meaning; fusing Atlas Search and Vector Search catches both.
-- **Voyage embeddings through Atlas**: failures are embedded with `voyage-3.5` from the Atlas model endpoint, so there is no separate embedding service to run.
-- **Change streams**: every stage (flagged, matched, proved, approved) reaches the UI the moment it is written, with no polling.
-- **Time-series runs**: recorded runs are append-only and read by time window, which is what time-series collections are for.
-- **Agent state in Atlas**: the agent parks its state in Atlas while it waits for a person, so an approval hours later picks up where it left off.
+| Feature | Why Mend uses it |
+|---|---|
+| **Hybrid search with `$rankFusion`** | An error has exact words (`invoice.subscription`) and a meaning. Atlas Search finds the words, Vector Search finds the meaning, and `$rankFusion` merges the two lists. If a cluster lacks it, Mend runs both searches and merges them in the app. |
+| **Voyage embeddings through Atlas** | Failures and fixes are embedded with `voyage-3.5` from Atlas's model endpoint, so there is no separate embedding service. |
+| **Change streams** | Every stage (flagged, matched, proved, approved) reaches the screen the moment it is written, with no polling. Serverless instances share no memory, so each live connection opens its own stream and resumes after a reconnect. |
+| **Time-series collection** | Recorded runs are append-only and read by time window, which is what time series are for. |
+| **Agent state in Atlas** | The agent's checkpoint is saved in Atlas while it waits, so an approval hours later carries on where it stopped, on any instance. |
+| **TTL index** | Rate-limit counters delete themselves when they expire. |
+| **Fix memory** | Every approved fix is written back, so the next similar break is matched in seconds. |
 
-## Project status
+## Security
 
-A hackathon build, in progress. The main path (flag, match, fix, prove, approve) is being built first with fakes for every outside service, then wired to live Atlas, n8n and Slack. Make and Zapier are recorded fixtures, not live connections. If `npm run seed` or `npm run demo` is missing, it lands later in this build. See [docs/BRIEF.md](docs/BRIEF.md) for the plan.
+- Secrets live only in environment variables, never in git. [`.env.example`](.env.example) and [docs/DEPLOY.md](docs/DEPLOY.md) list the names.
+- Platform keys are sealed with AES-256-GCM (`MEND_ENCRYPTION_KEY`, with key rotation) and never returned by the API.
+- Sessions are signed httpOnly cookies (`MEND_SESSION_SECRET`). Shipping a change, approving and the demo routes need `MEND_TRIGGER_TOKEN`. The n8n webhook checks a shared secret, and Slack requests are verified with Slack's signing secret.
+- Replay uses recorded data in Mend's own sandbox, never a client's credentials.
+- Request bodies are checked against the zod schemas, and changes are rate-limited.
+- Nothing is applied without a person.
+
+Known gaps and their issues are in the [threat model](docs/security/THREAT-MODEL.md). User-facing notes: [docs/guide/security.md](docs/guide/security.md).
 
 ## Versioning and releases
 
-[`VERSION`](VERSION) is the single source of truth, and CI fails if `package.json` doesn't match it. [`src/version.ts`](src/version.ts) reports `mend <version> (<git sha>)`, which the server will also return at `GET /api/version`. Mend follows [Semantic Versioning](https://semver.org/).
+[`VERSION`](VERSION) is the single source of truth, and CI fails if `package.json` doesn't match it. `GET /api/version` returns `mend <version> (<git sha>)`. Mend follows [Semantic Versioning](https://semver.org/).
 
-To cut a release:
+To release, bump `VERSION` and `package.json` in a PR, merge it, then tag main: `git tag v0.1.0 && git push origin v0.1.0`. The [release workflow](.github/workflows/release.yml) publishes the GitHub Release with notes from the Conventional Commits since the last tag. Past releases: [CHANGELOG.md](CHANGELOG.md).
 
-1. Bump `VERSION` and `package.json` "version" in a PR, and merge it.
-2. Tag main and push the tag: `git tag v0.1.0 && git push origin v0.1.0`.
+## More
 
-The [release workflow](.github/workflows/release.yml) then writes notes from the Conventional Commits since the last tag, adds them to [CHANGELOG.md](CHANGELOG.md) and publishes the GitHub Release.
+- [Getting started](docs/guide/getting-started.md), and connecting [n8n](docs/guide/connecting-n8n.md), [Make](docs/guide/connecting-make.md) and [Zapier](docs/guide/connecting-zapier.md)
+- [How proofs work](docs/guide/how-proofs-work.md) and [approvals](docs/guide/approvals.md)
+- [Design decisions](docs/decisions.md) and the [quality bar](docs/QUALITY.md)
+
+Make and Zapier are recorded fixtures in the demo, not live connections. n8n is live when `N8N_URL` and `N8N_API_KEY` are set.
 
 ## Contributing
 
-- Keep pull requests small: 50 to 150 changed lines, never over 200. Each one passes CI on its own.
-- Write commit messages as [Conventional Commits](https://www.conventionalcommits.org/) (`feat(memory): ...`, `fix(proof): ...`). The release notes are built from them.
-- Add tests with each change. Secrets go in environment variables, never in git; `.env.example` lists the names.
+Keep pull requests to 50-150 changed lines, never over 200, each green on its own. Write [Conventional Commits](https://www.conventionalcommits.org/); the release notes are built from them. Add a test with every change, and a regression test with every bug fix.
 
 ## License
 
-[MIT](LICENSE).
-
----
-
-Built for Buildathon London by MongoDB & HYPE, 15 Dec 2026.
+[MIT](LICENSE). Built for Buildathon London by MongoDB & HYPE, 15 December 2026.
