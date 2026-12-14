@@ -1,6 +1,7 @@
 import { NavLink, Route, Routes } from "react-router-dom";
 import { Placeholder } from "./components/Placeholder.tsx";
 import { CreateWorkspace } from "./routes/product/onboarding/workspace.tsx";
+import { Notifications } from "./routes/product/settings/notifications.tsx";
 import styles from "./App.module.css";
 
 /** Demo pages — devin ports the raw web/*.html versions into these slots. */
@@ -25,6 +26,7 @@ const productRoutes = [
   { path: "/settings/danger", name: "Danger zone", element: <Placeholder name="Danger zone" /> },
   { path: "/settings/invite", name: "Invite link", element: <Placeholder name="Invite link" /> },
   { path: "/settings/members", name: "Members", element: <Placeholder name="Members" /> },
+  { path: "/settings/notifications", name: "Notifications", element: <Notifications /> },
   { path: "/sign-in", name: "Sign in", element: <Placeholder name="Sign in" /> },
 ];
 
