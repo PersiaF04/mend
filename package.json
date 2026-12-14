@@ -16,7 +16,8 @@
     "demo": "node src/demo/run.ts",
     "seed": "node scripts/seed.ts",
     "load": "k6 run test/load/api.k6.js",
-    "changelog": "node src/release/cli.ts"
+    "changelog": "node src/release/cli.ts",
+    "eval:fix": "node src/fix/eval/run.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
