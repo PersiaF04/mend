@@ -1,7 +1,7 @@
 /**
  * `npm run diagrams` writes every generated architecture file from docs/architecture/architecture.yaml.
  * `npm run diagrams -- --check` writes nothing and exits 1 if a file is out of date.
- * `npm run diagrams -- --svg` also exports overview.svg (Playwright Chromium; CI does this on main).
+ * `npm run diagrams -- --svg` also exports overview.svg (Playwright Chromium; CI uploads it as an artifact).
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";

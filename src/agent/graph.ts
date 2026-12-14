@@ -50,7 +50,8 @@ export function buildGraph(ports: AgentPorts, checkpointer: BaseCheckpointSaver)
       const request: ApprovalRequest = { changeId: s.changeId, patch: s.patch!, proof: s.proof! };
       return { decision: interrupt<ApprovalRequest, Decision>(request) };
     })
-    .addNode("apply", async (s) => ({ applied: await ports.apply(fix(s.patch), s.decision!) }))
+    // Both outcomes are recorded (one approvals doc per decision); only "approved" applies.
+    .addNode("decide", async (s) => ({ applied: await ports.decide(fix(s.patch), proof(s.proof), s.decision!) }))
     .addNode("remember", async (s) => {
       await ports.remember(fix(s.patch), proof(s.proof));
       return { remembered: true };
@@ -60,8 +61,8 @@ export function buildGraph(ports: AgentPorts, checkpointer: BaseCheckpointSaver)
     .addEdge("match", "fix")
     .addEdge("fix", "prove")
     .addEdge("prove", "approve")
-    .addConditionalEdges("approve", (s) => (s.decision?.approved ? "apply" : END), ["apply", END])
-    .addEdge("apply", "remember")
+    .addEdge("approve", "decide")
+    .addConditionalEdges("decide", (s) => (s.decision?.decision === "approved" ? "remember" : END), ["remember", END])
     .addEdge("remember", END)
     .compile({ checkpointer });
 }

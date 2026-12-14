@@ -1,10 +1,10 @@
-import vm from "node:vm";
+import { evaluate, parse } from "./safeExpr.ts";
 
 /**
  * Evaluate an n8n parameter value over a recorded item, with `$json` bound to it.
  * `={{ expr }}` alone returns the raw value; text with `{{ }}` inside is interpolated.
- * Plain text (no `{{`) is returned as is. Runs in an empty vm context with a time
- * limit: no require, no process, no network. A thrown error keeps n8n's message.
+ * Plain text (no `{{`) is returned as is. Runs in safeExpr.ts's restricted parser
+ * (no vm): no require, no process, no network. A thrown error keeps n8n's message.
  */
 export function evalN8n(value: string, json: unknown): unknown {
   const text = value.startsWith("=") ? value.slice(1) : value;
@@ -14,11 +14,4 @@ export function evalN8n(value: string, json: unknown): unknown {
   return text.replace(/\{\{([\s\S]*?)\}\}/g, (_, code: string) => String(run(code, json) ?? ""));
 }
 
-function run(code: string, json: unknown): unknown {
-  try {
-    return vm.runInNewContext(`(${code})`, { $json: json }, { timeout: 50 });
-  } catch (err) {
-    // vm errors come from another realm; rethrow as a local Error with the same text.
-    throw new Error((err as { message?: string }).message ?? String(err));
-  }
-}
+const run = (code: string, json: unknown): unknown => evaluate(parse(code), { $json: json });

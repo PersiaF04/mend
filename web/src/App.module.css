@@ -30,6 +30,9 @@
   letter-spacing: -0.02em;
   color: var(--ink);
   text-decoration: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
 }
 
 .nav {
@@ -42,6 +45,9 @@
 .navActive {
   font: 600 var(--fs-sm)/1 var(--sans);
   text-decoration: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
 }
 .navLink {
   color: var(--ink-2);

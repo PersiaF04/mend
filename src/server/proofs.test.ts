@@ -26,3 +26,9 @@ test("lane 0's recorded runs are reshaped to Basil: the one-offs go red under th
   assert.ok(oneOffs > 0 && naive.red.every((r) => r.oneOff));
   assert.equal(proveFix(proposeFix(WF, "structural"), inputsFrom(runs)).passed, runs.length);
 });
+
+test("the demo workflow's recorded runs hold exactly 9 one-offs, so the naive rename is 41/50 on stage", () => {
+  const runs = generateFixtures().runs.filter((r) => r.workflowId === WF);
+  const naive = proveFix(proposeFix(WF, "naive"), inputsFrom(runs));
+  assert.deepEqual([naive.total, naive.passed, naive.red.length], [50, 41, 9]);
+});

@@ -8,19 +8,30 @@
  * person, and Dates come back from a checkpoint as ISO strings, so the graph
  * re-parses state through the core schemas before handing it to a port.
  */
-import type { Fix, Impact, Investigation, Proof } from "../core/types.ts";
+import type { Approval, Fix, Impact, Investigation, Proof } from "../core/types.ts";
 
-/** A person's answer at the approval step, from Slack or the in-app button. */
-export interface Decision {
+/**
+ * A person's answer at the approval step: the same fields the `approvals` doc records,
+ * so the agent and src/approve share one model (#157).
+ */
+export type Decision = Pick<Approval, "decision" | "by" | "channel"> & { note?: string };
+
+/** The HTTP body of POST /api/incidents/{id}/decision (kept as is for clients). */
+export interface DecisionRequest {
   approved: boolean;
   by?: string;
   note?: string;
 }
 
-/** What applying the patch did on each platform. */
+export function toDecision(req: DecisionRequest, channel: Approval["channel"] = "app"): Decision {
+  return { decision: req.approved ? "approved" : "rejected", by: req.by ?? "in-app", channel, ...(req.note && { note: req.note }) };
+}
+
+/** What recording the decision did: the approval's id and, when approved, the apply result. */
 export interface Applied {
   workflowId: string;
   applied: boolean;
+  approvalId?: string;
   detail?: string;
 }
 
@@ -35,8 +46,8 @@ export interface AgentPorts {
   fix(investigation: Investigation, matches: Fix[], impacts: Impact[]): Promise<Fix>;
   /** Replay recorded runs: old version red, patched version green. */
   prove(fix: Fix): Promise<Proof>;
-  /** Push the approved patch to the platforms. */
-  apply(fix: Fix, decision: Decision): Promise<Applied>;
+  /** Record the decision (approved or rejected) and, only when approved, push the patch: src/approve's decide. */
+  decide(fix: Fix, proof: Proof, decision: Decision): Promise<Applied>;
   /** Write the approved fix back to memory (memory lane `rememberFix`). */
   remember(fix: Fix, proof: Proof): Promise<void>;
 }
@@ -79,8 +90,8 @@ export const stubPorts: AgentPorts = {
     const runs = [1, 2, 3, 4, 5].map((n) => ({ runId: `run-${n}`, passed: true, checks: [{ name: "subscription id present", passed: true }] }));
     return { _id: `proof-${fix._id}`, fixId: fix._id, workflowId: fix.workflowId, mode: "offline", runs, passed: 5, failed: 0, verdict: "green", createdAt: at };
   },
-  async apply(fix) {
-    return { workflowId: fix.workflowId, applied: true };
+  async decide(fix, _proof, decision) {
+    return { workflowId: fix.workflowId, applied: decision.decision === "approved" };
   },
   async remember() {},
 };
