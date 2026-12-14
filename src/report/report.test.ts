@@ -6,7 +6,7 @@ import { buildReport, type ReportData } from "./report.ts";
 const day = (d: number, h = 9) => new Date(Date.UTC(2026, 11, d, h));
 const wf = (id: string, client: string): Workflow => ({ _id: id, platform: "n8n", externalId: id, client, name: `Send invoice (${id})`, version: 1, vendors: ["stripe"], fieldPaths: ["invoice.subscription"], nodes: [] });
 const run = (i: number, workflowId: string, client: string): Run => ({ _id: `run-${workflowId}-${i}`, workflowId, client, platform: "n8n", startedAt: day(1 + (i % 10)), status: "success", steps: [] });
-const impact = (workflowId: string, client: string, at: Date): Impact => ({ _id: `imp-${workflowId}`, changeId: "chg-basil", workflowId, client, platform: "n8n", node: "Stripe", fieldPath: "invoice.subscription", detectedAt: at });
+const impact = (workflowId: string, client: string, at: Date): Impact => ({ _id: `imp-${workflowId}`, changeId: "chg-basil", workflowId, client, platform: "n8n", node: "Stripe", fieldPath: "invoice.subscription", severity: "medium", detectedAt: at });
 const failure = (workflowId: string, client: string, at: Date, kind: Failure["kind"] = "error"): Failure => ({ _id: `f-${workflowId}-${at.getTime()}`, runId: "r", workflowId, client, platform: "n8n", node: "Stripe", kind, message: "Cannot read invoice.subscription", occurredAt: at });
 
 function world(): ReportData {
