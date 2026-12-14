@@ -4,6 +4,7 @@
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { toDecision, type Decision } from "../agent/ports.ts";
+import { DEMO_WORKSPACE_ID } from "../product/demo.ts";
 
 export class HttpError extends Error {
   readonly status: number;
@@ -25,6 +26,8 @@ export interface Services {
   approvals?(): Promise<unknown[]>;
   /** Lane 7: inject the second, similar break; returns its failure id. */
   secondBreak?(): Promise<{ failureId: string }>;
+  /** Stage kit (#351): restore the demo workspace to the pre-show state. */
+  demoReset?(): Promise<unknown>;
   /** The orchestrator: an incident's state, and a person's decision on it. */
   incident?(changeId: string): Promise<unknown>;
   decide?(changeId: string, decision: Decision): Promise<unknown>;
@@ -64,6 +67,12 @@ export function serviceRoutes(s: Services, h: { send: Send; readJson(req: Incomi
     }],
     ["GET", /^\/api\/approvals$/, async (_q, res) => h.send(res, 200, { approvals: await need("approvals")() })],
     ["POST", /^\/api\/demo\/second-break$/, async (req, res) => (h.guard(req), h.send(res, 202, await need("secondBreak")()))],
+    ["POST", /^\/api\/demo\/reset$/, async (req, res) => {
+      h.guard(req);
+      const ws = (await body(req)).workspaceId;
+      if (ws !== undefined && ws !== DEMO_WORKSPACE_ID) throw new HttpError(403, "only the demo workspace can be reset");
+      h.send(res, 200, await need("demoReset")());
+    }],
     ["GET", /^\/api\/incidents\/([\w.-]+)$/, async (_q, res, id) => h.send(res, 200, await need("incident")(id))],
     ["POST", /^\/api\/incidents\/([\w.-]+)\/decision$/, async (req, res, id) => {
       h.guard(req);

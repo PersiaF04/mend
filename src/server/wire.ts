@@ -11,6 +11,7 @@ import { demoPorts } from "../agent/demo-ports.ts";
 import { platformAppliers } from "../approve/appliers.ts";
 import { makeApprover } from "../approve/approve.ts";
 import { collections } from "../core/db.ts";
+import { resetDemo } from "../demo/reset.ts";
 import type { Fix } from "../core/types.ts";
 import { analyzeChange } from "../impact/analyze.ts";
 import { rememberFix } from "../memory/remember.ts";
@@ -107,6 +108,10 @@ export async function wire(db: Db, opts: WireOptions) {
       return { ...approval, applied };
     },
     secondBreak: () => secondBreak(db),
+    async demoReset() {
+      proposed.clear();
+      return resetDemo(db, embedder);
+    },
     incident: (changeId) => orchestrator.incident(changeId),
     decide: (changeId, decision) => orchestrator.decide(changeId, decision),
   };
