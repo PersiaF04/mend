@@ -1,0 +1,33 @@
+name: deploy-check
+
+# Proves the Vercel build without credentials: `vercel build` compiles api/ (TypeScript,
+# .ts import extensions) exactly as a deploy would. Not a required check.
+on:
+  pull_request:
+    paths: ["vercel.json", ".vercelignore", "api/**", "src/**", "web/**", "package*.json", "tsconfig.json", "scripts/deploy-*", ".github/workflows/deploy-check.yml"]
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VERCEL_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: vercel build, offline
+        run: |
+          mkdir -p .vercel web
+          [ -f web/index.html ] || echo '<!doctype html><title>Mend</title>' > web/index.html
+          echo '{"projectId":"prj_ci","orgId":"team_ci","settings":{"framework":null}}' > .vercel/project.json
+          npx --yes vercel@69.1.0 build --yes
+      - name: Built functions import .js, never .ts
+        run: |
+          if grep -rEn 'from "\.{1,2}/[^"]*\.ts"' .vercel/output/functions --include='*.js'; then exit 1; fi
+          ls .vercel/output/functions/api
