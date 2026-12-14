@@ -1,0 +1,33 @@
+name: screens
+
+# README screenshots of the app Vercel serves, at 1440 and 390 (test/quality/screens.mjs).
+# Download the readme-screens artifact and commit it to docs/screens/ when the app's look changes.
+on:
+  pull_request:
+    paths: ["web/**", "test/quality/screens.mjs", ".github/workflows/screens.yml"]
+  push:
+    branches: [main]
+    paths: ["web/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci && npm run build -w web
+      - working-directory: test/quality
+        run: npm install --no-package-lock --no-audit --no-fund && npx playwright install --with-deps chromium
+      - run: node test/quality/screens.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: readme-screens
+          path: docs/screens/

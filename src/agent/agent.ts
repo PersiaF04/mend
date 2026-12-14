@@ -26,7 +26,7 @@ export function createAgent(ports: AgentPorts, checkpointer: BaseCheckpointSaver
     let status: IncidentStatus = "unknown";
     if (pending) status = "waiting_for_approval";
     else if (state.remembered) status = "applied";
-    else if (state.decision && !state.decision.approved) status = "rejected";
+    else if (state.decision?.decision === "rejected") status = "rejected";
     else if (state.changeId) status = "running";
     return { threadId, status, pending, state };
   }

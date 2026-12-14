@@ -19,7 +19,7 @@ test("change → impacts → match and proof written → parked → approved and
   assert.match(written[0]?.[1] ?? "", /^match-inv-/);
 
   assert.equal((await orch.incident(BASIL._id)).status, "waiting_for_approval");
-  const done = await orch.decide(BASIL._id, { approved: true, by: "persia" });
+  const done = await orch.decide(BASIL._id, { decision: "approved", by: "persia", channel: "app" });
   assert.equal(done.status, "applied");
 });
 
