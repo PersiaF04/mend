@@ -87,3 +87,94 @@ export const ImpactSchema = z.object({
   detectedAt: when,
 });
 export type Impact = z.infer<typeof ImpactSchema>;
+
+/** A failed (or silently wrong) run, as Mend understands it. */
+export const FailureSchema = z.object({
+  _id: id,
+  runId: id,
+  workflowId: id,
+  client: z.string(),
+  platform: PlatformSchema,
+  node: z.string(),
+  kind: z.enum(["error", "silent-wrong-data"]),
+  message: z.string(), // the platform's error text, verbatim
+  fieldPath: z.string().optional(),
+  vendor: z.string().optional(),
+  changeId: id.optional(),
+  occurredAt: when,
+  embedding: z.array(z.number()).optional(), // 1024-dim voyage-3.5
+});
+export type Failure = z.infer<typeof FailureSchema>;
+
+/** What the browser agent (AutoCua) found, with where it found it. */
+export const InvestigationSchema = z.object({
+  _id: id,
+  failureId: id.optional(),
+  question: z.string(),
+  answer: z.string(),
+  replacementFieldPath: z.string().optional(),
+  sourceUrl: z.url(),
+  via: z.enum(["autocua", "recorded"]),
+  foundAt: when,
+});
+export type Investigation = z.infer<typeof InvestigationSchema>;
+
+/** One node edit: the expression or code that reads the field, before and after. */
+export const PatchSchema = z.object({ node: z.string(), before: z.string(), after: z.string() });
+export type Patch = z.infer<typeof PatchSchema>;
+
+/** A fix, and Mend's fix memory (`fixes` carries the Search and vector indexes). */
+export const FixSchema = z.object({
+  _id: id,
+  workflowId: id,
+  failureId: id.optional(),
+  changeId: id.optional(),
+  kind: z.enum(["naive", "structural"]),
+  summary: z.string(), // plain words, shown in the UI and Slack
+  /** Text Atlas Search and Voyage index: error message, field paths, vendor, version. */
+  searchText: z.string(),
+  patches: z.array(PatchSchema).min(1),
+  patchedDefinition: z.unknown().optional(),
+  embedding: z.array(z.number()).length(1024).optional(),
+  createdAt: when,
+  approvedBy: z.string().optional(),
+  approvedAt: when.optional(),
+});
+export type Fix = z.infer<typeof FixSchema>;
+
+export const CheckResultSchema = z.object({ name: z.string(), passed: z.boolean(), detail: z.string().optional() });
+export type CheckResult = z.infer<typeof CheckResultSchema>;
+
+/** One replayed run. `passed` is false if the run errored or any business check failed. */
+export const ProofRunSchema = z.object({
+  runId: id,
+  passed: z.boolean(),
+  error: z.string().optional(),
+  checks: z.array(CheckResultSchema),
+});
+export type ProofRun = z.infer<typeof ProofRunSchema>;
+
+export const ProofSchema = z.object({
+  _id: id,
+  fixId: id,
+  workflowId: id,
+  mode: z.enum(["live", "offline"]),
+  runs: z.array(ProofRunSchema),
+  passed: z.number().int().nonnegative(),
+  failed: z.number().int().nonnegative(),
+  verdict: z.enum(["green", "red"]), // green only when failed === 0
+  createdAt: when,
+});
+export type Proof = z.infer<typeof ProofSchema>;
+
+export const ApprovalSchema = z.object({
+  _id: id,
+  fixId: id,
+  proofId: id,
+  decision: z.enum(["approved", "rejected"]),
+  by: z.string(),
+  channel: z.enum(["slack", "app", "phone"]),
+  decidedAt: when,
+  appliedAt: when.optional(), // set once the patch is live on the platform
+});
+export type Approval = z.infer<typeof ApprovalSchema>;
