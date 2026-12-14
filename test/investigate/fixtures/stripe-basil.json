@@ -1,0 +1,12 @@
+{
+  "_comment": "Stand-in fixture matching PersiaF04/harmony tools/autocua `autocua crawl --json` output contract; replace with a live recorded run when provider credentials are available.",
+  "ok": true,
+  "answer": "Stripe API version 2025-03-31.basil removed invoice.subscription. Read invoice.parent.subscription_details.subscription after checking invoice.parent.type === \"subscription_details\" (one-off invoices have no subscription_details). Changelog quote: \"We removed the subscription field from the Invoice object. Instead, check invoice.parent.type and read invoice.parent.subscription_details.subscription.\"",
+  "url_visited": [
+    "https://docs.stripe.com/changelog",
+    "https://docs.stripe.com/changelog/basil"
+  ],
+  "steps": 6,
+  "recording": null,
+  "duration_s": 24.8
+}
