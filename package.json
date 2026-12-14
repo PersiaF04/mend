@@ -10,7 +10,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "node --test --test-concurrency=1 \"src/**/*.test.ts\"",
-    "report": "node src/report/cli.ts"
+    "report": "node src/report/cli.ts",
+    "fixtures": "node scripts/seed-fixtures.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
