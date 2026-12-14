@@ -19,10 +19,11 @@ external:
   - { id: slack, name: Slack, description: "Before and after, one Approve button" }
 
 containers:
-  - { id: web, name: Web UI, tech: "HTML, CSS, JS", path: web/, description: "Home, break and fixed screens, blast radius map, phone trigger page" }
-  - { id: api, name: API server, tech: "Node http, SSE", path: src/server/, description: "Stateless REST API; streams stage events to the UI" }
-  - { id: ingest, name: Ingest poller, tech: Node, path: src/ingest/, description: "Polls failed executions, imports recorded runs, parses field paths" }
-  - { id: agent, name: Orchestrator agent, tech: "LangGraph", path: "src/agent/, src/investigate/, src/memory/, src/approve/", description: "investigate, match, fix, prove, approve (interrupt), apply, remember" }
+  - { id: web, name: Web UI, tech: "Vite, React, static on Vercel", path: web/, description: "Home, break and fixed screens, blast radius map, phone trigger page" }
+  - { id: api, name: API, tech: "Vercel Functions, Node", path: "src/server/, src/impact/", description: "Stateless; ships changes, flags impacts, streams stages over SSE" }
+  - { id: ingest, name: Ingest, tech: "Vercel Function; poller locally", path: src/ingest/, description: "Takes failed executions, imports recorded runs, parses field paths" }
+  - { id: agent, name: Orchestrator agent, tech: "LangGraph JS, background job", path: "src/agent/, src/investigate/, src/memory/, src/fix/, src/approve/", description: "investigate, match, fix, prove, approve (interrupt), apply, remember" }
+  - { id: report, name: Client report, tech: "HTML from Atlas", path: src/report/, description: "One page per client: runs watched, breaks caught, zero bad records" }
   - { id: replay, name: Replay sandbox, tech: "Node vm, disposable n8n", path: src/proof/, description: "Replays recorded runs with business checks; never customer credentials" }
 
 stores:
@@ -33,7 +34,7 @@ stores:
   - { id: fixes, name: fixes, tech: "Atlas Search + Vector Search", description: "Fix memory; hybrid search with $rankFusion" }
   - { id: proofs, name: proofs, tech: collection, description: "Red then green replay results" }
   - { id: approvals, name: approvals, tech: collection, description: "Who approved what, and when" }
-  - { id: checkpoints, name: checkpoints, tech: MongoDBSaver, description: "LangGraph state parked while waiting for a person" }
+  - { id: checkpoints, name: checkpoints, tech: "MongoDBSaver: checkpoints, checkpoint_writes", description: "LangGraph state parked while waiting for a person" }
 
 # System context: Mend as one box.
 context:
@@ -54,15 +55,16 @@ context:
 containers_rel:
   - { id: watch, from: engineer, to: web, label: watches the blast radius in, tech: HTTPS }
   - { id: trigger, from: web, to: api, label: ships a vendor change, tech: "POST /api/changes" }
-  - { id: record, from: api, to: changes, label: records the change, tech: insertOne }
-  - { id: changed, from: changes, to: agent, label: wakes on a new change, tech: change stream, style: event }
-  - { id: impact, from: agent, to: workflows, label: finds workflows reading the field, tech: find }
-  - { id: flag, from: agent, to: changes, label: flags each impact, tech: insertMany }
-  - { id: poll, from: ingest, to: n8n, label: polls failed executions, tech: REST }
+  - { id: record, from: api, to: changes, label: records the change, tech: replaceOne }
+  - { id: changed, from: changes, to: api, label: wakes on a new change, tech: change stream, style: event }
+  - { id: impact, from: api, to: workflows, label: finds workflows reading the field, tech: find }
+  - { id: flag, from: api, to: changes, label: flags each impact, tech: bulkWrite upsert }
+  - { id: start, from: api, to: agent, label: starts an incident, tech: "job, waitUntil" }
+  - { id: poll, from: n8n, to: ingest, label: posts failed executions, tech: "webhook, shared secret", style: event }
   - { id: import, from: ingest, to: make, label: imports recorded runs from, tech: fixtures }
   - { id: importz, from: ingest, to: zapier, label: imports recorded runs from, tech: fixtures }
   - { id: store, from: ingest, to: runs, label: stores the run and error, tech: insertOne }
-  - { id: failed, from: ingest, to: failures, label: records the failure, tech: insertOne }
+  - { id: failed, from: ingest, to: failures, label: records the failure, tech: upsert }
   - { id: ask, from: agent, to: autocua, label: asks what replaced the field, tech: CLI JSON }
   - { id: browse, from: autocua, to: stripe, label: reads the changelog, tech: browser }
   - { id: why, from: agent, to: failures, label: saves the answer and source URL, tech: updateOne }
@@ -71,24 +73,25 @@ containers_rel:
   - { id: write, from: agent, to: anthropic, label: asks for a patched workflow, tech: "Messages API" }
   - { id: prove, from: agent, to: replay, label: replays recorded runs, tech: job }
   - { id: read, from: replay, to: runs, label: reads yesterday's runs, tech: find }
-  - { id: rerun, from: replay, to: n8n, label: reruns changed nodes, tech: "POST /workflows/{id}/run" }
+  - { id: rerun, from: replay, to: n8n, label: reruns changed nodes, tech: "POST /rest/workflows/{id}/run" }
   - { id: proved, from: replay, to: proofs, label: stores red and green results, tech: insertOne }
   - { id: park, from: agent, to: checkpoints, label: parks state at approve, tech: MongoDBSaver }
   - { id: askok, from: agent, to: slack, label: asks for approval, tech: chat.postMessage }
   - { id: approve, from: engineer, to: slack, label: presses Approve, tech: Slack }
   - { id: clicked, from: slack, to: api, label: sends the button click, tech: "signed webhook", style: event }
   - { id: approved, from: api, to: approvals, label: records the approval, tech: insertOne }
-  - { id: resume, from: approvals, to: agent, label: resumes the graph, tech: change stream, style: event }
-  - { id: apply, from: agent, to: n8n, label: applies the approved fix, tech: "PUT /workflows/{id}" }
+  - { id: resume, from: api, to: agent, label: resumes the graph, tech: "resume(threadId)" }
+  - { id: apply, from: agent, to: n8n, label: applies the approved fix, tech: "PUT /api/v1/workflows/{id}" }
   - { id: remember, from: agent, to: fixes, label: writes the fix back as memory, tech: insertOne }
-  - { id: live, from: proofs, to: api, label: streams every stage, tech: change stream, style: event }
+  - { id: live, from: proofs, to: api, label: streams every stage, tech: "change stream per SSE connection", style: event }
   - { id: sse, from: api, to: web, label: pushes stage events, tech: SSE, style: event }
-  - { id: report, from: client, to: web, label: reads the proof report, tech: HTTPS }
+  - { id: reads, from: client, to: report, label: reads the proof report, tech: HTTPS }
+  - { id: tally, from: report, to: runs, label: counts runs watched and breaks caught, tech: aggregate }
 
 # The demo, in order: references to containers_rel ids, grouped by stage.
 flow:
   - { stage: change, steps: [trigger, record, changed] }
-  - { stage: impact, steps: [impact, flag, sse] }
+  - { stage: impact, steps: [impact, flag, sse, start] }
   - { stage: match, steps: [ask, browse, why, embed, match] }
   - { stage: fix, steps: [write] }
   - { stage: prove, steps: [prove, read, rerun, proved] }
@@ -103,6 +106,6 @@ overview:
   bands:
     - { name: People, ids: [_, engineer, _, web, _, slack, _, client, _] }
     - { name: Sources, ids: [make, zapier, n8n, _, _, _, anthropic, autocua, stripe] }
-    - { name: Mend core, ids: [_, ingest, _, api, _, agent, _, replay, _] }
+    - { name: Mend core, ids: [_, ingest, _, api, _, agent, _, replay, report] }
     - { name: MongoDB Atlas, ids: [runs, workflows, changes, failures, fixes, voyage, checkpoints, proofs, approvals] }
-  arrows: [watch, trigger, sse, poll, store, changed, ask, browse, match, embed, write, prove, rerun, proved, askok, clicked, apply, remember, park]
+  arrows: [watch, trigger, sse, poll, store, changed, start, ask, browse, match, embed, write, prove, rerun, proved, askok, clicked, apply, remember, park]

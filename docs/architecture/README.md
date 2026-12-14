@@ -64,10 +64,11 @@ flowchart TB
   voyage["<b>Voyage via Atlas</b><br/><i>[external system]</i><br/>voyage-3.5 embeddings, 1024 dims, from ai.mongodb.com"]:::external
   slack["<b>Slack</b><br/><i>[external system]</i><br/>Before and after, one Approve button"]:::external
   subgraph mend["Mend [software system]"]
-    web["<b>Web UI</b><br/><i>[container: HTML, CSS, JS]</i><br/>Home, break and fixed screens, blast radius map, phone trigger page"]:::container
-    api["<b>API server</b><br/><i>[container: Node http, SSE]</i><br/>Stateless REST API; streams stage events to the UI"]:::container
-    ingest["<b>Ingest poller</b><br/><i>[container: Node]</i><br/>Polls failed executions, imports recorded runs, parses field paths"]:::container
-    agent["<b>Orchestrator agent</b><br/><i>[container: LangGraph]</i><br/>investigate, match, fix, prove, approve (interrupt), apply, remember"]:::container
+    web["<b>Web UI</b><br/><i>[container: Vite, React, static on Vercel]</i><br/>Home, break and fixed screens, blast radius map, phone trigger page"]:::container
+    api["<b>API</b><br/><i>[container: Vercel Functions, Node]</i><br/>Stateless; ships changes, flags impacts, streams stages over SSE"]:::container
+    ingest["<b>Ingest</b><br/><i>[container: Vercel Function; poller locally]</i><br/>Takes failed executions, imports recorded runs, parses field paths"]:::container
+    agent["<b>Orchestrator agent</b><br/><i>[container: LangGraph JS, background job]</i><br/>investigate, match, fix, prove, approve (interrupt), apply, remember"]:::container
+    report["<b>Client report</b><br/><i>[container: HTML from Atlas]</i><br/>One page per client: runs watched, breaks caught, zero bad records"]:::container
     replay["<b>Replay sandbox</b><br/><i>[container: Node vm, disposable n8n]</i><br/>Replays recorded runs with business checks; never customer credentials"]:::container
     subgraph atlas["MongoDB Atlas"]
       runs[("<b>runs</b><br/><i>[data store: time series]</i><br/>Every run, its error and workflow version")]:::store
@@ -77,20 +78,21 @@ flowchart TB
       fixes[("<b>fixes</b><br/><i>[data store: Atlas Search + Vector Search]</i><br/>Fix memory; hybrid search with $rankFusion")]:::store
       proofs[("<b>proofs</b><br/><i>[data store: collection]</i><br/>Red then green replay results")]:::store
       approvals[("<b>approvals</b><br/><i>[data store: collection]</i><br/>Who approved what, and when")]:::store
-      checkpoints[("<b>checkpoints</b><br/><i>[data store: MongoDBSaver]</i><br/>LangGraph state parked while waiting for a person")]:::store
+      checkpoints[("<b>checkpoints</b><br/><i>[data store: MongoDBSaver: checkpoints, checkpoint_writes]</i><br/>LangGraph state parked while waiting for a person")]:::store
     end
   end
   engineer -->|"watches the blast radius in [HTTPS]"| web
   web -->|"ships a vendor change [POST /api/changes]"| api
-  api -->|"records the change [insertOne]"| changes
-  changes -.->|"wakes on a new change [change stream]"| agent
-  agent -->|"finds workflows reading the field [find]"| workflows
-  agent -->|"flags each impact [insertMany]"| changes
-  ingest -->|"polls failed executions [REST]"| n8n
+  api -->|"records the change [replaceOne]"| changes
+  changes -.->|"wakes on a new change [change stream]"| api
+  api -->|"finds workflows reading the field [find]"| workflows
+  api -->|"flags each impact [bulkWrite upsert]"| changes
+  api -->|"starts an incident [job, waitUntil]"| agent
+  n8n -.->|"posts failed executions [webhook, shared secret]"| ingest
   ingest -->|"imports recorded runs from [fixtures]"| make
   ingest -->|"imports recorded runs from [fixtures]"| zapier
   ingest -->|"stores the run and error [insertOne]"| runs
-  ingest -->|"records the failure [insertOne]"| failures
+  ingest -->|"records the failure [upsert]"| failures
   agent -->|"asks what replaced the field [CLI JSON]"| autocua
   autocua -->|"reads the changelog [browser]"| stripe
   agent -->|"saves the answer and source URL [updateOne]"| failures
@@ -99,19 +101,20 @@ flowchart TB
   agent -->|"asks for a patched workflow [Messages API]"| anthropic
   agent -->|"replays recorded runs [job]"| replay
   replay -->|"reads yesterday's runs [find]"| runs
-  replay -->|"reruns changed nodes [POST /workflows/{id}/run]"| n8n
+  replay -->|"reruns changed nodes [POST /rest/workflows/{id}/run]"| n8n
   replay -->|"stores red and green results [insertOne]"| proofs
   agent -->|"parks state at approve [MongoDBSaver]"| checkpoints
   agent -->|"asks for approval [chat.postMessage]"| slack
   engineer -->|"presses Approve [Slack]"| slack
   slack -.->|"sends the button click [signed webhook]"| api
   api -->|"records the approval [insertOne]"| approvals
-  approvals -.->|"resumes the graph [change stream]"| agent
-  agent -->|"applies the approved fix [PUT /workflows/{id}]"| n8n
+  api -->|"resumes the graph [resume(threadId)]"| agent
+  agent -->|"applies the approved fix [PUT /api/v1/workflows/{id}]"| n8n
   agent -->|"writes the fix back as memory [insertOne]"| fixes
-  proofs -.->|"streams every stage [change stream]"| api
+  proofs -.->|"streams every stage [change stream per SSE connection]"| api
   api -.->|"pushes stage events [SSE]"| web
-  client -->|"reads the proof report [HTTPS]"| web
+  client -->|"reads the proof report [HTTPS]"| report
+  report -->|"counts runs watched and breaks caught [aggregate]"| runs
   classDef person fill:#08427b,stroke:#052e56,color:#fff
   classDef system fill:#1168bd,stroke:#0b4884,color:#fff
   classDef external fill:#8a8a8a,stroke:#6b6b6b,color:#fff
@@ -127,10 +130,10 @@ change, then impact, then match, then fix, then prove, then approve, then apply,
 sequenceDiagram
   autonumber
   participant web as Web UI
-  participant api as API server
+  participant api as API
   participant changes as changes and impacts
-  participant agent as Orchestrator agent
   participant workflows as workflows
+  participant agent as Orchestrator agent
   participant autocua as AutoCua and its browser
   participant stripe as Stripe changelog
   participant failures as failures and investigations
@@ -147,12 +150,13 @@ sequenceDiagram
   participant approvals as approvals
   Note over web,api: change
   web->>api: ships a vendor change [POST /api/changes]
-  api->>changes: records the change [insertOne]
-  changes--)agent: wakes on a new change [change stream]
-  Note over agent,workflows: impact
-  agent->>workflows: finds workflows reading the field [find]
-  agent->>changes: flags each impact [insertMany]
+  api->>changes: records the change [replaceOne]
+  changes--)api: wakes on a new change [change stream]
+  Note over api,workflows: impact
+  api->>workflows: finds workflows reading the field [find]
+  api->>changes: flags each impact [bulkWrite upsert]
   api--)web: pushes stage events [SSE]
+  api->>agent: starts an incident [job, waitUntil]
   Note over agent,autocua: match
   agent->>autocua: asks what replaced the field [CLI JSON]
   autocua->>stripe: reads the changelog [browser]
@@ -164,7 +168,7 @@ sequenceDiagram
   Note over agent,replay: prove
   agent->>replay: replays recorded runs [job]
   replay->>runs: reads yesterday's runs [find]
-  replay->>n8n: reruns changed nodes [POST /workflows/{id}/run]
+  replay->>n8n: reruns changed nodes [POST /rest/workflows/{id}/run]
   replay->>proofs: stores red and green results [insertOne]
   Note over agent,checkpoints: approve
   agent->>checkpoints: parks state at approve [MongoDBSaver]
@@ -172,9 +176,9 @@ sequenceDiagram
   engineer->>slack: presses Approve [Slack]
   slack--)api: sends the button click [signed webhook]
   api->>approvals: records the approval [insertOne]
-  approvals--)agent: resumes the graph [change stream]
+  api->>agent: resumes the graph [resume(threadId)]
   Note over agent,n8n: apply
-  agent->>n8n: applies the approved fix [PUT /workflows/{id}]
+  agent->>n8n: applies the approved fix [PUT /api/v1/workflows/{id}]
   Note over agent,fixes: remember
   agent->>fixes: writes the fix back as memory [insertOne]
   api--)web: pushes stage events [SSE]
