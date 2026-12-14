@@ -5,7 +5,7 @@
  * detects any later tampering with either document.
  */
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import type { Approval, Fix } from "../core/types.ts";
+import type { Approval, ApprovalReceipt, Fix } from "../core/types.ts";
 import type { AuditHook } from "./ports.ts";
 
 /**
@@ -29,12 +29,8 @@ export function signApproval(approval: Approval, fix: Fix, key?: string): string
   return createHash("sha256").update(payload).digest("hex");
 }
 
-/** One row of the audit log: the receipt's id mirrors the approval it signs. */
-export type ApprovalReceipt = {
-  _id: string;
-  hash: string;
-  signedAt: Date;
-};
+/** One row of the audit log (`approval_receipts`): the receipt's id mirrors the approval it signs. */
+export type { ApprovalReceipt };
 
 /** An `AuditHook` that signs each approval and stores its receipt. */
 export function makeAudit(

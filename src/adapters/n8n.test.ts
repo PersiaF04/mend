@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { N8nRest } from "./n8n.ts";
+import { N8nRest, toExecution } from "./n8n.ts";
 
 const fixture = (name: string) => JSON.parse(readFileSync(new URL(`../../fixtures/n8n/${name}`, import.meta.url), "utf8"));
 
@@ -78,6 +78,11 @@ test("pins plain items as n8n items and updates only writable fields", async () 
   assert.deepEqual(sent.workflowData.pinData, { "Stripe invoice.paid": [{ json: { body: { id: "evt_1" } } }] });
   await api.updateWorkflow(wf.id, wf);
   assert.deepEqual(Object.keys(calls[2]!.body as object), ["name", "nodes", "connections", "settings"]);
+});
+
+test("#390: a workflowId that isn't a string can't become a Mongo operator", () => {
+  const raw = { id: 7, workflowId: { $ne: null }, status: "error", startedAt: "2025-12-15T09:00:00Z" } as unknown as Parameters<typeof toExecution>[0];
+  assert.equal(typeof toExecution(raw).workflowId, "string");
 });
 
 test("a stalled n8n aborts after timeoutMs instead of hanging (#160)", async () => {

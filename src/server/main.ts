@@ -7,6 +7,7 @@ import { createServer } from "node:http";
 import { connect, ensureIndexes } from "../core/db.ts";
 import { versionLine } from "../version.ts";
 import { createApi } from "./api.ts";
+import { runOnce } from "./jobs.ts";
 import { jsonLog as log } from "./log.ts";
 import { EventHub } from "./sse.ts";
 import { watchStages } from "./streams.ts";
@@ -23,7 +24,8 @@ if (!(await db.collection("workflows").estimatedDocumentCount())) log("warn", "n
 const hub = new EventHub();
 const { handler, wired } = await createApi(db, { log, dbName, hub });
 // A shipped change → impacts → memory match → fix and proof → parked for approval.
-const stream = watchStages(db, { hub, log, onChange: async (change) => void (await wired.orchestrator.onChange(change)) });
+// Every instance's stream sees the change; only the one that claims its job runs it (#155).
+const stream = watchStages(db, { hub, log, onChange: (change) => runOnce(db, change, async (c) => void (await wired.orchestrator.onChange(c))).then(() => {}) });
 
 if (!env.MEND_TRIGGER_TOKEN) log("warn", "MEND_TRIGGER_TOKEN unset: shipping changes over HTTP is closed");
 const server = createServer(handler);
