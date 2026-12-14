@@ -33,6 +33,7 @@
     "@langchain/langgraph-checkpoint": "^1.2.3",
     "@langchain/langgraph-checkpoint-mongodb": "^2.0.0",
     "mongodb": "^7.10.0",
+    "satori": "^0.18.3",
     "zod": "^4.6.7"
   },
   "workspaces": [
