@@ -17,6 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: node --test media/launch/render.test.ts
       - run: node media/launch/render.ts --out media/launch/out/mend-launch.mp4
       - uses: actions/upload-artifact@v4
