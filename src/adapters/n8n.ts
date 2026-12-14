@@ -2,13 +2,18 @@
  * n8n over its REST API (`X-N8N-API-KEY`). `N8N_URL` and `N8N_API_KEY` live only in
  * Persia's `.env`; tests inject `fetch` and answer with recorded JSON from fixtures/n8n.
  */
-import type { N8nExecution, N8nWorkflow } from "./types.ts";
+import type { N8nAdapter, N8nExecution, N8nWorkflow } from "./types.ts";
 
 export interface N8nRestOptions {
   baseUrl: string; // e.g. https://acme.app.n8n.cloud
   apiKey: string;
   fetch?: typeof fetch;
+  /** Waits between polls for a run to finish; tests pass a no-op. */
+  wait?: (ms: number) => Promise<void>;
 }
+
+/** Recorded node output in n8n's own shape, as `POST /workflows/{id}/run` takes it. */
+export type RunData = NonNullable<NonNullable<RawExecution["data"]>["resultData"]>["runData"];
 
 /** n8n's raw execution, as `GET /api/v1/executions?includeData=true` returns it. */
 export interface RawExecution {
@@ -17,6 +22,7 @@ export interface RawExecution {
   status?: string;
   finished?: boolean;
   startedAt: string;
+  stoppedAt?: string | null;
   data?: {
     resultData?: {
       runData?: Record<string, Array<{ data?: { main?: Array<Array<{ json: unknown }> | null> }; error?: { message: string } }>>;
@@ -49,15 +55,17 @@ export function toExecution(raw: RawExecution): N8nExecution {
   return exec;
 }
 
-export class N8nRest {
+export class N8nRest implements N8nAdapter {
   private readonly base: string;
   private readonly apiKey: string;
   private readonly fetch: typeof fetch;
+  private readonly wait: (ms: number) => Promise<void>;
 
   constructor(opts: N8nRestOptions) {
     this.base = opts.baseUrl.replace(/\/+$/, "");
     this.apiKey = opts.apiKey;
     this.fetch = opts.fetch ?? fetch;
+    this.wait = opts.wait ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
   }
 
   protected async call<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -97,5 +105,39 @@ export class N8nRest {
     const params: Record<string, string> = { includeData: "true", status: opts.status ?? "error", limit: String(limit) };
     if (opts.workflowId) params.workflowId = opts.workflowId;
     return (await this.page<RawExecution>("/api/v1/executions", params, limit)).map(toExecution);
+  }
+
+  /** Saves a patched workflow. n8n's public API rejects read-only fields, so only these go. */
+  updateWorkflow(id: string, wf: N8nWorkflow): Promise<N8nWorkflow> {
+    const { name, nodes, connections } = wf;
+    const settings = (wf as { settings?: unknown }).settings ?? {};
+    return this.call<N8nWorkflow>("PUT", `/api/v1/workflows/${encodeURIComponent(id)}`, { name, nodes, connections, settings });
+  }
+
+  /**
+   * Re-runs only the changed nodes from recorded data: n8n's partial execution
+   * (`POST /rest/workflows/{id}/run` with `runData` and `dirtyNodeNames`). Point this
+   * adapter at a disposable instance; it never runs with customer credentials.
+   */
+  async runPartial(wf: N8nWorkflow, runData: RunData, dirtyNodeNames: string[], destinationNode?: string): Promise<N8nExecution> {
+    const body = { workflowData: wf, runData, dirtyNodeNames, ...(destinationNode ? { destinationNode } : {}) };
+    return this.runAndWait(wf.id, body);
+  }
+
+  /** Runs the whole workflow with each node's output pinned (items given as plain JSON). */
+  runWithPinnedData(wf: N8nWorkflow, pinData: Record<string, unknown[]>): Promise<N8nExecution> {
+    const pinned = Object.fromEntries(Object.entries(pinData).map(([node, items]) => [node, items.map((json) => ({ json }))]));
+    return this.runAndWait(wf.id, { workflowData: { ...wf, pinData: pinned } });
+  }
+
+  private async runAndWait(id: string, body: unknown): Promise<N8nExecution> {
+    const started = await this.call<{ data: { executionId: string } }>("POST", `/rest/workflows/${encodeURIComponent(id)}/run`, body);
+    const execId = started.data.executionId;
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const raw = await this.call<RawExecution>("GET", `/api/v1/executions/${execId}?includeData=true`);
+      if (raw.status ? !["new", "running", "waiting"].includes(raw.status) : Boolean(raw.stoppedAt)) return toExecution(raw);
+      await this.wait(500);
+    }
+    throw new Error(`n8n execution ${execId} did not finish`);
   }
 }

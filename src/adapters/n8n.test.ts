@@ -48,3 +48,34 @@ test("surfaces n8n errors with status and body", async () => {
   const { api } = n8n({});
   await assert.rejects(api.getWorkflow("nope"), /GET \/api\/v1\/workflows\/nope failed: 404 not found/);
 });
+
+test("re-runs only the dirty nodes from recorded runData, then waits for the result", async () => {
+  const wf = fixture("workflow-3uYBw1cQvJGTzd5G.json");
+  const failed = fixture("executions-error.json").data[0];
+  const polls = [{ ...failed, status: "running" }, { ...failed, id: "7001", status: "success" }];
+  const r = recorded({ "POST /rest/workflows/3uYBw1cQvJGTzd5G/run": { data: { executionId: "7001" } } });
+  const fetch = (async (url: string, init?: RequestInit) =>
+    url.includes("/api/v1/executions/7001") ? (r.calls.push({ method: "GET", url, headers: {} }), Response.json(polls.shift())) : r.fetch(url, init)) as typeof globalThis.fetch;
+  const api = new N8nRest({ baseUrl: "https://n8n.test", apiKey: "k", fetch, wait: async () => {} });
+  const runData = failed.data.resultData.runData;
+  const exec = await api.runPartial(wf, { "Stripe invoice.paid": runData["Stripe invoice.paid"] }, ["Map invoice to deal"]);
+  assert.equal(r.calls[0]!.body && (r.calls[0]!.body as { dirtyNodeNames: string[] }).dirtyNodeNames[0], "Map invoice to deal");
+  assert.ok((r.calls[0]!.body as { runData: object }).runData);
+  assert.equal(r.calls.length, 3); // run, then two polls
+  assert.deepEqual([exec.id, exec.status], ["7001", "success"]);
+});
+
+test("pins plain items as n8n items and updates only writable fields", async () => {
+  const wf = { ...fixture("workflow-3uYBw1cQvJGTzd5G.json"), active: true };
+  const { api, calls } = n8n({
+    "POST /rest/workflows/3uYBw1cQvJGTzd5G/run": { data: { executionId: "6214" } },
+    "GET /api/v1/executions/6214": fixture("executions-error.json").data[0],
+    "PUT /api/v1/workflows/3uYBw1cQvJGTzd5G": wf,
+  });
+  const exec = await api.runWithPinnedData(wf, { "Stripe invoice.paid": [{ body: { id: "evt_1" } }] });
+  assert.equal(exec.status, "error");
+  const sent = calls[0]!.body as { workflowData: { pinData: Record<string, unknown> } };
+  assert.deepEqual(sent.workflowData.pinData, { "Stripe invoice.paid": [{ json: { body: { id: "evt_1" } } }] });
+  await api.updateWorkflow(wf.id, wf);
+  assert.deepEqual(Object.keys(calls[2]!.body as object), ["name", "nodes", "connections", "settings"]);
+});
