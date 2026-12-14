@@ -65,7 +65,11 @@
 
 @media (max-width: 900px) {
   .bar {
+    flex-wrap: wrap;
     padding: 12px 16px;
+  }
+  .nav {
+    flex-wrap: wrap;
   }
   .wrap {
     padding: 16px 16px 48px;
