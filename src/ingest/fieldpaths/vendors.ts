@@ -5,13 +5,21 @@ export interface VendorSource {
   object: string;
   /** Path segments wrapping the object in the step's output (webhook envelopes). */
   envelope: string[];
+  /** Only reads under the envelope count (a generic webhook carries headers and query too). */
+  strict?: boolean;
 }
 
 /** Known vendors: one row each, so adding a vendor is one line. */
 const VENDORS = [
-  { vendor: "stripe", hosts: ["api.stripe.com"], apps: ["stripe"], eventEnvelope: ["data", "object"] },
-  { vendor: "hubspot", hosts: ["api.hubapi.com"], apps: ["hubspot"], eventEnvelope: [] },
-  { vendor: "shopify", hosts: ["myshopify.com"], apps: ["shopify"], eventEnvelope: [] },
+  {
+    vendor: "stripe",
+    hosts: ["api.stripe.com"],
+    apps: ["stripe"],
+    eventEnvelope: ["data", "object"],
+    objects: ["invoice", "subscription", "customer", "charge", "payment_intent", "refund", "payout", "price", "product"],
+  },
+  { vendor: "hubspot", hosts: ["api.hubapi.com"], apps: ["hubspot"], eventEnvelope: [], objects: [] },
+  { vendor: "shopify", hosts: ["myshopify.com"], apps: ["shopify"], eventEnvelope: [], objects: [] },
 ] as const;
 
 function byApp(name: string) {
@@ -50,4 +58,18 @@ export function sourceFromApp(app: string, resource = "", isEvent = false): Vend
     ? resource.split(".")[0]!
     : singular(resource.replace(/^(?:get|watch|list|new|create|update|search|find)_?/i, "").replace(/([a-z])([A-Z])/g, "$1_$2").toLowerCase());
   return { vendor: row.vendor, object, envelope: isEvent ? [...row.eventEnvelope] : [] };
+}
+
+/**
+ * A generic webhook receiving vendor events: n8n puts the request body under `body`,
+ * and Stripe-style events wrap the object in `data.object`. The vendor comes from a
+ * name in the hint (node name, webhook path), else the one vendor with that envelope;
+ * the object comes from an object name in the hint, e.g. `acme-invoice` gives invoice.
+ */
+export function sourceFromWebhook(hint: string): VendorSource {
+  const h = hint.toLowerCase();
+  const withEnvelope = VENDORS.filter((v) => v.eventEnvelope.length > 0);
+  const row = withEnvelope.find((v) => v.apps.some((a) => h.includes(a))) ?? withEnvelope[0]!;
+  const object = row.objects.find((o) => h.replace(/[-\s]/g, "_").includes(o)) ?? "";
+  return { vendor: row.vendor, object, envelope: ["body", ...row.eventEnvelope], strict: true };
 }
