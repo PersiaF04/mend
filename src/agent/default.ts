@@ -8,7 +8,8 @@ import { MemorySaver, type BaseCheckpointSaver } from "@langchain/langgraph";
 import { MongoDBSaver } from "@langchain/langgraph-checkpoint-mongodb";
 import { MongoClient } from "mongodb";
 import { createAgent, type Agent } from "./agent.ts";
-import { stubPorts, type AgentPorts, type Decision } from "./ports.ts";
+import { demoPorts } from "./demo-ports.ts";
+import type { AgentPorts, Decision } from "./ports.ts";
 
 export interface Checkpointer {
   checkpointer: BaseCheckpointSaver;
@@ -27,7 +28,7 @@ export async function openCheckpointer(uri = process.env.MONGODB_URI, dbName = "
 let current: Promise<Agent & Checkpointer> | undefined;
 
 /** The shared agent, opened once on first use. */
-export function defaultAgent(ports: AgentPorts = stubPorts): Promise<Agent & Checkpointer> {
+export function defaultAgent(ports: AgentPorts = demoPorts): Promise<Agent & Checkpointer> {
   current ??= openCheckpointer().then((c) => ({ ...createAgent(ports, c.checkpointer), ...c }));
   return current;
 }
