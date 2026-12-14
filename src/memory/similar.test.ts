@@ -1,0 +1,63 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { failureQuery, similar, type Embedder, type FixStore } from "./similar.ts";
+import type { Document } from "./pipelines.ts";
+
+const failure = { message: "Renewal deal has no subscription id", fieldPath: "invoice.subscription", vendor: "stripe" };
+const fix = (id: string) => ({ _id: id, workflowId: "w", kind: "structural", summary: id, searchText: id, patches: [] });
+
+function embedder(seen: string[][]): Embedder {
+  return { embed: async (texts, inputType) => (seen.push([inputType!, ...texts]), texts.map(() => [1, 0])) };
+}
+
+function store(answer: (p: Document[]) => Document[]): FixStore & { calls: Document[][] } {
+  const calls: Document[][] = [];
+  return { calls, aggregate: (p) => (calls.push(p), { toArray: async () => answer(p) }) };
+}
+
+test("query joins message, field path and vendor", () => {
+  assert.equal(failureQuery(failure), "Renewal deal has no subscription id invoice.subscription stripe");
+  assert.equal(failureQuery({ message: "boom" }), "boom");
+});
+
+test("uses $rankFusion and labels hits from scoreDetails", async () => {
+  const seen: string[][] = [];
+  const fixes = store(() => [
+    { ...fix("a"), _score: 0.03, _scoreDetails: { details: [{ inputPipelineName: "lexical", rank: 1 }, { inputPipelineName: "semantic", rank: 2 }] } },
+    { ...fix("b"), _score: 0.01, _scoreDetails: { details: [{ inputPipelineName: "semantic", rank: 1 }, { inputPipelineName: "lexical", rank: 0 }] } },
+  ]);
+  const res = await similar(failure, { fixes, embedder: embedder(seen) });
+  assert.deepEqual(seen, [["query", failureQuery(failure)]]);
+  assert.equal(res.method, "rankFusion");
+  assert.equal(fixes.calls.length, 1);
+  const stage = fixes.calls[0]![0] as any;
+  assert.equal(stage.$rankFusion.input.pipelines.lexical[0].$search.index, "fixes_search");
+  assert.equal(stage.$rankFusion.input.pipelines.semantic[0].$vectorSearch.index, "fixes_vector");
+  const tokens = stage.$rankFusion.input.pipelines.lexical[0].$search.compound.should[1].text.query;
+  assert.deepEqual(tokens, ["invoice.subscription"]);
+  assert.deepEqual(res.hits.map((h) => h.label), ["lexical #1 · semantic #2 → fused #1", "lexical — · semantic #1 → fused #2"]);
+  assert.equal(res.hits[0]!.score, 0.03);
+  assert.equal((res.hits[0]!.fix as any)._scoreDetails, undefined, "meta fields stripped");
+});
+
+test("falls back to both pipelines plus app RRF when $rankFusion is missing", async () => {
+  const fixes = store((p) => {
+    const s = p[0] as any;
+    if (s.$rankFusion) throw Object.assign(new Error("Unrecognized pipeline stage name: '$rankFusion'"), { code: 40324 });
+    return s.$search ? [fix("a"), fix("b")] : [fix("b"), fix("c")];
+  });
+  const res = await similar(failure, { fixes, embedder: embedder([]), limit: 2 });
+  assert.equal(res.method, "app-rrf");
+  assert.match(res.note, /fused in the app/);
+  assert.equal(fixes.calls.length, 3);
+  assert.deepEqual(fixes.calls.slice(1).map((p) => p.at(-1)), [{ $project: { embedding: 0 } }, { $project: { embedding: 0 } }]);
+  assert.deepEqual(res.hits.map((h) => [h.fix._id, h.label]), [
+    ["b", "lexical #2 · semantic #1 → fused #1"],
+    ["a", "lexical #1 · semantic — → fused #2"],
+  ]);
+});
+
+test("other errors are not swallowed", async () => {
+  const fixes = store(() => { throw Object.assign(new Error("auth failed"), { code: 18 }); });
+  await assert.rejects(similar(failure, { fixes, embedder: embedder([]) }), /auth failed/);
+});
