@@ -23,5 +23,6 @@ export function timeoutMs(name: TimeoutName, env: NodeJS.ProcessEnv = process.en
 /** Options for every MongoClient Mend opens: fail fast when Atlas is unreachable. */
 export function mongoClientOptions(env: NodeJS.ProcessEnv = process.env): MongoClientOptions {
   const ms = timeoutMs("MONGO_TIMEOUT_MS", env);
-  return { serverSelectionTimeoutMS: ms, connectTimeoutMS: ms, appName: "mend" };
+  // monitorCommands feeds the Server-Timing `db` figure (src/obs/timing.ts).
+  return { serverSelectionTimeoutMS: ms, connectTimeoutMS: ms, appName: "mend", monitorCommands: true };
 }
