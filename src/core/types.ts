@@ -84,6 +84,8 @@ export const ImpactSchema = z.object({
   platform: PlatformSchema,
   node: z.string(),
   fieldPath: z.string(),
+  /** high: a raw HTTP/webhook node reads a removed field; medium: removed via a native node, or changed via HTTP; low: changed via a native node. */
+  severity: z.enum(["high", "medium", "low"]).default("medium"),
   detectedAt: when,
 });
 export type Impact = z.infer<typeof ImpactSchema>;
