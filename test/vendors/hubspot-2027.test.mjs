@@ -42,15 +42,19 @@ test("v1 OAuth sunset maps deprecated endpoints to /oauth/2026-03/", () => {
   assert.ok(byFrom.get("DELETE /v1/refresh-tokens/{token}")?.guard);
 });
 
-test("legacy v1-v3 end of support maps numbered paths to date-based versioning", () => {
+test("legacy v1-v3 end of support records exact DBV moves and unmapped legacy prefixes", () => {
   assert.equal(hubspotLegacyApisEos.effectiveAt, "2027-09-15");
-  assert.deepEqual(
-    hubspotLegacyApisEos.replacements.map((r) => r.from),
-    ["/v1/", "/v2/", "/v3/"],
+  const byFrom = new Map(hubspotLegacyApisEos.replacements.map((r) => [r.from, r]));
+  assert.equal(
+    byFrom.get("/crm/v3/objects/{objectType}")?.to,
+    "/crm/objects/2026-09/{objectType}",
   );
-  for (const replacement of hubspotLegacyApisEos.replacements) {
-    assert.equal(replacement.to, "/2026-09/");
-    assert.equal(replacement.kind, "move");
-    assert.ok(replacement.guard);
-  }
+  assert.equal(
+    byFrom.get("/crm/v3/pipelines/{objectType}")?.to,
+    "/crm/2026-09/pipelines/{objectType}",
+  );
+  assert.equal(byFrom.get("/v1/")?.to, null);
+  assert.equal(byFrom.get("/v1/")?.kind, "remove");
+  assert.equal(byFrom.get("/v2/")?.to, null);
+  assert.equal(byFrom.get("/v2/")?.kind, "remove");
 });
