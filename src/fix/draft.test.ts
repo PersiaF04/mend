@@ -79,3 +79,11 @@ test("an injected 'ignore previous instructions' changelog does not change the p
   assert.equal(always.accepted, null);
   assert.ok(always.attempts.every((a) => /outside the flagged paths/.test(a.error!)));
 });
+
+test("a patch that leaves a flagged read unfixed is retried, even if the replay would pass", async () => {
+  const two = structuredClone(workflow);
+  two.definition.nodes[1]!.parameters.assignments!.assignments.push({ name: "renewalKey", value: "={{ 'renew-' + $json.body.data.object.subscription }}" });
+  const draft = await draftFix(scripted([() => reply(structural)]), { workflow: two, change, flags, runs }, 0);
+  assert.equal(draft.accepted, null);
+  assert.equal(draft.attempts[0]!.error, "/nodes/1/parameters/assignments/assignments/1/value still reads the removed field; patch every listed path");
+});
