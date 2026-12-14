@@ -22,7 +22,7 @@ test("task registry holds both stripe-basil and hubspot-pipelines-v1", () => {
 });
 
 test("hubspot fixture is marked as a stand-in and parses to Investigation", () => {
-  const fixturePath = new URL("./fixtures/hubspot-pipelines-v1.json", import.meta.url);
+  const fixturePath = new URL("../../fixtures/investigate/hubspot-pipelines-v1.json", import.meta.url);
   const raw = JSON.parse(readFileSync(fixturePath, "utf8"));
   assert.equal(raw.standIn, true);
   assert.equal(raw.status, "success");

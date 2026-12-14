@@ -11,7 +11,7 @@ export interface Reply { status: number; json: any; cookie?: string; cookies: st
 
 export async function startProduct(opts: Omit<ProductDeps, "db"> = {}) {
   const { client, db } = await connect(TEST_URI, `mend_product_${Date.now()}_${Math.floor(Math.random() * 1e6)}`);
-  const route = productRouter({ env: SECRET_ENV, ...opts, db });
+  const route = productRouter({ env: SECRET_ENV, resolve: async () => ["203.0.113.10"], ...opts, db });
   const server = createServer(async (req, res) => void ((await route(req, res)) || res.writeHead(404).end()));
   await new Promise<void>((r) => server.listen(0, r));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
