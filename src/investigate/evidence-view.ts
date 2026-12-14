@@ -1,6 +1,6 @@
 import type { Investigation as CoreInvestigation } from "../core/types.ts";
 import type { Evidence, EvidenceBundle, InvestigationWithEvidence } from "./evidence.ts";
-import type { Investigation as AutocuaInvestigation } from "./types.ts";
+import type { AutocuaInvestigation } from "./types.ts";
 
 export const DEFAULT_MAX_TITLE_LENGTH = 80;
 
@@ -23,7 +23,7 @@ export type CompletedInvestigation =
   | EvidenceBundle
   | (Pick<CoreInvestigation, "answer" | "sourceUrl"> &
       Partial<Omit<CoreInvestigation, "answer" | "sourceUrl">> & { quote?: string; evidence?: Evidence })
-  | (AutocuaInvestigation & { question?: string; evidence?: Evidence });
+  | (AutocuaInvestigation & { evidence?: Evidence });
 
 export type EvidenceSource = EvidenceBundle | Evidence;
 

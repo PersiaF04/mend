@@ -11,6 +11,8 @@ writeStatusAfterRun();
 const CHANGE = process.env.E2E_CHANGE_ID ?? "chg-stripe-basil";
 const WORKFLOW = process.env.E2E_WORKFLOW_ID ?? "wf-acme-n8n-send-invoice";
 const ctx: { proofId?: string; fixId?: string } = {};
+/** Approving and injecting a break are guarded by the shared trigger token, like shipping. */
+const guarded = (): Record<string, string> => (process.env.MEND_TRIGGER_TOKEN ? { authorization: `Bearer ${process.env.MEND_TRIGGER_TOKEN}` } : {});
 const distinct = (xs: any[], key: string) => new Set(xs.map((x) => x[key])).size;
 
 /** Polls until `ok` holds: change streams and search indexes lag behind writes. */
@@ -61,7 +63,7 @@ step("Structural fix: 50/50 replays pass", [{ lane: 4, path: "src/proof" }], asy
 
 step("Approve records an approval", [{ lane: 5, path: "src/approve" }], async () => {
   if (!ctx.proofId) throw new Pending("pending: waiting on the structural-fix step");
-  const approval = await api("POST", "/api/approvals", 5, { proofId: ctx.proofId, by: "e2e" });
+  const approval = await api("POST", "/api/approvals", 5, { proofId: ctx.proofId, by: "e2e" }, guarded());
   assert.ok(approval._id, "approval has no _id");
   const { approvals } = await api<{ approvals: any[] }>("GET", "/api/approvals", 5);
   assert.ok(approvals.some((a) => a._id === approval._id), "approval not recorded in approvals");
@@ -70,7 +72,7 @@ step("Approve records an approval", [{ lane: 5, path: "src/approve" }], async ()
 
 step("Flywheel: the second break matches the newly remembered fix", [{ lane: 2, path: "src/memory" }, { lane: 7, path: "src/demo" }], async () => {
   if (!ctx.fixId) throw new Pending("pending: waiting on the approve step (approval.fixId)");
-  const { failureId } = await api("POST", "/api/demo/second-break", 7);
+  const { failureId } = await api("POST", "/api/demo/second-break", 7, {}, guarded());
   const { results } = await until(
     () => api<{ results: any[] }>("GET", `/api/failures/${failureId}/matches`, 2),
     (r) => r.results[0]?._id === ctx.fixId,
