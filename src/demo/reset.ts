@@ -23,7 +23,7 @@ export function confirmed(argv: string[]): boolean {
   return argv.includes("--yes");
 }
 
-export async function resetDemo(db: Db, embedder: EmbeddingAdapter, opts: { searchWaitMs?: number; now?: () => number } = {}): Promise<ResetResult> {
+export async function resetDemo(db: Db, embedder: Pick<EmbeddingAdapter, "embed">, opts: { searchWaitMs?: number; now?: () => number } = {}): Promise<ResetResult> {
   const now = opts.now ?? Date.now;
   const started = now();
   const { search } = await ensureIndexes(db);
