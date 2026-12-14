@@ -70,7 +70,7 @@ export async function wire(db: Db, opts: WireOptions) {
   );
 
   const checkpointer = await openCheckpointer(opts.uri, opts.dbName);
-  const orchestrator = createOrchestrator({ analyze: (change) => analyzeChange(db, change), agent: createAgent(ports, checkpointer.checkpointer), log: opts.log });
+  const orchestrator = createOrchestrator({ analyze: (change) => analyzeChange(db, change), agent: createAgent(ports, checkpointer.checkpointer, checkpointer.claims), log: opts.log });
 
   const results = (r: SimilarResult) =>
     r.hits.map((h) => ({ ...h.fix, score: h.score, scoreDetails: { label: h.label, ranks: h.ranks, fused: h.fused, method: r.method } }));

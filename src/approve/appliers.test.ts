@@ -91,3 +91,11 @@ test("platformAppliers with both env vars puts the real n8n applier first", asyn
   assert.equal(res.ok, false);
   assert.match(res.detail ?? "", /no patched definition to PUT/);
 });
+
+test("#205: a workflowId can't change the n8n API path", async () => {
+  let url = "";
+  const fetchImpl: typeof fetch = async (input) => ((url = String(input)), new Response("{}", { status: 200 }));
+  await n8nApplier({ ...env, fetchImpl }).apply({ ...fix, workflowId: "../credentials" });
+  assert.equal(url, `${base}/api/v1/workflows/..%2Fcredentials`);
+  assert.equal(new URL(url).pathname, "/api/v1/workflows/..%2Fcredentials");
+});

@@ -1,11 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { connect } from "../core/db.ts";
-import { BASIL } from "../demo/seed.ts";
+import { BASIL } from "../core/fixtures-runs.ts";
 import { mongoStore, resolveChange } from "./store.ts";
 
 test("resolveChange fills a partial body from the known change", () => {
   assert.deepEqual(resolveChange({ _id: BASIL._id }), BASIL);
+  // The id the storyline and phone page ship resolves to lane 0's Basil change, the one `npm run seed` writes (#162).
+  assert.deepEqual(resolveChange({ _id: "chg-stripe-basil" }), { ...BASIL, _id: "chg-stripe-basil" });
+  assert.equal(resolveChange({ _id: "chg-stripe-basil" }).sourceUrl, JSON.parse(readFileSync(new URL("../../fixtures/vendorChanges.json", import.meta.url), "utf8"))[0].sourceUrl);
   assert.deepEqual(resolveChange({ vendor: "stripe", version: BASIL.version }).removedFieldPaths, ["invoice.subscription"]);
   assert.equal(resolveChange({ _id: BASIL._id, title: "Basil (rehearsal)" }).title, "Basil (rehearsal)");
   assert.throws(() => resolveChange({ vendor: "stripe" }), { name: "ZodError" });
