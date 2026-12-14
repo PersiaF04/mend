@@ -75,3 +75,5 @@ import { Notifications } from "./routes/product/settings/notifications.tsx";
 { path: "/settings/notifications", name: "Notifications", element: <Notifications /> },
 import { SignIn } from "./routes/product/sign-in.tsx";
 { path: "/sign-in", name: "Sign in", element: <SignIn /> },
+import { InviteAccept } from "./routes/product/InviteAccept.tsx";
+{ path: "/invite/:token", name: "Join workspace", element: <InviteAccept /> },
