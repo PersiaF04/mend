@@ -48,12 +48,17 @@ function typeOf(schema: OpenApiSchema, schemas: Record<string, OpenApiSchema>, s
   return [...types].sort().join("|") || "unknown";
 }
 
+/** Stripe's expandable field: an id string or the full object, which is diffed under its own name. */
+function isExpandable(schema: OpenApiSchema): boolean {
+  const union = schema.anyOf ?? schema.oneOf ?? [];
+  return union.some((m) => m.type === "string") && union.some((m) => m.$ref !== undefined);
+}
+
 function walk(schema: OpenApiSchema, path: string, schemas: Record<string, OpenApiSchema>, out: Map<string, FieldInfo>, seen: Set<string>, depth: number): void {
   if (depth >= MAX_DEPTH) return;
   for (const { s, seen: inner } of members(schema, schemas, seen)) {
     if (s.items) walk(s.items, `${path}[]`, schemas, out, inner, depth + 1);
     const required = new Set(s.required ?? []);
-    const expandable = new Set(s["x-expandableFields"] ?? []);
     for (const [key, child] of Object.entries(s.properties ?? {})) {
       const childPath = `${path}.${key}`;
       const prev = out.get(childPath);
@@ -66,8 +71,7 @@ function walk(schema: OpenApiSchema, path: string, schemas: Record<string, OpenA
         ...(enumValues.length > 0 ? { enum: [...new Set([...(prev?.enum ?? []), ...enumValues])].sort() } : {}),
         ...(description ? { description } : {}),
       });
-      // An expandable field holds another API resource, which is diffed under its own name.
-      if (!expandable.has(key)) walk(child, childPath, schemas, out, inner, depth + 1);
+      if (!isExpandable(child)) walk(child, childPath, schemas, out, inner, depth + 1);
     }
   }
 }

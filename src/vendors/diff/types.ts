@@ -13,8 +13,6 @@ export interface OpenApiSchema {
   oneOf?: OpenApiSchema[];
   allOf?: OpenApiSchema[];
   nullable?: boolean;
-  /** Stripe lists the fields that hold another, expandable API resource. */
-  "x-expandableFields"?: string[];
 }
 
 export interface OpenApiSpec {

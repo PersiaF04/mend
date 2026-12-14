@@ -22,7 +22,6 @@ const basil: OpenApiSpec = {
       sub_parent: {
         type: "object",
         required: ["subscription"],
-        "x-expandableFields": ["subscription"],
         properties: {
           subscription: { anyOf: [{ type: "string" }, ref("subscription")], description: "The subscription that generated this invoice" },
         },
