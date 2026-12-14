@@ -3,6 +3,7 @@
  * Use `collections(db)` for typed handles; call `ensureIndexes(db)` once at startup (idempotent).
  */
 import { MongoClient, type Db, type IndexDescription, type SearchIndexDescription } from "mongodb";
+import { mongoClientOptions } from "./timeouts.ts";
 import type { Approval, Failure, Fix, Impact, Investigation, Proof, Run, VendorChange, Workflow } from "./types.ts";
 
 export const COLLECTIONS = {
@@ -80,7 +81,7 @@ export const FIXES_VECTOR_INDEX: SearchIndexDescription = {
 
 export async function connect(uri = process.env.MONGODB_URI, dbName = "mend") {
   if (!uri) throw new Error("MONGODB_URI is not set (see .env.example)");
-  const client = await new MongoClient(uri).connect();
+  const client = await new MongoClient(uri, mongoClientOptions()).connect();
   return { client, db: client.db(dbName) };
 }
 

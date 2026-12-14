@@ -13,6 +13,7 @@ import { BASIL, WORKFLOWS } from "../src/impact/fixture.ts";
 
 const token = (process.env.MEND_TRIGGER_TOKEN ??= "smoke-token");
 process.env.MEND_SSE_LIFETIME_MS ??= "20000";
+process.env.MEND_SESSION_SECRET ??= "smoke-session-secret-at-least-32-chars";
 type Fn = (req: IncomingMessage, res: ServerResponse) => Promise<void>;
 const out = new URL("../.vercel/output/functions/api/", import.meta.url);
 copyFileSync(new URL("../VERSION", import.meta.url), new URL("[...path].func/VERSION", out)); // includeFiles
@@ -75,6 +76,13 @@ try {
   assert.equal((await get("/readyz")).ok, true);
   assert.match((await get("/api/version")).version, /^\d+\.\d+\.\d+/);
   assert.equal((await get("/api/workflows")).length, WORKFLOWS.length);
+
+  // The product API and the lanes' services are mounted, not 404/501 (#269).
+  const signin = await fetch(`${base}/api/auth/demo`, { method: "POST" });
+  assert.equal(signin.status, 200, `demo sign-in -> ${signin.status}`);
+  const me = await fetch(`${base}/api/me`, { headers: { cookie: signin.headers.get("set-cookie")!.split(";")[0]! } });
+  assert.equal(me.status, 200, `/api/me -> ${me.status}`);
+  assert.ok(Array.isArray((await get("/api/approvals")).approvals), "approvals service is wired");
 
   // 1 frame (the "ready" marker), then disconnect.
   const [ready] = await readFrames(1);

@@ -1,0 +1,11 @@
+{
+  "_comment": "Recorded stand-in fixture matching autocua crawl --json output contract from verified Salesforce Help article 005132110 (Platform SOAP API login() Retirement & new Security Requirements).",
+  "ok": true,
+  "answer": "Salesforce is retiring Platform SOAP API login() on /services/Soap/c/<v>/ (Enterprise WSDL) and /services/Soap/u/<v>/ (Partner WSDL) in API versions 31.0 through 64.0 with the Summer '27 release; SOAP API login() is already unavailable in API versions 65.0 and later. Migrate integrations to External Client Apps and OAuth 2.0 (/services/oauth2/token using JWT bearer, client credentials, or web server flow). Changelog quote: \"Salesforce is retiring SOAP API login() in API versions 31.0 through 64.0, effective with the Summer '27 release.\"",
+  "url_visited": [
+    "https://help.salesforce.com/s/articleView?id=005132110&type=1"
+  ],
+  "steps": 4,
+  "recording": null,
+  "duration_s": 18.4
+}
