@@ -38,7 +38,7 @@ test("ingests failed executions once, keyed on the execution id", { skip: !uri &
 
     const first = await ingestN8nFailures(n8n, db);
     assert.equal(first.newRuns, 1);
-    assert.deepEqual(first.unknownWorkflow, ["9"]);
+    assert.deepEqual(first.unknownWorkflow, ["someone-else"]);
     assert.equal(first.failures[0]!.fieldPath, "invoice.subscription");
 
     await c.failures.updateOne({ _id: "failure-n8n-6214" }, { $set: { embedding: [0.1] } });

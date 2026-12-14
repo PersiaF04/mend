@@ -9,7 +9,7 @@ export interface IngestResult {
   newRuns: number;
   /** Failures written or refreshed, newest first. */
   failures: Failure[];
-  /** n8n execution ids whose workflow Mend doesn't know yet. */
+  /** n8n workflow ids Mend doesn't know yet; their executions were skipped (see importN8nWorkflows). */
   unknownWorkflow: string[];
 }
 
@@ -29,7 +29,7 @@ export async function ingestN8nFailures(
   for (const exec of execs) {
     const wf = await workflows.findOne({ platform: "n8n", externalId: exec.workflowId });
     if (!wf) {
-      result.unknownWorkflow.push(exec.id);
+      if (!result.unknownWorkflow.includes(exec.workflowId)) result.unknownWorkflow.push(exec.workflowId);
       continue;
     }
     const run = toRun(exec, wf);
