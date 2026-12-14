@@ -6,10 +6,11 @@ import { BASIL, demoRuns, demoWorkflows, pastFixes, reset, seed } from "./seed.t
 
 test("the demo world matches the contract and the storyline", () => {
   const wfs = demoWorkflows().map((w) => WorkflowSchema.parse(w));
-  assert.equal(wfs.length, 7);
-  assert.equal(new Set(wfs.map((w) => w.client)).size, 3);
-  assert.equal(new Set(wfs.map((w) => w.platform)).size, 3);
-  assert.equal(wfs[0]?.externalId, "3uYBw1cQvJGTzd5G");
+  const hit = wfs.filter((w) => w.fieldPaths.includes("invoice.subscription"));
+  assert.equal(hit.length, 7);
+  assert.equal(new Set(hit.map((w) => w.client)).size, 3);
+  assert.equal(new Set(hit.map((w) => w.platform)).size, 3);
+  assert.ok(wfs.some((w) => w.externalId === "3uYBw1cQvJGTzd5G"));
   VendorChangeSchema.parse(BASIL);
   assert.equal(pastFixes().map((f) => FixSchema.parse(f)).length, 2);
   assert.equal(demoRuns("wf").map((r) => RunSchema.parse(r)).length, 50);
@@ -22,9 +23,9 @@ test("reset then seed is repeatable on Atlas Local", { skip: !uri && "MONGODB_TE
     await ensureIndexes(db);
     for (let i = 0; i < 2; i++) {
       await reset(db);
-      assert.deepEqual(await seed(db), { workflows: 7, runs: 50, fixes: 2 });
+      assert.deepEqual(await seed(db), { workflows: 23, runs: 50, fixes: 2 });
     }
-    assert.equal(await db.collection("workflows").countDocuments(), 7);
+    assert.equal(await db.collection("workflows").countDocuments(), 23);
   } finally {
     await db.dropDatabase();
     await client.close();
