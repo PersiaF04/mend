@@ -29,3 +29,9 @@ export async function startProduct(opts: Omit<ProductDeps, "db"> = {}) {
   const close = async () => (server.close(), await db.dropDatabase().catch(() => {}), await client.close());
   return { db, call, close };
 }
+
+/** A session cookie for `uid` in workspace `ws`, as if they had signed in. */
+export async function cookieFor(uid: string, ws = "", login = uid.replace(/^github:/, "")): Promise<string> {
+  const { issueSession } = await import("../auth/session.ts");
+  return issueSession({ uid, login, ws }, SECRET_ENV.MEND_SESSION_SECRET).split(";")[0] ?? "";
+}
