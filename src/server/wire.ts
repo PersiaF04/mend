@@ -12,10 +12,10 @@ import { platformAppliers } from "../approve/appliers.ts";
 import { makeApprover } from "../approve/approve.ts";
 import { collections } from "../core/db.ts";
 import { resetDemo } from "../demo/reset.ts";
-import type { Fix } from "../core/types.ts";
+import type { Fix, Investigation } from "../core/types.ts";
 import { analyzeChange } from "../impact/analyze.ts";
 import { rememberFix } from "../memory/remember.ts";
-import { similar, type Embedder, type SimilarResult } from "../memory/similar.ts";
+import { similar, toMatches, type Embedder, type SimilarResult } from "../memory/similar.ts";
 import type { Logger } from "./log.ts";
 import { createOrchestrator, mongoIncidents, stagePorts } from "./orchestrator.ts";
 import { inputsFrom, proposeFix, proveFix } from "./proofs.ts";
@@ -49,10 +49,33 @@ export async function wire(db: Db, opts: WireOptions) {
       (err: Error) => opts.log("warn", "fix not remembered yet", { fixId: fix._id, error: err.message }),
     );
 
+  const changeOf = new Map<string, string>(); // investigationId → changeId
+  /** Fix memory for the incident: the "matches 2 past breaks" beat, one `matches` doc per hit. */
+  async function memoryMatches(inv: Investigation): Promise<Fix[]> {
+    const failure = inv.failureId ? await c.failures.findOne({ _id: inv.failureId }) : null;
+    const query = failure ?? { message: `${inv.question} ${inv.answer}`, fieldPath: /\b[a-z_]+(?:\.[a-z_]+)+\b/.exec(inv.question)?.[0] };
+    try {
+      const { hits } = await similar(query, { fixes: c.fixes, embedder });
+      const docs = toMatches(hits, { investigationId: inv._id, failureId: inv.failureId, changeId: changeOf.get(inv._id) });
+      if (docs.length) await c.matches.bulkWrite(docs.map((d) => ({ replaceOne: { filter: { _id: d._id }, replacement: d, upsert: true } })));
+      return hits.map((h) => h.fix);
+    } catch (err) {
+      // No search indexes (plain mongod) or Voyage down: the incident still runs, unmatched.
+      opts.log("warn", "fix memory unavailable", { investigationId: inv._id, error: (err as Error).message });
+      return [];
+    }
+  }
+
   const ports = stagePorts(
     {
       ...demoPorts,
       impacts: (changeId) => c.impacts.find({ changeId }).toArray(),
+      async investigate(changeId, impacts) {
+        const inv = await demoPorts.investigate(changeId, impacts);
+        changeOf.set(inv._id, changeId);
+        return inv;
+      },
+      similar: memoryMatches,
       // One path records every decision and applies only approved ones: src/approve (#157).
       async decide(fix, proof, d) {
         const { approval, applied } = await approver.decide({ fix, proofId: proof._id, decision: d.decision, by: d.by, channel: d.channel });
