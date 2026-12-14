@@ -1,7 +1,7 @@
 /** GET /api/audit (#149): the workspace's activity, newest first, with cursor pagination. */
 import { z } from "zod";
 import { AuditActionSchema } from "../core/types.ts";
-import type { Route } from "../server/routes/product.ts";
+import type { Route } from "./route.ts";
 import { decodeCursor, encodeCursor } from "./audit.ts";
 import { productCollections } from "./db.ts";
 import { HttpError, sendJson } from "./http.ts";

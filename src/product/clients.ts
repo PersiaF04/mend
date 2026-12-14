@@ -1,7 +1,7 @@
 /** An agency's clients (#149). Engineers add and edit; owners delete (with the client's connections). */
 import { z } from "zod";
 import { ClientSchema, type Client } from "../core/types.ts";
-import type { Ctx, Route } from "../server/routes/product.ts";
+import type { Ctx, Route } from "./route.ts";
 import { recordAudit } from "./audit.ts";
 import { newId, productCollections } from "./db.ts";
 import { HttpError, sendJson } from "./http.ts";

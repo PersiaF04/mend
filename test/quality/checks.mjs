@@ -1,6 +1,7 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import * as bar from "./bar.mjs";
 import { styleChecks } from "./style.mjs";
+import { motionChecks } from "./motion.mjs";
 
 /** In-page helper: elements a person can see. */
 export const VISIBLE = `(el) => { const r = el.getBoundingClientRect(), s = getComputedStyle(el);
@@ -8,7 +9,7 @@ export const VISIBLE = `(el) => { const r = el.getBoundingClientRect(), s = getC
 
 export const pass = (notes = []) => ({ ok: notes.length === 0, notes });
 
-/** Each check gets { page, vp, errors, boxes } and returns { ok, notes }. Order = table columns. */
+/** Each check gets { page, vp, errors, boxes, next } and returns { ok, notes }. Order = table columns. */
 export const checks = [
   { id: "console", run: ({ errors }) => pass(errors.map((e) => `console error: ${e}`)) },
 
@@ -52,6 +53,8 @@ export const checks = [
   } },
 
   { id: "no shift", run: ({ boxes }) => pass(boxes) },
+
+  ...motionChecks,
 ];
 
 /** Samples key elements every 100ms for 3s; returns notes for any non-animated one that moved > maxShift. */

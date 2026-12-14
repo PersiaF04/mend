@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 import { ConnectionSchema, PlatformSchema, type Connection, type ConnectionView } from "../core/types.ts";
-import type { Ctx, Route } from "../server/routes/product.ts";
+import type { Ctx, Route } from "./route.ts";
 import { keyringFromEnv, last4, open, seal, type Keyring } from "../crypto/envelope.ts";
 import { recordAudit } from "./audit.ts";
 import { clientIn } from "./clients.ts";
