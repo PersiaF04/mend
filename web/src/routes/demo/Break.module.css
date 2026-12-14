@@ -88,7 +88,7 @@
   font-size: var(--fs-sm);
   color: var(--ink-2);
 }
-details {
+.decide details {
   margin-top: 20px;
   border-top: 1px solid var(--rule);
   padding-top: 16px;
@@ -115,7 +115,7 @@ details {
   transform: rotate(-45deg);
   transition: transform var(--dur-hover);
 }
-details[open] .summary::before {
+.decide details[open] .summary::before {
   transform: rotate(45deg);
 }
 .tech {
