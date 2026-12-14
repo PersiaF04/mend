@@ -36,3 +36,8 @@ test("jargon stays behind a Details control on the break screen", () => {
   const html = readFileSync(join(web, "break.html"), "utf8");
   assert.match(html, /<details>\s*<summary>Details<\/summary>/);
 });
+
+test("the blast-radius map lights exactly the 7 affected automations", () => {
+  const html = readFileSync(join(web, "map.html"), "utf8");
+  assert.equal((html.match(/class="cell hit"/g) ?? []).length, 7);
+});
