@@ -1,0 +1,68 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { connect, ensureIndexes, waitForSearchIndexes } from "../core/db.ts";
+import { BASIL, WORKFLOWS } from "../impact/fixture.ts";
+import { wire } from "./wire.ts";
+
+// Runs against Atlas Local in CI (services: mongo). Set MONGODB_TEST_URI to run locally.
+const uri = process.env.MONGODB_TEST_URI;
+test("shipped change → parked incident → approve by proof id → approval recorded", { skip: !uri && "MONGODB_TEST_URI not set", timeout: 90_000 }, async () => {
+  const dbName = `mend_wire_${Date.now()}`;
+  const { client, db } = await connect(uri, dbName);
+  const wired = await wire(db, { uri, dbName, log: () => {}, env: {} });
+  try {
+    // Fresh search indexes answer INITIAL_SYNC errors until built; the orchestrator searches at once.
+    if ((await ensureIndexes(db)).search) await waitForSearchIndexes(db);
+    await db.collection("workflows").insertMany(WORKFLOWS as never[]);
+    const { impacts, incident } = await wired.orchestrator.onChange(BASIL);
+    assert.equal(impacts.length, 7);
+    assert.equal(incident?.status, "waiting_for_approval");
+    assert.equal(await db.collection("matches").countDocuments(), 1, "memory match not written");
+    const proofId = (incident?.pending as { proof: { _id: string } }).proof._id;
+    assert.ok(await db.collection("proofs").findOne({ _id: proofId as never }), "proof not written");
+
+    const approval = (await wired.services.approve!({ proofId, by: "e2e" })) as { fixId: string; decision: string };
+    assert.equal(approval.decision, "approved");
+    assert.ok(approval.fixId);
+    assert.equal((await wired.services.approvals!()).length, 1);
+    assert.equal(((await wired.services.incident!(BASIL._id)) as { status: string }).status, "applied");
+
+    // Over HTTP: a red proof can't be approved; a green one is, and its fix is remembered.
+    const naive = (await wired.services.prove!({ workflowId: "wf-acme-n8n-send-invoice", fix: "naive" })) as { _id: string };
+    await assert.rejects(wired.services.approve!({ proofId: naive._id, by: "e2e" }), /green/);
+    const green = (await wired.services.prove!({ workflowId: "wf-acme-n8n-send-invoice", fix: "structural" })) as { _id: string; passed: number };
+    assert.equal(green.passed, 50);
+    const second = (await wired.services.approve!({ proofId: green._id, by: "e2e" })) as { fixId: string };
+    assert.ok(await db.collection("fixes").findOne({ _id: second.fixId as never }), "approved fix not remembered");
+
+    // The flywheel: a second, similar break matches the remembered fix from memory.
+    const { failureId } = await wired.services.secondBreak!();
+    const matches = (await wired.services.failureMatches!(failureId)) as { _id: string; scoreDetails: object }[];
+    assert.ok(matches.some((m) => m._id === second.fixId), "second break did not match the approved fix");
+    assert.equal(typeof matches[0]?.scoreDetails, "object");
+  } finally {
+    await wired.close();
+    await db.dropDatabase().catch(() => {});
+    await client.close();
+  }
+});
+
+test("a fix proved on one instance is approved on another (#292)", { skip: !uri && "MONGODB_TEST_URI not set", timeout: 60_000 }, async () => {
+  const dbName = `mend_wire2_${Date.now()}`;
+  const { client, db } = await connect(uri, dbName);
+  // Two Vercel instances: same database, no shared memory.
+  const [a, b] = [await wire(db, { uri, dbName, log: () => {}, env: {} }), await wire(db, { uri, dbName, log: () => {}, env: {} })];
+  try {
+    await ensureIndexes(db);
+    await db.collection("workflows").insertMany(WORKFLOWS as never[]);
+    const green = (await a.services.prove!({ workflowId: "wf-acme-n8n-send-invoice", fix: "structural" })) as { _id: string; fixId: string };
+    const approval = (await b.services.approve!({ proofId: green._id, by: "e2e" })) as { fixId: string; decision: string };
+    assert.equal(approval.decision, "approved");
+    assert.equal(approval.fixId, green.fixId);
+    assert.equal(await db.collection("proposed_fixes").countDocuments(), 0, "the proposal is cleared once approved");
+  } finally {
+    await Promise.all([a.close(), b.close()]);
+    await db.dropDatabase().catch(() => {});
+    await client.close();
+  }
+});
