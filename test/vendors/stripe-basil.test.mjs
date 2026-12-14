@@ -25,7 +25,8 @@ test("stripe-basil record uses valid ISO dates and an https Stripe changelog URL
 });
 
 test("stripe-basil record moves invoice.subscription with an invoice.parent.type guard", () => {
-  assert.equal(stripeBasilRecord.replacements.length, 1);
+  // #298 added the sibling Basil move (subscription.current_period_end); the invoice one leads.
+  assert.deepEqual(stripeBasilRecord.replacements.map((r) => r.from), ["invoice.subscription", "subscription.current_period_end"]);
   const [replacement] = stripeBasilRecord.replacements;
   assert.equal(replacement.from, "invoice.subscription");
   assert.equal(
