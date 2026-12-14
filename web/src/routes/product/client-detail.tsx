@@ -39,10 +39,11 @@ export interface ReliabilityIncident {
 }
 export interface ClientReliability { uptime90d: number; series: ReliabilityPoint[]; incidents: ReliabilityIncident[]; }
 
+type MeSummary = { user: { demo?: boolean }; role: "owner" | "engineer" | "viewer" | null };
 type LoadState =
   | { kind: "loading" } | { kind: "unauth" } | { kind: "missing" }
   | { kind: "error"; message: string }
-  | { kind: "ready"; client: Client; connections: ConnectionView[]; workflows: Workflow[]; reliability: ClientReliability | null };
+  | { kind: "ready"; client: Client; connections: ConnectionView[]; workflows: Workflow[]; reliability: ClientReliability | null; canTest: boolean };
 
 const STATUS: Record<ConnectionView["status"], string> = { connected: "Connected", error: "Needs attention", untested: "Not tested" };
 
@@ -81,8 +82,9 @@ export function ClientDetail() {
       fetch(`/api/connections?clientId=${enc}`),
       fetch("/api/workflows"),
       fetch(`/api/clients/${enc}/reliability`),
+      fetch("/api/me"),
     ])
-      .then(async ([clientRes, connRes, wfRes, relRes]) => {
+      .then(async ([clientRes, connRes, wfRes, relRes, meRes]) => {
         if (cancelled) return;
         if (clientRes.status === 401) return setState({ kind: "unauth" });
         if (clientRes.status === 404) return setState({ kind: "missing" });
@@ -91,7 +93,9 @@ export function ClientDetail() {
         const connections = connRes.ok ? ((await connRes.json()) as ConnectionView[]) : [];
         const workflows = wfRes.ok ? ((await wfRes.json()) as Workflow[]).filter((w) => w.client === client.name && (!w.workspaceId || w.workspaceId === client.workspaceId)) : [];
         const reliability = relRes.ok ? ((await relRes.json()) as ClientReliability) : null;
-        if (!cancelled) setState({ kind: "ready", client, connections, workflows, reliability });
+        const me = meRes.ok ? ((await meRes.json()) as MeSummary) : null;
+        const canTest = Boolean(me && !me.user.demo && (me.role === "engineer" || me.role === "owner"));
+        if (!cancelled) setState({ kind: "ready", client, connections, workflows, reliability, canTest });
       })
       .catch(() => { if (!cancelled) setState({ kind: "error", message: "Couldn't reach the server." }); });
     return () => { cancelled = true; };
@@ -130,7 +134,7 @@ export function ClientDetail() {
     );
   }
 
-  const { client, connections, workflows, reliability } = state;
+  const { client, connections, workflows, reliability, canTest } = state;
   const emails = [client.contactEmail && `Contact: ${client.contactEmail}`, client.reportEmail && `Reports: ${client.reportEmail}`].filter(Boolean).join(" · ");
   return (
     <section className={styles.page}>
@@ -167,9 +171,11 @@ export function ClientDetail() {
                     {STATUS[c.status]}{c.statusDetail ? ` — ${c.statusDetail}` : ""}
                   </span>
                 </div>
-                <button type="button" className={styles.secondary} disabled={testingId === c._id} onClick={() => void testConnection(c._id)}>
-                  {testingId === c._id ? "Testing…" : "Test"}
-                </button>
+                {canTest && (
+                  <button type="button" className={styles.secondary} disabled={testingId === c._id} onClick={() => void testConnection(c._id)}>
+                    {testingId === c._id ? "Testing…" : "Test"}
+                  </button>
+                )}
               </li>
             ))}
           </ul>
