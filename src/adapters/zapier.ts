@@ -13,7 +13,7 @@ export interface ZapierStep {
   authentication?: string | null; inputs?: Record<string, unknown> | null; alias?: string | null;
 }
 export interface ZapierWorkflow {
-  id: string; title: string; enabled: boolean; updatedAt?: string;
+  id: string; numericId?: string; title: string; enabled: boolean; updatedAt?: string;
   lastSuccessfulRunAt?: string | null; editorUrl?: string; steps: ZapierStep[]; source: "api" | "export";
 }
 export interface ZapierRun {
@@ -27,20 +27,32 @@ export interface ZapierExportBundle {
 export interface ZapierRestOptions { accessToken: string; baseUrl?: string; fetch?: typeof fetch }
 
 interface RawPage<T> { links?: { next?: string | null }; data: T[] }
+type RawAction = string | { id?: string; key?: string; app?: string | { slug?: string; id?: string } };
 interface RawZap {
   id: string; title: string; is_enabled?: boolean; updated_at?: string;
   last_successful_run_date?: string | null; links?: { html_editor?: string };
-  steps: Array<Omit<ZapierStep, "id" | "app">>;
+  steps: Array<Omit<ZapierStep, "id" | "app" | "action"> & { action: RawAction }>;
 }
 interface RawZapRun {
   id: string; zap_id: string | number; zap_title?: string; status: string;
   start_time: string; end_time?: string; data_in?: string; data_out?: string; steps?: Array<{ status: string }>;
 }
 
+const numericZapId = (id: string, editorUrl?: string): string | undefined =>
+  /^\d+$/.test(id) ? id : editorUrl?.match(/\/editor\/(\d+)/)?.[1];
+
+const normaliseStep = (s: RawZap["steps"][number], i: number): ZapierStep => {
+  const expanded = typeof s.action === "object" && s.action !== null ? s.action : null;
+  const action = expanded ? String(expanded.id ?? expanded.key ?? "") : String(s.action);
+  const app = expanded?.app ? (typeof expanded.app === "string" ? expanded.app : (expanded.app.slug ?? expanded.app.id)) : undefined;
+  return { ...s, id: String(i + 1), action, ...(app ? { app } : {}) };
+};
+
 const toWorkflow = (raw: RawZap, source: "api" | "export"): ZapierWorkflow => ({
-  id: String(raw.id), title: raw.title, enabled: Boolean(raw.is_enabled), updatedAt: raw.updated_at,
+  id: String(raw.id), numericId: numericZapId(String(raw.id), raw.links?.html_editor),
+  title: raw.title, enabled: Boolean(raw.is_enabled), updatedAt: raw.updated_at,
   lastSuccessfulRunAt: raw.last_successful_run_date, editorUrl: raw.links?.html_editor,
-  steps: raw.steps.map((s, i) => ({ id: String(i + 1), ...s })), source,
+  steps: raw.steps.map(normaliseStep), source,
 });
 
 const toRun = (raw: RawZapRun): ZapierRun => ({
@@ -86,6 +98,8 @@ export class ZapierRest {
     return (await this.page<RawZap>("/v2/zaps", params, opts.limit ?? Infinity)).map((z) => toWorkflow(z, "api"));
   }
   async listRuns(opts: { zapId?: string; statuses?: string[]; fromDate?: string; toDate?: string; search?: string; limit?: number } = {}): Promise<ZapierRun[]> {
+    if (opts.zapId && !/^\d+$/.test(opts.zapId))
+      throw new Error(`zapier GET /v2/zap-runs requires a numeric zap_id (got "${opts.zapId}"); pass workflow.numericId`);
     const limit = opts.limit ?? 50;
     const params: Record<string, string> = { limit: String(limit), ...(opts.zapId && { zap_id: opts.zapId }), ...(opts.statuses?.length && { statuses: opts.statuses.join(",") }), ...(opts.fromDate && { from_date: opts.fromDate }), ...(opts.toDate && { to_date: opts.toDate }), ...(opts.search && { search: opts.search }) };
     return (await this.page<RawZapRun>("/v2/zap-runs", params, limit)).map(toRun);
@@ -97,10 +111,15 @@ export class ZapierRest {
   setZapEnabled(id: string, enabled: boolean): Promise<void> {
     return this.call<void>("POST", `/v2/zaps/${encodeURIComponent(id)}/${enabled ? "enable" : "disable"}`);
   }
-  /** API workaround for missing PUT/PATCH /v2/zaps/{id}: create replacement, then disable old. */
+  /** API workaround for missing PUT/PATCH /v2/zaps/{id}: create replacement, then disable old (best-effort rollback on failure). */
   async replaceZap(oldId: string, patched: Pick<ZapierWorkflow, "title" | "steps">): Promise<{ created: ZapierWorkflow; disabledId: string }> {
     const created = await this.createZap(patched.title, patched.steps);
-    await this.setZapEnabled(oldId, false);
+    try {
+      await this.setZapEnabled(oldId, false);
+    } catch (err) {
+      await this.setZapEnabled(created.id, false).catch(() => {});
+      throw new Error(`replaceZap created ${created.id} but failed to disable ${oldId}: ${err instanceof Error ? err.message : String(err)}`);
+    }
     return { created, disabledId: oldId };
   }
 }
