@@ -1,7 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { stale } from "./index.ts";
+import { generate, stale } from "./index.ts";
 
 test("generated diagrams match architecture.yaml", () => {
   assert.deepEqual(stale(), [], "run `npm run diagrams` and commit the result");
+});
+
+test("the overview is hand-drawn: Virgil text, rough strokes, one band per layer", () => {
+  const scene = JSON.parse(generate()["overview.excalidraw"]);
+  const texts = scene.elements.filter((e: { type: string }) => e.type === "text");
+  assert.ok(texts.every((t: { fontFamily: number }) => t.fontFamily === 1), "Virgil is fontFamily 1");
+  assert.ok(scene.elements.every((e: { roughness: number }) => e.roughness >= 1 && e.roughness <= 2));
+  const bands = texts.filter((t: { id: string }) => /^band-\d-label$/.test(t.id)).map((t: { text: string }) => t.text.replace("\n", " "));
+  assert.deepEqual(bands, ["People", "Sources", "Mend core", "MongoDB Atlas"]);
 });

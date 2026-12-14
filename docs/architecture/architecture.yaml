@@ -96,13 +96,13 @@ flow:
   - { stage: apply, steps: [apply] }
   - { stage: remember, steps: [remember, sse] }
 
-# The hand-drawn overview: bands top to bottom, boxes left to right, and the arrows worth drawing.
+# The hand-drawn overview: bands top to bottom, boxes in slots left to right (_ leaves a slot empty so arrows pass), and the arrows worth drawing.
 overview:
   title: "Mend: which client workflows a vendor change breaks, proved before anyone approves"
   note: "Replay uses recorded data in Mend's own sandbox, never client credentials. Nothing applies without a person."
   bands:
-    - { name: People, ids: [engineer, web, slack, client] }
-    - { name: Sources, ids: [n8n, make, zapier, stripe, autocua, anthropic] }
-    - { name: Mend core, ids: [ingest, api, agent, replay] }
-    - { name: MongoDB Atlas, ids: [runs, workflows, changes, failures, fixes, voyage, proofs, approvals, checkpoints] }
+    - { name: People, ids: [_, engineer, _, web, _, slack, _, client, _] }
+    - { name: Sources, ids: [make, zapier, n8n, _, _, _, anthropic, autocua, stripe] }
+    - { name: Mend core, ids: [_, ingest, _, api, _, agent, _, replay, _] }
+    - { name: MongoDB Atlas, ids: [runs, workflows, changes, failures, fixes, voyage, checkpoints, proofs, approvals] }
   arrows: [watch, trigger, sse, poll, store, changed, ask, browse, match, embed, write, prove, rerun, proved, askok, clicked, apply, remember, park]
