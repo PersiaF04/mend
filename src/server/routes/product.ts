@@ -4,13 +4,12 @@
  * data from Atlas. Mounted by lane 8's handler via `AppOptions.product`.
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { Db } from "mongodb";
 import { z } from "zod";
-import type { Member, Role } from "../../core/types.ts";
+import type { Member } from "../../core/types.ts";
 import { githubRoutes } from "../../auth/github.ts";
 import { authRoutes } from "../../auth/routes.ts";
 import { auditRoutes } from "../../product/audit-routes.ts";
-import { requireRole, requireSession, sessionSecret, type Session } from "../../auth/session.ts";
+import { requireRole, requireSession, sessionSecret } from "../../auth/session.ts";
 import { ensureProductIndexes, productCollections } from "../../product/db.ts";
 import { DEMO_USER } from "../../product/demo.ts";
 import { HttpError, sendError } from "../../product/http.ts";
@@ -22,27 +21,26 @@ import { inviteRoutes } from "../../product/invites.ts";
 import { lifecycleRoutes } from "../../product/lifecycle/routes.ts";
 import { workspaceRoutes } from "../../product/workspaces.ts";
 import { notificationSettingsRoutes } from "../../notify/settings.ts";
+import type { Ctx, ProductDeps, Route } from "../../product/route.ts";
 
 export interface ProductDeps {
-  db: Db;
-  env?: NodeJS.ProcessEnv;
-  fetch?: typeof fetch; // GitHub and platform calls; faked in tests
-  resolve?: Resolve; // DNS for the outbound SSRF guard; faked in tests
-  now?: () => Date;
+db: Db;
+env?: NodeJS.ProcessEnv;
+fetch?: typeof fetch; // GitHub and platform calls; faked in tests
+resolve?: Resolve; // DNS for the outbound SSRF guard; faked in tests
+now?: () => Date;
 }
-
 export interface Ctx extends Required<ProductDeps> {
-  req: IncomingMessage;
-  res: ServerResponse;
-  params: string[];
-  url: URL;
-  /** The parsed JSON body; a 400 with zod's issues when it doesn't match. */
-  body<T>(schema: z.ZodType<T>): Promise<T>;
-  /** The session and its member row, with at least `min` role; the demo user is read-only here. */
-  auth(min?: Role): Promise<{ session: Session; member: Member }>;
-}
-
+req: IncomingMessage;
+res: ServerResponse;
+params: string[];
+url: URL;
+/** The parsed JSON body; a 400 with zod's issues when it doesn't match. */
+body<T>(schema: z.ZodType<T>): Promise<T>;
+/** The session and its member row, with at least `min` role; the demo user is read-only here. */
+auth(min?: Role): Promise<{ session: Session; member: Member }>;
 export type Route = [method: string, pattern: RegExp, handler: (ctx: Ctx) => Promise<void>];
+export type { Ctx, ProductDeps, Route } from "../../product/route.ts";
 
 async function readJson(req: IncomingMessage): Promise<unknown> {
   let raw = "";
