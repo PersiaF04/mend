@@ -65,7 +65,7 @@ npm run dev -w web            # web app on http://localhost:5173
 
 - **CLI:** `node src/cli/index.ts scan | impacts | prove <workflowId> | approve <proofId> | report`. Set `MEND_URL` and `MEND_TRIGGER_TOKEN`.
 - **OpenAPI:** [docs/api/openapi.yaml](docs/api/openapi.yaml) is generated from the shared schemas, and CI fails if it is out of date. `src/client` is a typed client for it.
-- **MCP:** `src/mcp` gives an assistant four tools: `list_impacts`, `search_fixes`, `get_proof` (read-only) and `request_approval`. An assistant can ask for approval, but only a person can approve.
+- **MCP:** `npm run mcp` starts an MCP server on stdio (set `MEND_URL` and `MEND_TRIGGER_TOKEN`). It gives an assistant four tools: `list_impacts`, `search_fixes`, `get_proof` (read-only) and `request_approval`. An assistant can ask for approval, but only a person can approve.
 
 ## How it is built
 
