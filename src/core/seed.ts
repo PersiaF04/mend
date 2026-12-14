@@ -6,7 +6,6 @@
 import type { Db } from "mongodb";
 import type { EmbeddingAdapter } from "../adapters/types.ts";
 import { COLLECTIONS, FIXES_SEARCH_INDEX, FIXES_VECTOR_INDEX, collections, ensureIndexes, waitForSearchIndexes } from "./db.ts";
-import { COLLECTIONS, collections, ensureIndexes } from "./db.ts";
 import { generateFixtures } from "./fixtures-runs.ts";
 
 /** What seeding needs from an embedder; src/adapters' EmbeddingAdapter satisfies it (core imports no adapter). */
