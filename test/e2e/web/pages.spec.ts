@@ -2,13 +2,20 @@ import { test, expect } from "@playwright/test";
 import { existsSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-/** Every web/*.html at phone and desktop size: no console errors, no sideways scroll, main button in view. */
+/** Every static web/*.html at phone and desktop size: no console errors, no sideways scroll, main button in view.
+ * app.html is the Vite entry (#118): unbuilt it only references /src/main.tsx, so it is audited built, by route,
+ * in test/quality, not here. */
 const WEB = fileURLToPath(new URL("../../../web/", import.meta.url));
-const pages = existsSync(WEB) ? readdirSync(WEB).filter((f) => f.endsWith(".html")) : [];
+export const staticPages = (files: string[]) => files.filter((f) => f.endsWith(".html") && f !== "app.html");
+const pages = existsSync(WEB) ? staticPages(readdirSync(WEB)) : [];
 const sizes = [
   { name: "phone", width: 390, height: 844 },
   { name: "desktop", width: 1440, height: 900 },
 ];
+
+test("the Vite entry is not audited as a static page", () => {
+  expect(staticPages(["app.html", "index.html", "map.html", "mend.css"])).toEqual(["index.html", "map.html"]);
+});
 
 test("web/ has pages", () => {
   test.skip(pages.length === 0, "pending: lane 6 (web/*.html not on main yet)");
