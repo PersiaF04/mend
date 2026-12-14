@@ -1,11 +1,10 @@
 /**
  * Mend's API server: `node src/server/main.ts`.
  * Env: PORT (3000), MONGODB_URI, MONGODB_DB (mend), MEND_TRIGGER_TOKEN (unset keeps
- * shipping closed), CORS_ORIGIN (*), MEND_SEED_FIXTURE=1 resets and seeds lane 7's demo world.
+ * shipping closed), CORS_ORIGIN (*). The server never seeds: it reads what `npm run seed` wrote (#162).
  */
 import { createServer } from "node:http";
 import { connect, ensureIndexes } from "../core/db.ts";
-import { reset, seed } from "../demo/seed.ts";
 import { versionLine } from "../version.ts";
 import { createApi } from "./api.ts";
 import { jsonLog as log } from "./log.ts";
@@ -19,10 +18,7 @@ const dbName = env.MONGODB_DB ?? "mend";
 const { client, db } = await connect(env.MONGODB_URI, dbName);
 const indexes = await ensureIndexes(db);
 if (!indexes.search) log("warn", "no Atlas Search on this server; hybrid search falls back", { reason: indexes.reason });
-if (env.MEND_SEED_FIXTURE === "1") {
-  await reset(db);
-  log("info", "seeded the demo world", await seed(db));
-}
+if (!(await db.collection("workflows").estimatedDocumentCount())) log("warn", "no workflows in this database: run `npm run seed` first");
 
 const hub = new EventHub();
 const { handler, wired } = await createApi(db, { log, dbName, hub });
