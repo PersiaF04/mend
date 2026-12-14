@@ -10,7 +10,7 @@ const messages = stylelint.utils.ruleMessages(ruleName, {
   rejected: (prop, value) => `Expected a var(--token) for "${prop}", not "${value}"`,
 });
 
-const TOKENISED = /^(color|background(-color)?|border(-\w+)?-color|outline-color|fill|stroke|caret-color|text-decoration(-color)?|column-rule-color|font-size|border(-\w+)?-radius)$/i;
+const TOKENISED = /^(color|background(-color)?|border(-\w+)?-color|outline-color|fill|stroke|caret-color|text-decoration-color|column-rule-color|font-size|border(-\w+)?-radius)$/i;
 const OK = /^(var\(--[\w-]+\)|inherit|initial|unset|revert|transparent|currentColor|none|0)$/;
 const RADIUS = /radius$/i;
 const COLOUR = /#[0-9a-f]{3,8}\b|\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/i;

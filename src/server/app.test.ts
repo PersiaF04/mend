@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { versionInfo } from "../version.ts";
+import { issueSession } from "../auth/session.ts";
 import { createHandler, type ApiStore } from "./app.ts";
 import { EventHub } from "./sse.ts";
 
@@ -19,9 +20,12 @@ const store: ApiStore = {
 };
 let up = true;
 
-async function withServer(fn: (base: string, hub: EventHub) => Promise<void>): Promise<void> {
+const auth = { authorization: "Bearer s3cret" };
+const env = { MEND_SESSION_SECRET: "x".repeat(32) };
+
+async function withServer(fn: (base: string, hub: EventHub) => Promise<void>, extra: Partial<Parameters<typeof createHandler>[0]> = {}): Promise<void> {
   const hub = new EventHub();
-  const server: Server = createServer(createHandler({ store, hub, triggerToken: "s3cret", log: () => {} }));
+  const server: Server = createServer(createHandler({ store, hub, triggerToken: "s3cret", env, log: () => {}, ...extra }));
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   const { port } = server.address() as AddressInfo;
   try {
@@ -32,15 +36,51 @@ async function withServer(fn: (base: string, hub: EventHub) => Promise<void>): P
   }
 }
 
-test("serves REST reads with CORS", () =>
+test("serves REST reads to a session or the token", () =>
   withServer(async (base) => {
-    const res = await fetch(`${base}/api/workflows`);
-    assert.equal(res.headers.get("access-control-allow-origin"), "*");
+    const res = await fetch(`${base}/api/workflows`, { headers: auth });
     assert.deepEqual(await res.json(), [{ id: "wf-1" }]);
-    assert.equal((await fetch(`${base}/api/failures/f-1`)).status, 200);
-    assert.equal((await fetch(`${base}/api/proofs/nope`)).status, 404);
+    const cookie = issueSession({ uid: "demo", login: "demo", ws: "ws-1" }, env.MEND_SESSION_SECRET).split(";")[0]!;
+    assert.equal((await fetch(`${base}/api/failures/f-1`, { headers: { cookie } })).status, 200);
+    assert.equal((await fetch(`${base}/api/proofs/nope`, { headers: auth })).status, 404);
     assert.equal((await fetch(`${base}/api/nothing`)).status, 404);
   }));
+
+test("#204: anonymous reads are refused, and a forged cookie is not a session", () =>
+  withServer(async (base) => {
+    for (const path of ["/api/workflows", "/api/impacts", "/api/failures/f-1", "/api/proofs/p", "/api/events", "/api/search?q=x"]) {
+      assert.equal((await fetch(base + path)).status, 401, path);
+    }
+    const forged = issueSession({ uid: "demo", login: "demo", ws: "ws-1" }, "y".repeat(32)).split(";")[0]!;
+    assert.equal((await fetch(`${base}/api/workflows`, { headers: { cookie: forged } })).status, 401);
+  }));
+
+test("#204: CORS echoes only the configured origin, never *", async () => {
+  await withServer(async (base) => {
+    const res = await fetch(`${base}/api/workflows`, { headers: { ...auth, origin: "https://evil.example" } });
+    assert.equal(res.headers.get("access-control-allow-origin"), null);
+  });
+  await withServer(async (base) => {
+    const ok = await fetch(`${base}/healthz`, { headers: { origin: "https://mend.example" } });
+    assert.equal(ok.headers.get("access-control-allow-origin"), "https://mend.example");
+    const no = await fetch(`${base}/healthz`, { headers: { origin: "https://evil.example" } });
+    assert.equal(no.headers.get("access-control-allow-origin"), null);
+  }, { corsOrigin: "https://mend.example" });
+  await withServer(async (base) => {
+    const star = await fetch(`${base}/healthz`, { headers: { origin: "https://evil.example" } });
+    assert.equal(star.headers.get("access-control-allow-origin"), null);
+  }, { corsOrigin: "*" });
+});
+
+test("#204: a 500 and /readyz hide the internal error text", () =>
+  withServer(async (base) => {
+    up = false;
+    assert.deepEqual(await (await fetch(`${base}/readyz`)).json(), { ok: false, error: "database unreachable" });
+    up = true;
+    const res = await fetch(`${base}/api/workflows`, { headers: auth });
+    assert.equal(res.status, 500);
+    assert.deepEqual(await res.json(), { error: "something went wrong" });
+  }, { store: { ...store, workflows: async () => { throw new Error("connect ECONNREFUSED 10.0.0.7:27017"); } } }));
 
 test("POST /api/changes needs the shared token", () =>
   withServer(async (base) => {
@@ -60,7 +100,7 @@ test("POST /api/changes needs the shared token", () =>
 
 test("streams stage events over SSE", () =>
   withServer(async (base, hub) => {
-    const res = await fetch(`${base}/api/events`);
+    const res = await fetch(`${base}/api/events`, { headers: auth });
     assert.equal(res.headers.get("content-type"), "text/event-stream");
     const reader = res.body!.getReader();
     await reader.read(); // ": connected"
@@ -79,7 +119,7 @@ test("health, readiness, version and the impact filter", () =>
     assert.equal((await fetch(`${base}/readyz`)).status, 503);
     up = true;
     assert.deepEqual(await (await fetch(`${base}/api/version`)).json(), versionInfo());
-    const [imp] = (await (await fetch(`${base}/api/impacts?changeId=chg-stripe-basil`)).json()) as { changeId: string }[];
+    const [imp] = (await (await fetch(`${base}/api/impacts?changeId=chg-stripe-basil`, { headers: auth })).json()) as { changeId: string }[];
     assert.equal(imp.changeId, "chg-stripe-basil");
   }));
 

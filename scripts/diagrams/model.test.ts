@@ -18,7 +18,7 @@ test("the model rejects a relation to an unknown element", () => {
 
 test("architecture.yaml loads and names every lane's container", () => {
   const all = elements(loadModel());
-  for (const id of ["web", "api", "ingest", "agent", "replay", "runs", "fixes", "checkpoints"]) assert.ok(all.has(id), id);
+  for (const id of ["web", "api", "events", "product", "approve", "tools", "ingest", "agent", "replay", "runs", "fixes", "checkpoints", "tenancy", "audit"]) assert.ok(all.has(id), id);
 });
 
 test("every arrow label reads `verb phrase [technology]`", () => {
@@ -27,4 +27,11 @@ test("every arrow label reads `verb phrase [technology]`", () => {
     assert.match(r.label, /^[a-z]/, `${r.from} -> ${r.to}: label starts with a verb`);
     assert.ok(r.tech, `${r.from} -> ${r.to}: has a technology`);
   }
+});
+
+test("every container's path exists, so the model can't point at code that moved", async () => {
+  const { existsSync } = await import("node:fs");
+  const root = new URL("../../", import.meta.url);
+  const missing = loadModel().containers.flatMap((c) => (c.path ?? "").split(",").map((p) => p.trim()).filter(Boolean).filter((p) => !existsSync(new URL(p, root))).map((p) => `${c.id}: ${p}`));
+  assert.deepEqual(missing, []);
 });

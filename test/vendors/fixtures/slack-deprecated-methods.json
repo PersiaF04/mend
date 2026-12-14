@@ -1,0 +1,12 @@
+{
+  "_comment": "Stand-in fixture matching autocua crawl --json output contract (AutocuaRawResultSchema); recorded from verified Slack changelog without live autocua credentials.",
+  "ok": true,
+  "answer": "Slack announced on April 9, 2024 that files.upload is retiring (blocked for newly-created apps May 16, 2024; sunset November 12, 2025, extended from March 11, 2025). Migrate to files.getUploadURLExternal followed by files.completeUploadExternal. Changelog quote: \"Existing apps & integrations should migrate away from files.upload and instead leverage a combination of two APIs: files.getUploadURLExternal and files.completeUploadExternal.\"",
+  "url_visited": [
+    "https://api.slack.com/changelog",
+    "https://api.slack.com/changelog/2024-04-a-better-way-to-upload-files-is-here-to-stay"
+  ],
+  "steps": 5,
+  "recording": null,
+  "duration_s": 18.4
+}

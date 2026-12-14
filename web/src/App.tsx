@@ -1,16 +1,28 @@
 import { NavLink, Route, Routes } from "react-router-dom";
 import { Placeholder } from "./components/Placeholder.tsx";
+import { Activity } from "./routes/product/activity.tsx";
 import { Connections } from "./routes/product/connections.tsx";
-import { FirstScan } from "./routes/product/onboarding/scan.tsx";
+import { ConnectionDetail } from "./routes/product/connections/detail.tsx";
 import { CreateWorkspace } from "./routes/product/onboarding/workspace.tsx";
+import { FirstScan } from "./routes/product/onboarding/scan.tsx";
 import { DangerZone } from "./routes/product/settings/danger.tsx";
+import { Approve } from "./routes/demo/Approve.tsx";
+import { Break } from "./routes/demo/Break.tsx";
+import { Fixed } from "./routes/demo/Fixed.tsx";
+import { Home } from "./routes/demo/Home.tsx";
+import { Map } from "./routes/demo/Map.tsx";
+import { Ship } from "./routes/demo/Ship.tsx";
 import styles from "./App.module.css";
+import { Workflows } from "./routes/product/workflows.tsx";
 
 /** Demo pages — devin ports the raw web/*.html versions into these slots. */
 const demoRoutes = [
-  { path: "/", name: "Home" },
-  { path: "/map", name: "Blast radius" },
-  { path: "/ship", name: "Ship the change" },
+  { path: "/", name: "Home", element: <Home /> },
+  { path: "/approve", name: "Approve", element: <Approve /> },
+  { path: "/break", name: "Break", element: <Break /> },
+  { path: "/fixed", name: "Fixed", element: <Fixed /> },
+  { path: "/map", name: "Blast radius", element: <Map /> },
+  { path: "/ship", name: "Ship the change", element: <Ship /> },
 ];
 
 /**
@@ -18,9 +30,10 @@ const demoRoutes = [
  * (one import + one line here; keep the table sorted by path).
  */
 const productRoutes = [
-  { path: "/activity", name: "Activity", element: <Placeholder name="Activity" /> },
+  { path: "/activity", name: "Activity", element: <Activity /> },
   { path: "/clients", name: "Clients", element: <Placeholder name="Clients" /> },
   { path: "/connections", name: "Connections", element: <Connections /> },
+  { path: "/connections/:id", name: "Connection detail", element: <ConnectionDetail /> },
   { path: "/onboarding/client", name: "Add a client", element: <Placeholder name="Add a client" /> },
   { path: "/onboarding/connect", name: "Connect a platform", element: <Placeholder name="Connect a platform" /> },
   { path: "/onboarding/scan", name: "First scan", element: <FirstScan /> },
@@ -29,6 +42,7 @@ const productRoutes = [
   { path: "/settings/invite", name: "Invite link", element: <Placeholder name="Invite link" /> },
   { path: "/settings/members", name: "Members", element: <Placeholder name="Members" /> },
   { path: "/sign-in", name: "Sign in", element: <Placeholder name="Sign in" /> },
+  { path: "/workflows", name: "Workflows", element: <Workflows /> },
 ];
 
 const navRoutes = productRoutes.filter((r) => ["/clients", "/connections", "/activity", "/settings/members"].includes(r.path));
@@ -54,7 +68,7 @@ export function App() {
       <main id="main" className={styles.wrap}>
         <Routes>
           {demoRoutes.map((r) => (
-            <Route key={r.path} path={r.path} element={<Placeholder name={`${r.name} (demo port)`} />} />
+            <Route key={r.path} path={r.path} element={r.element} />
           ))}
           {productRoutes.map((r) => (
             <Route key={r.path} path={r.path} element={r.element} />

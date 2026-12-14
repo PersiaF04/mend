@@ -4,6 +4,7 @@
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { toDecision, type Decision } from "../agent/ports.ts";
+import { DEMO_WORKSPACE_ID } from "../product/demo.ts";
 
 export class HttpError extends Error {
   readonly status: number;
@@ -25,6 +26,8 @@ export interface Services {
   approvals?(): Promise<unknown[]>;
   /** Lane 7: inject the second, similar break; returns its failure id. */
   secondBreak?(): Promise<{ failureId: string }>;
+  /** Stage kit (#351): restore the demo workspace to the pre-show state. */
+  demoReset?(): Promise<unknown>;
   /** The orchestrator: an incident's state, and a person's decision on it. */
   incident?(changeId: string): Promise<unknown>;
   decide?(changeId: string, decision: Decision): Promise<unknown>;
@@ -39,7 +42,10 @@ const str = (body: Record<string, unknown>, key: string): string => {
   return v;
 };
 
-export function serviceRoutes(s: Services, h: { send: Send; readJson(req: IncomingMessage): Promise<unknown>; guard(req: IncomingMessage): void }): Route[] {
+/** A signed-in person is recorded by their login; only a token-holding script may name `by` (#204). */
+const by = (login: string | null, b: Record<string, unknown>): string => login ?? (typeof b.by === "string" && b.by ? b.by : "in-app");
+
+export function serviceRoutes(s: Services, h: { send: Send; readJson(req: IncomingMessage): Promise<unknown>; guard(req: IncomingMessage): string | null }): Route[] {
   const need = <K extends keyof Services>(k: K): NonNullable<Services[K]> => {
     const fn = s[k];
     if (!fn) throw new HttpError(501, `${k} is not wired yet`);
@@ -52,24 +58,31 @@ export function serviceRoutes(s: Services, h: { send: Send; readJson(req: Incomi
     ["GET", /^\/api\/search$/, async (req, res) => h.send(res, 200, { results: await need("search")(query(req, "q")) })],
     ["GET", /^\/api\/failures\/([\w.-]+)\/matches$/, async (_q, res, id) => h.send(res, 200, { results: await need("failureMatches")(id) })],
     ["POST", /^\/api\/proofs$/, async (req, res) => {
+      h.guard(req);
       const b = await body(req);
       const fix = str(b, "fix");
       if (fix !== "naive" && fix !== "structural") throw new HttpError(400, "fix is naive or structural");
       h.send(res, 201, await need("prove")({ workflowId: str(b, "workflowId"), fix }));
     }],
     ["POST", /^\/api\/approvals$/, async (req, res) => {
-      h.guard(req);
+      const login = h.guard(req);
       const b = await body(req);
-      h.send(res, 201, await need("approve")({ proofId: str(b, "proofId"), by: typeof b.by === "string" ? b.by : "in-app" }));
+      h.send(res, 201, await need("approve")({ proofId: str(b, "proofId"), by: by(login, b) }));
     }],
     ["GET", /^\/api\/approvals$/, async (_q, res) => h.send(res, 200, { approvals: await need("approvals")() })],
     ["POST", /^\/api\/demo\/second-break$/, async (req, res) => (h.guard(req), h.send(res, 202, await need("secondBreak")()))],
+    ["POST", /^\/api\/demo\/reset$/, async (req, res) => {
+      h.guard(req);
+      const ws = (await body(req)).workspaceId;
+      if (ws !== undefined && ws !== DEMO_WORKSPACE_ID) throw new HttpError(403, "only the demo workspace can be reset");
+      h.send(res, 200, await need("demoReset")());
+    }],
     ["GET", /^\/api\/incidents\/([\w.-]+)$/, async (_q, res, id) => h.send(res, 200, await need("incident")(id))],
     ["POST", /^\/api\/incidents\/([\w.-]+)\/decision$/, async (req, res, id) => {
-      h.guard(req);
+      const login = h.guard(req);
       const b = await body(req);
       if (typeof b.approved !== "boolean") throw new HttpError(400, "approved must be true or false");
-      h.send(res, 200, await need("decide")(id, toDecision({ approved: b.approved, ...(typeof b.by === "string" && { by: b.by }) })));
+      h.send(res, 200, await need("decide")(id, toDecision({ approved: b.approved, by: by(login, b) })));
     }],
   ];
 }

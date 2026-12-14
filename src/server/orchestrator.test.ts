@@ -5,7 +5,7 @@ import { createAgent } from "../agent/agent.ts";
 import { stubPorts } from "../agent/ports.ts";
 import { BASIL, WORKFLOWS } from "../impact/fixture.ts";
 import { matchImpacts } from "../impact/match.ts";
-import { createOrchestrator, stagePorts, UnknownIncident } from "./orchestrator.ts";
+import { createOrchestrator, memoryIncidents, stagePorts, UnknownIncident } from "./orchestrator.ts";
 
 test("change → impacts → match and proof written → parked → approved and applied", async () => {
   const written: Array<[string, string]> = [];
@@ -30,4 +30,16 @@ test("no impacts, no incident; unknown incidents are reported", async () => {
   assert.equal((await orch.onChange(BASIL)).incident, undefined);
   assert.equal(started, 0);
   await assert.rejects(orch.incident("nope"), UnknownIncident);
+});
+
+test("a parked incident is found and decided by another instance (#514)", async () => {
+  // Two Vercel instances: the checkpointer and the incident index stand in for Atlas; nothing else is shared.
+  const [saver, incidents] = [new MemorySaver(), memoryIncidents()];
+  const make = () => createOrchestrator({ analyze: async (c) => matchImpacts(c, WORKFLOWS), agent: createAgent(stagePorts(stubPorts, { write: async () => {} }), saver), incidents });
+  const [a, b] = [make(), make()];
+  const { incident } = await a.onChange(BASIL);
+  const proofId = (incident?.state as { proof: { _id: string } }).proof._id;
+  assert.equal(await b.changeForProof(proofId), BASIL._id);
+  assert.equal((await b.incident(BASIL._id)).status, "waiting_for_approval");
+  assert.equal((await b.decide(BASIL._id, { decision: "approved", by: "persia", channel: "app" })).status, "applied");
 });

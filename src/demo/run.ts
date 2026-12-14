@@ -2,10 +2,11 @@
  * `npm run demo [-- --offline] [-- --no-atlas]`: reset, seed, warm up, print the checklist,
  * then play the storyline one keypress at a time (q quits).
  */
-import { connect, ensureIndexes } from "../core/db.ts";
+import { FakeVoyage } from "../adapters/fakes.ts";
+import { voyageFromEnv } from "../adapters/voyage.ts";
+import { connect } from "../core/db.ts";
 import { play, storyline } from "./script.ts";
-import { reset, seed } from "./seed.ts";
-import { checklist, parseStageArgs, stageLanes, type StageStatus } from "./stage.ts";
+import { checklist, parseStageArgs, prepareAtlas, stageLanes, type StageStatus } from "./stage.ts";
 
 const opts = parseStageArgs(process.argv.slice(2));
 const status: StageStatus = { atlas: "skipped" };
@@ -13,14 +14,9 @@ let close = async () => {};
 
 if (opts.atlas) {
   try {
-    const { client, db } = await connect();
+    const { client, db } = await connect(process.env.MONGODB_URI, process.env.MONGODB_DB ?? "mend");
     close = () => client.close();
-    await ensureIndexes(db);
-    await reset(db);
-    const n = await seed(db);
-    const t = Date.now();
-    await db.collection("fixes").find({ searchText: /invoice\.subscription/ }).limit(1).toArray(); // warm-up query
-    Object.assign(status, { atlas: "ok", seeded: n.workflows + n.runs + n.fixes + 1, warmMs: Date.now() - t });
+    Object.assign(status, await prepareAtlas(db, voyageFromEnv() ?? new FakeVoyage()));
   } catch (err) {
     status.atlas = (err as Error).message;
   }
