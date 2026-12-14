@@ -5,7 +5,6 @@
 import { FakeVoyage } from "../adapters/fakes.ts";
 import { voyageFromEnv } from "../adapters/voyage.ts";
 import { connect } from "../core/db.ts";
-import { collections, connect, ensureIndexes } from "../core/db.ts";
 import { play, storyline } from "./script.ts";
 import { checklist, parseStageArgs, prepareAtlas, stageLanes, type StageStatus } from "./stage.ts";
 
@@ -17,13 +16,7 @@ if (opts.atlas) {
   try {
     const { client, db } = await connect(process.env.MONGODB_URI, process.env.MONGODB_DB ?? "mend");
     close = () => client.close();
-Object.assign(status, await prepareAtlas(db, voyageFromEnv() ?? new FakeVoyage()));
-await ensureIndexes(db);
-await reset(db);
-const n = await seed(db);
-const t = Date.now();
-await collections(db).fixes.find({ searchText: /invoice\.subscription/ }).limit(1).toArray(); // warm-up query
-Object.assign(status, { atlas: "ok", seeded: n.workflows + n.runs + n.fixes + 1, warmMs: Date.now() - t });
+    Object.assign(status, await prepareAtlas(db, voyageFromEnv() ?? new FakeVoyage()));
   } catch (err) {
     status.atlas = (err as Error).message;
   }
