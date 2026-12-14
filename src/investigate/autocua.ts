@@ -133,15 +133,15 @@ const defaultRunner: ExecRunner = async (file, args, opts) => {
 
 function classifyError(err: unknown, timeoutMs: number): InvestigationError {
   if (err instanceof InvestigationError) return err;
-  const e = err as NodeJS.ErrnoException & { killed?: boolean };
+  const e = err as { code?: string | number; message?: string; killed?: boolean };
   if (e.killed || /timed? ?out/i.test(e.message ?? "")) {
     return new InvestigationError("timeout", `autocua timed out after ${timeoutMs}ms`, { cause: err });
   }
-  if (e.code === "ENOENT") {
-    return new InvestigationError("spawn", `autocua binary not found: ${e.message}`, { cause: err });
+  if (typeof e.code === "string") {
+    return new InvestigationError("spawn", `autocua launch failed (${e.code}): ${e.message}`, { cause: err });
   }
-  if (e.code !== undefined) {
-    return new InvestigationError("exit", `autocua exited with code ${String(e.code)}: ${e.message}`, { cause: err });
+  if (typeof e.code === "number") {
+    return new InvestigationError("exit", `autocua exited with code ${e.code}: ${e.message}`, { cause: err });
   }
   return new InvestigationError("parse", e.message ?? String(err), { cause: err });
 }

@@ -106,6 +106,10 @@ test("crawlWithAutocua surfaces InvestigationError for non-demo tasks", async ()
     () => crawlWithAutocua(other, { runner: async () => ({ stdout: "not json", stderr: "" }) }),
     (err: unknown) => err instanceof InvestigationError && err.reason === "parse",
   );
+  await assert.rejects(
+    () => crawlWithAutocua(other, { runner: async () => { throw Object.assign(new Error("permission denied"), { code: "EACCES" }); } }),
+    (err: unknown) => err instanceof InvestigationError && err.reason === "spawn",
+  );
 });
 
 test("watchWithAutocua runs visible browser mode with inherited stdio", async () => {
