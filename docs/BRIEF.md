@@ -45,16 +45,38 @@ Sponsor fit: MongoDB Atlas plus Voyage AI are the core, not an add-on.
 - **Architecture:** a RIFT-style Excalidraw overview drawing in the README from the first commit.
 
 ## Lanes
-| Lane | Owner | What |
-|---|---|---|
-| 0 contract | Claude | types, Mongo schemas and indexes, fake adapters, the demo fixture (the Stripe Basil break plus 5 recorded runs) |
-| 1 ingest | Claude | n8n failed-execution poller, then `runs` |
-| 2 memory | Claude | Voyage embeddings, the Atlas Vector Search index on `failures`, `similar(failure)` |
-| 3 investigate | Devin | AutoCua CLI adapter (JSON mode; watch mode for the stage); parses the answer and its source |
-| 4 fix and proof | Claude | Claude patch for the workflow JSON; replay through n8n pinData, red then green; `proofs` |
-| 5 approve | Devin | Slack message with before/after and an Approve button; applies the patch; `approvals` |
-| 6 UI | Devin | home, break and fixed screens from the plain design; live via SSE; 390 px |
-| 7 demo | Claude | an offline replay mode, a 3-minute run script, a seed command; README quick start |
+Claude's lanes run as **Claude cloud agents**, one per lane, in parallel. The Devins run in Devin Cloud. Nothing builds on the laptop.
+
+**Wave 0 (first, about 1 h):** lane 0 must land before anything consumes it. The Devins start in parallel on the parts that don't need it.
+
+| Lane | Owner | What | Needs lane 0? |
+|---|---|---|---|
+| 0 contract | Claude cloud agent A | types (`Run`, `Failure`, `Investigation`, `Fix`, `Proof`, `Approval`, `Impact`), Mongo collections and indexes, fake adapters, the demo fixture (the Stripe Basil break, 3 clients × 3 platforms, 50 recorded runs including one-off invoices) | lands first |
+| 1 ingest | Claude cloud agent B | n8n failed-execution poller, Make/Zapier fixture importers, then `runs` | yes |
+| 2 memory | Claude cloud agent C | Voyage embeddings, the Atlas Vector Search index on `failures`, `similar(failure)`, the change-streams feed to the UI | yes |
+| 4 fix and proof | Claude cloud agent D | the Claude patch (structural Basil fix), replay plus business checks, the naive fix failing on one-off invoices, `proofs`; the silent-wrong-data check | yes |
+| 7 demo | Claude cloud agent E | offline replay mode, the seed command, the run script, README quick start, the Excalidraw overview | yes |
+| 6 UI | **devin** | home, break and fixed screens from the plain design (390 px), the blast-radius map, the QR "Ship the Stripe change" phone page; starts on static screens with mock data during wave 0 | wires in after |
+| 5 approve | **devin-2** | Slack message with before/after and Approve, phone approve, applying the fix across platforms, `approvals`; starts on the Slack app and message layout during wave 0 | wires in after |
+| 3 investigate | **devin-3** | AutoCua adapter (JSON mode, plus watch mode for the stage) reading Stripe's changelog, returning the answer and its source URL; starts on the AutoCua call and parsing during wave 0 | wires in after |
+
+**Ownership by path:**
+- Claude: `src/core`, `src/adapters`, `src/memory`, `src/proof`, `src/demo`, `fixtures/`.
+- devin: `web/`.
+- devin-2: `src/approve`.
+- devin-3: `src/investigate`.
+
+Shared types change only through a PR to `src/core/types.ts`, reviewed by Claude.
+
+**Merge rules:**
+- Each PR is merged by whoever opened it, once CI is green and Claude has reviewed it.
+- Post `board:` lines on the hub when a lane starts or merges.
+
+**Checkpoints (Tue 15 Dec):**
+- 09:00: steps 1–6 run with fakes.
+- 12:00: kill switch; they run live with Atlas.
+- 16:00: the wow layer is in.
+- 17:00: freeze, then rehearse.
 
 ## Kill switch
 If steps 1–6 don't run end to end by **12:00 on Tue 15 Dec**, stop. The afternoon goes to polishing Witness instead.
