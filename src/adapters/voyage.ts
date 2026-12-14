@@ -4,6 +4,7 @@
  */
 import { createHash } from "node:crypto";
 import { timeoutMs } from "../core/timeouts.ts";
+import { timedFetch } from "../obs/timing.ts";
 import type { EmbeddingAdapter } from "./types.ts";
 
 export const VOYAGE_MODEL = "voyage-3.5";
@@ -113,5 +114,5 @@ export class VoyageEmbedder implements EmbeddingAdapter {
 /** The real Voyage embedder when `VOYAGE_API_KEY` is set, otherwise undefined (use the fake). */
 export function voyageFromEnv(env: NodeJS.ProcessEnv = process.env): VoyageEmbedder | undefined {
   if (!env.VOYAGE_API_KEY) return undefined;
-  return new VoyageEmbedder({ apiKey: env.VOYAGE_API_KEY, baseUrl: env.VOYAGE_BASE_URL });
+  return new VoyageEmbedder({ apiKey: env.VOYAGE_API_KEY, baseUrl: env.VOYAGE_BASE_URL, fetch: timedFetch("embed") });
 }
