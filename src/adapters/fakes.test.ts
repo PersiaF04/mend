@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FakeN8n, FakeSlack } from "./fakes.ts";
+import { InvestigationSchema } from "../core/types.ts";
+import { FakeAutoCua, FakeN8n, FakeSlack, FakeVoyage } from "./fakes.ts";
 
 const wf = { id: "12", name: "Send invoice", active: true, nodes: [], connections: {} };
 
@@ -26,4 +27,19 @@ test("FakeSlack delivers Approve to handlers", async () => {
   const { ts } = await slack.postApprovalRequest({ fixId: "fix-1", proofId: "proof-1", title: "t", summary: "s", before: "a", after: "b" });
   await slack.approve(ts, "Persia");
   assert.deepEqual(seen, ["fix-1:Persia"]);
+});
+
+test("FakeAutoCua returns a valid recorded Investigation", async () => {
+  const inv = await new FakeAutoCua().investigate({ question: "What replaced invoice.subscription?", url: "https://docs.stripe.com/changelog" });
+  assert.equal(InvestigationSchema.parse(inv).replacementFieldPath, "invoice.parent.subscription_details.subscription");
+});
+
+test("FakeVoyage is deterministic, unit length, and similar texts score higher", async () => {
+  const v = new FakeVoyage();
+  const [a, b, c] = await v.embed(["stripe invoice.subscription undefined", "stripe invoice.subscription removed", "hubspot owner renamed"]);
+  const dot = (x: number[], y: number[]) => x.reduce((s, xi, i) => s + xi * y[i]!, 0);
+  assert.equal(a!.length, 1024);
+  assert.ok(Math.abs(dot(a!, a!) - 1) < 1e-9);
+  assert.deepEqual(a, v.vector("stripe invoice.subscription undefined"));
+  assert.ok(dot(a!, b!) > dot(a!, c!));
 });
