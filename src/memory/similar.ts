@@ -46,6 +46,22 @@ export function failureQuery(f: Pick<Failure, "message" | "fieldPath" | "vendor"
   return [f.message, f.fieldPath, f.vendor].filter(Boolean).join(" ");
 }
 
+const newest = (f: Fix) => new Date(f.approvedAt ?? f.createdAt ?? 0).getTime() || 0;
+
+/**
+ * Equal fused scores (the same fix approved twice in rehearsals, or two identical texts)
+ * go newest first: the latest approved patch is the one a person just proved.
+ */
+export function newestOnTies(hits: SimilarHit[], weights: Weights = DEFAULT_WEIGHTS): SimilarHit[] {
+  return [...hits]
+    .sort((a, b) => b.score - a.score || newest(b.fix) - newest(a.fix))
+    .map((h, i) => {
+      if (h.fused === i + 1) return h;
+      const details = scoreDetails({ ranks: h.ranks, fused: i + 1 }, weights);
+      return { ...h, fused: i + 1, label: details.label, scoreDetails: details };
+    });
+}
+
 export async function similar(
   failure: Pick<Failure, "message" | "fieldPath" | "vendor">,
   deps: { fixes: FixStore; embedder: Embedder; limit?: number; weights?: Weights },
@@ -76,7 +92,7 @@ export async function similar(
       const details = scoreDetails({ ranks, fused: i + 1 }, weights);
       return { fix: fix as Fix, score: Number(_score ?? 0), fused: i + 1, ranks, label: details.label, scoreDetails: details };
     });
-    return { method: "rankFusion", note: "Fused on Atlas by $rankFusion (Atlas Search + Vector Search).", hits };
+    return { method: "rankFusion", note: "Fused on Atlas by $rankFusion (Atlas Search + Vector Search).", hits: newestOnTies(hits, weights) };
   } catch (err) {
     if (!isRankFusionUnavailable(err)) throw err;
   }
@@ -95,5 +111,5 @@ export async function similar(
   const note = vectorOk
     ? "$rankFusion unavailable here; ran Atlas Search and Vector Search, fused in the app (RRF, k = 60)."
     : `$rankFusion unavailable and Vector Search failed (${String((sem.reason as Error)?.message ?? sem.reason).slice(0, 120)}); matched on Atlas Search alone.`;
-  return { method: vectorOk ? "app-rrf" : "text-only", note, hits };
+  return { method: vectorOk ? "app-rrf" : "text-only", note, hits: newestOnTies(hits, weights) };
 }

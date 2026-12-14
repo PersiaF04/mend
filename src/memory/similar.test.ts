@@ -112,3 +112,15 @@ test("app fallback keeps the Atlas Search hits when Vector Search fails, but not
   });
   await assert.rejects(similar(failure, { fixes: searchDown, embedder: embedder([]) }), /fixes_search not found/);
 });
+
+test("equal scores go newest approved first, renumbered (rehearsals approve the same fix again)", async () => {
+  const details = { details: [{ inputPipelineName: "lexical", rank: 1 }, { inputPipelineName: "semantic", rank: 1 }] };
+  const s = store(() => [
+    { ...fix("older"), approvedAt: new Date("2026-12-14T20:00:00Z"), _score: 0.0328, _scoreDetails: details },
+    { ...fix("newer"), approvedAt: new Date("2026-12-14T20:05:00Z"), _score: 0.0328, _scoreDetails: details },
+    { ...fix("weaker"), approvedAt: new Date("2026-12-15T00:00:00Z"), _score: 0.01, _scoreDetails: details },
+  ]);
+  const res = await similar(failure, { fixes: s, embedder: embedder([]) });
+  assert.deepEqual(res.hits.map((h) => [h.fix._id, h.fused]), [["newer", 1], ["older", 2], ["weaker", 3]]);
+  assert.match(res.hits[1]!.label, /fused #2$/);
+});
