@@ -1,0 +1,22 @@
+name: openapi
+
+# docs/api/openapi.yaml is generated from the Zod schemas in src/core/types.ts;
+# this job fails when the committed spec is out of date.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  freshness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node src/client/openapi.ts
+      - run: git diff --exit-code docs/api/openapi.yaml
