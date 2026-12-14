@@ -1,0 +1,53 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import type { VendorChange } from "../core/types.ts";
+import { evalN8n } from "../proof/n8n.ts";
+import { generateFix, type ClaudePort } from "./generate.ts";
+
+const change = { _id: "chg-basil", vendor: "stripe", version: "2025-03-31.basil", title: "invoice.subscription removed",
+  replacements: [{ from: "invoice.subscription", to: "invoice.parent.subscription_details.subscription" }] } as VendorChange;
+const read = "={{ $json.body.data.object.subscription }}";
+const workflow = { _id: "wf-acme", name: "Acme Gym invoice to renewal deal",
+  definition: { nodes: [{ name: "Map invoice to deal", parameters: { assignments: { assignments: [{ name: "subscriptionId", value: read }] } } }] } };
+const target = "={{ $json.body.data.object.parent?.type === 'subscription_details' ? $json.body.data.object.parent.subscription_details.subscription : null }}";
+const body = (parent: unknown) => ({ body: { data: { object: { id: "in_1", parent } } } });
+
+test("structural rule patch matches the live demo expression on every invoice kind", async () => {
+  const fix = await generateFix({ workflow, change, kind: "structural" }, { claude: null, cache: new Map() });
+  const after = fix.patches[0]!.after;
+  for (const parent of [{ type: "subscription_details", subscription_details: { subscription: "sub_1" } }, null, { type: "quote_details", quote_details: {} }]) {
+    assert.deepEqual(evalN8n(after, body(parent)), evalN8n(target, body(parent)));
+  }
+  assert.equal(fix.patches[0]!.node, "Map invoice to deal");
+  assert.match(fix.summary, /one-off invoices\) get null/);
+});
+
+test("naive fix is a rename, cites prior fixes, and is cached per workflow and change", async () => {
+  const cache = new Map();
+  const priorFixes = [{ _id: "fix-old-1", workflowId: "wf-bloom" }, { _id: "fix-old-2", workflowId: "wf-zen" }];
+  const a = await generateFix({ workflow, change, kind: "naive", priorFixes }, { claude: null, cache });
+  assert.equal(a.patches[0]!.after, "={{ $json.body.data.object.parent.subscription_details.subscription }}");
+  assert.match(a.summary, /Same fix as 2 past breaks \(fix-old-1 in wf-bloom, fix-old-2 in wf-zen\)/);
+  assert.equal(await generateFix({ workflow, change, kind: "naive" }, { claude: null, cache }), a);
+});
+
+const fakeClaude = (json: unknown, calls: unknown[] = []): ClaudePort => ({ beta: { messages: { create: async (b) => {
+  calls.push(b);
+  return { stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify(json) }] };
+} } } });
+
+test("Claude's structural patch is used when it applies cleanly", async () => {
+  const calls: Record<string, unknown>[] = [];
+  const patches = [{ node: "Map invoice to deal", before: read, after: target }];
+  const fix = await generateFix({ workflow, change, kind: "structural" }, { claude: fakeClaude({ summary: "Check the parent type first.", patches }, calls), cache: new Map() });
+  assert.equal(calls[0]!.model, "claude-opus-5-5");
+  assert.equal(fix.summary, "Check the parent type first.");
+  const def = fix.patchedDefinition as typeof workflow.definition;
+  assert.equal(def.nodes[0]!.parameters.assignments.assignments[0]!.value, target);
+});
+
+test("falls back to the rule patch when Claude's patch does not match the workflow", async () => {
+  const bad = { summary: "x", patches: [{ node: "Nope", before: "y", after: "z" }] };
+  const fix = await generateFix({ workflow, change, kind: "structural" }, { claude: fakeClaude(bad), cache: new Map() });
+  assert.match(fix.patches[0]!.after, /parent\?\.type === 'subscription_details'/);
+});
