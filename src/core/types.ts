@@ -189,6 +189,26 @@ export const ApprovalSchema = z.object({
 });
 export type Approval = z.infer<typeof ApprovalSchema>;
 
+/** One fix-memory hit for a failure or change (#161): the "matches 2 past breaks" beat. */
+export const MatchSchema = z.object({
+  _id: id,
+  workspaceId: id.optional(),
+  failureId: id.optional(),
+  changeId: id.optional(),
+  fixId: id, // the remembered fix that matched
+  workflowId: id.optional(), // the workflow that fix was written for
+  label: z.string(), // "lexical #1 · semantic #2 → fused #1"
+  ranks: z.object({ lexical: z.number().int().positive().optional(), semantic: z.number().int().positive().optional() }),
+  fused: z.number().int().positive(),
+  score: z.number().optional(),
+  createdAt: when,
+});
+export type Match = z.infer<typeof MatchSchema>;
+
+/** The signed receipt for an approval decision; `_id` mirrors the approval it signs (#161). */
+export const ApprovalReceiptSchema = z.object({ _id: id, hash: z.string().regex(/^[0-9a-f]{64}$/), signedAt: when });
+export type ApprovalReceipt = z.infer<typeof ApprovalReceiptSchema>;
+
 // ---- Product layer (#149): the agency, its people, clients and platform accounts ----
 
 export const RoleSchema = z.enum(["owner", "engineer", "viewer"]);

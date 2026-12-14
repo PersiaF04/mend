@@ -36,3 +36,14 @@ test("Approval records who decided, where", () => {
   assert.equal(ApprovalSchema.parse(approval).channel, "slack");
   assert.throws(() => ApprovalSchema.parse({ ...approval, channel: "email" }));
 });
+
+test("Match records which remembered fix matched and how it ranked (#161)", async () => {
+  const { MatchSchema, ApprovalReceiptSchema } = await import("./types.ts");
+  const match = { _id: "match-fail-1-fix-old-1", failureId: "fail-1", fixId: "fix-old-1", workflowId: "wf-bloom", label: "lexical #1 · semantic #2 → fused #1", ranks: { lexical: 1, semantic: 2 }, fused: 1, createdAt: "2026-12-15T10:00:00Z" };
+  assert.ok(MatchSchema.parse(match).createdAt instanceof Date);
+  assert.throws(() => MatchSchema.parse({ ...match, fixId: undefined }));
+  assert.throws(() => MatchSchema.parse({ ...match, fused: 0 }));
+  const receipt = { _id: "appr-1", hash: "a".repeat(64), signedAt: new Date() };
+  assert.equal(ApprovalReceiptSchema.parse(receipt)._id, "appr-1");
+  assert.throws(() => ApprovalReceiptSchema.parse({ ...receipt, hash: "nope" }));
+});

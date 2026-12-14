@@ -11,7 +11,7 @@ import type { EventHub, Stage } from "./sse.ts";
 /** Which collection's writes announce which stage. `matches` is the memory lane's similar() hits. */
 export const STAGE_BY_COLLECTION: Record<string, Stage> = {
   [COLLECTIONS.impacts]: "flagged",
-  matches: "matched",
+  [COLLECTIONS.matches]: "matched",
   [COLLECTIONS.proofs]: "proved",
   [COLLECTIONS.approvals]: "approved",
 };
