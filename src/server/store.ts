@@ -1,7 +1,7 @@
 import type { Db } from "mongodb";
 import { collections } from "../core/db.ts";
 import { VendorChangeSchema, type VendorChange } from "../core/types.ts";
-import { BASIL } from "../impact/fixture.ts";
+import { BASIL } from "../demo/seed.ts";
 import type { ApiStore } from "./app.ts";
 
 /** Changes the phone page and the e2e storyline can ship by id alone. */
