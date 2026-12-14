@@ -82,12 +82,18 @@ export async function similar(
   }
 
   const hide = { $project: Object.fromEntries(HIDE.map((f) => [f, 0])) };
-  const [lex, sem] = await Promise.all([
+  const [lex, sem] = await Promise.allSettled([
     deps.fixes.aggregate([...lexicalPipeline(lexical), hide]).toArray(),
     deps.fixes.aggregate([...semanticPipeline(semantic), hide]).toArray(),
   ]);
-  const hits = fuse({ lexical: lex, semantic: sem }, (d) => String(d._id), weights)
+  if (lex.status === "rejected") throw lex.reason;
+  // A vector index still building (or missing) must not hide the exact-token match.
+  const vectorOk = sem.status === "fulfilled";
+  const hits = fuse({ lexical: lex.value, semantic: vectorOk ? sem.value : [] }, (d) => String(d._id), weights)
     .slice(0, limit)
     .map((r) => ({ fix: r.doc as Fix, score: r.score, fused: r.fused, ranks: r.ranks, label: explain(r), scoreDetails: scoreDetails(r, weights) }));
-  return { method: "app-rrf", note: "$rankFusion unavailable here; ran Atlas Search and Vector Search, fused in the app (RRF, k = 60).", hits };
+  const note = vectorOk
+    ? "$rankFusion unavailable here; ran Atlas Search and Vector Search, fused in the app (RRF, k = 60)."
+    : `$rankFusion unavailable and Vector Search failed (${String((sem.reason as Error)?.message ?? sem.reason).slice(0, 120)}); matched on Atlas Search alone.`;
+  return { method: vectorOk ? "app-rrf" : "text-only", note, hits };
 }

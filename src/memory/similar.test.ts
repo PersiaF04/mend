@@ -90,3 +90,25 @@ test("when Voyage fails, falls back to Atlas Search alone instead of throwing", 
   assert.deepEqual(fixes.calls[0]!.at(-1), { $project: { embedding: 0 } });
   assert.deepEqual(res.hits.map((h) => [h.fix._id, h.label]), [["a", "lexical #1 · semantic — → fused #1"]]);
 });
+
+test("app fallback keeps the Atlas Search hits when Vector Search fails, but not the reverse", async () => {
+  const noRankFusion = Object.assign(new Error("Unrecognized pipeline stage name: '$rankFusion'"), { code: 40324 });
+  const vectorDown = store((p) => {
+    const s = p[0] as any;
+    if (s.$rankFusion) throw noRankFusion;
+    if (s.$vectorSearch) throw new Error("index fixes_vector not ready");
+    return [fix("a"), fix("b")];
+  });
+  const res = await similar(failure, { fixes: vectorDown, embedder: embedder([]), limit: 2 });
+  assert.equal(res.method, "text-only");
+  assert.match(res.note, /fixes_vector not ready/);
+  assert.deepEqual(res.hits.map((h) => [h.fix._id, h.label]), [["a", "lexical #1 · semantic — → fused #1"], ["b", "lexical #2 · semantic — → fused #2"]]);
+
+  const searchDown = store((p) => {
+    const s = p[0] as any;
+    if (s.$rankFusion) throw noRankFusion;
+    if (s.$search) throw new Error("index fixes_search not found");
+    return [fix("a")];
+  });
+  await assert.rejects(similar(failure, { fixes: searchDown, embedder: embedder([]) }), /fixes_search not found/);
+});
