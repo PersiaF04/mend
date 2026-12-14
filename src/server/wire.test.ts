@@ -46,3 +46,23 @@ test("shipped change → parked incident → approve by proof id → approval re
     await client.close();
   }
 });
+
+test("a proof made on one instance is approved on another (nothing in memory, #88)", { skip: !uri && "MONGODB_TEST_URI not set", timeout: 90_000 }, async () => {
+  const dbName = `mend_wire2_${Date.now()}`;
+  const { client, db } = await connect(uri, dbName);
+  const [a, b] = [await wire(db, { uri, dbName, log: () => {}, env: {} }), await wire(db, { uri, dbName, log: () => {}, env: {} })];
+  try {
+    await ensureIndexes(db);
+    await db.collection("workflows").insertMany(WORKFLOWS as never[]);
+    await a.orchestrator.onChange(BASIL);
+    assert.equal(((await b.services.incident!(BASIL._id)) as { status: string }).status, "waiting_for_approval");
+    const green = (await a.services.prove!({ workflowId: "wf-acme-n8n-send-invoice", fix: "structural" })) as { _id: string };
+    const approval = (await b.services.approve!({ proofId: green._id, by: "e2e" })) as { decision: string };
+    assert.equal(approval.decision, "approved");
+    assert.equal(await db.collection("proposals").countDocuments(), 0, "an approved proposal is cleared");
+  } finally {
+    await Promise.all([a.close(), b.close()]);
+    await db.dropDatabase().catch(() => {});
+    await client.close();
+  }
+});

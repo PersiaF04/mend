@@ -7,6 +7,7 @@ import { BASIL, WORKFLOWS } from "../impact/fixture.ts";
 import { matchImpacts } from "../impact/match.ts";
 import { createOrchestrator, memoryIncidents, stagePorts, UnknownIncident } from "./orchestrator.ts";
 
+
 test("change → impacts → match and proof written → parked → approved and applied", async () => {
   const written: Array<[string, string]> = [];
   const ports = stagePorts(stubPorts, { write: async (c, doc) => void written.push([c, doc._id]) });
@@ -42,4 +43,5 @@ test("a parked incident is found and decided by another instance (#514)", async 
   assert.equal(await b.changeForProof(proofId), BASIL._id);
   assert.equal((await b.incident(BASIL._id)).status, "waiting_for_approval");
   assert.equal((await b.decide(BASIL._id, { decision: "approved", by: "persia", channel: "app" })).status, "applied");
+
 });

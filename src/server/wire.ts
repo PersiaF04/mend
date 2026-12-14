@@ -18,9 +18,13 @@ import { rememberFix } from "../memory/remember.ts";
 import { similar, type Embedder, type SimilarResult } from "../memory/similar.ts";
 import type { Logger } from "./log.ts";
 import { createOrchestrator, mongoIncidents, stagePorts } from "./orchestrator.ts";
+
 import { inputsFrom, proposeFix, proveFix } from "./proofs.ts";
 import { secondBreak } from "./second.ts";
 import { HttpError, type Services } from "./routes.ts";
+
+/** Fixes proposed over POST /api/proofs, kept in Atlas so any instance can approve them (#88). */
+export const PROPOSALS = "proposals";
 
 export interface WireOptions {
   uri?: string;
@@ -42,7 +46,9 @@ export async function wire(db: Db, opts: WireOptions) {
     },
     appliers: platformAppliers(env),
   });
-  const proposed = new Map<string, Fix>(); // fixes proposed over HTTP, by id, until approved
+  // Nothing lives in memory between requests (#88): another instance may answer the next one.
+  const proposals = db.collection<Fix>(PROPOSALS); // fixes proposed over HTTP, until approved
+
   // The flywheel: an approved fix becomes searchable for the next break.
   const remember = (fix: Fix) =>
     rememberFix(fix, { fixes: c.fixes, embedder, timeoutMs: 10_000 }).then(
@@ -59,6 +65,7 @@ export async function wire(db: Db, opts: WireOptions) {
         const { approval, applied } = await approver.decide({ fix, proofId: proof._id, decision: d.decision, by: d.by, channel: d.channel });
         const ok = approval.decision === "approved" && applied.every((r) => r.ok);
         return { workflowId: fix.workflowId, applied: ok, approvalId: approval._id, detail: applied.map((r) => `${r.platform}: ${r.ok ? "ok" : r.detail}`).join("; ") };
+
       },
       remember: (fix) => remember(fix),
     },
@@ -67,6 +74,7 @@ export async function wire(db: Db, opts: WireOptions) {
 
   const checkpointer = await openCheckpointer(opts.uri, opts.dbName);
   const orchestrator = createOrchestrator({ analyze: (change) => analyzeChange(db, change), agent: createAgent(ports, checkpointer.checkpointer, checkpointer.claims), log: opts.log, incidents: mongoIncidents(db) });
+
 
   const results = (r: SimilarResult) =>
     r.hits.map((h) => ({ ...h.fix, score: h.score, scoreDetails: { ...h.scoreDetails, method: r.method } }));
@@ -80,7 +88,7 @@ export async function wire(db: Db, opts: WireOptions) {
     },
     async prove({ workflowId, fix: kind }) {
       const fix = proposeFix(workflowId, kind);
-      proposed.set(fix._id, fix);
+      await proposals.insertOne(fix);
       const proof = proveFix(fix, inputsFrom(await c.runs.find({ workflowId }).sort({ startedAt: 1 }).toArray()));
       const { total: _t, red: _r, ...doc } = proof;
       await c.proofs.replaceOne({ _id: doc._id }, doc, { upsert: true }); // → "proved" over SSE
@@ -100,16 +108,16 @@ export async function wire(db: Db, opts: WireOptions) {
       const proof = await c.proofs.findOne({ _id: proofId });
       if (!proof) throw new HttpError(404, `no proof ${proofId}`);
       if (proof.verdict !== "green") throw new HttpError(409, "only a green proof can be approved");
-      const fix = proposed.get(proof.fixId) ?? (await c.fixes.findOne({ _id: proof.fixId }));
+      const fix = (await proposals.findOne({ _id: proof.fixId })) ?? (await c.fixes.findOne({ _id: proof.fixId }));
       if (!fix) throw new HttpError(404, `no fix ${proof.fixId}`);
       const { approval, applied } = await approver.decide({ fix, proofId, decision: "approved", by, channel: "app" });
       await remember({ ...fix, approvedBy: by, approvedAt: approval.decidedAt });
-      proposed.delete(fix._id);
+      await proposals.deleteOne({ _id: fix._id });
       return { ...approval, applied };
     },
     secondBreak: () => secondBreak(db),
     async demoReset() {
-      proposed.clear();
+      await proposals.deleteMany({});
       return resetDemo(db, embedder);
     },
     incident: (changeId) => orchestrator.incident(changeId),
