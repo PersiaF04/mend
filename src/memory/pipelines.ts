@@ -3,6 +3,8 @@
  * Atlas Search for exact tokens (`invoice.subscription`, `2025-03-31.basil`),
  * Vector Search for meaning, fused by `$rankFusion` (MongoDB 8.0+, runs on M0).
  */
+import { DEFAULT_WEIGHTS, type Weights } from "./rrf.ts";
+
 export type Document = Record<string, unknown>;
 
 export interface LexicalQuery {
@@ -58,13 +60,14 @@ export function rankFusionPipeline(
   semantic: SemanticQuery,
   limit: number,
   hide: string[] = [],
+  weights: Weights = DEFAULT_WEIGHTS,
 ): Document[] {
   const project: Document = Object.fromEntries(hide.map((f) => [f, 0]));
   return [
     {
       $rankFusion: {
         input: { pipelines: { lexical: lexicalPipeline(lexical), semantic: semanticPipeline(semantic) } },
-        combination: { weights: { lexical: 1, semantic: 1 } },
+        combination: { weights: { lexical: weights.lexical, semantic: weights.semantic } },
         scoreDetails: true,
       },
     },

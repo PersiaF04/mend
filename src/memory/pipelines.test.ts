@@ -55,6 +55,9 @@ test("$rankFusion stage names both pipelines and asks for scoreDetails", () => {
   assert.deepEqual(p[2].$addFields._scoreDetails, { $meta: "scoreDetails" });
   assert.deepEqual(p[3], { $project: { embedding: 0 } });
   assert.equal(JSON.stringify(p).includes("$scoreFusion"), false);
+  assert.deepEqual(rf.combination.weights, { lexical: 1, semantic: 1 });
+  const tuned = rankFusionPipeline(lex, sem, 5, [], { lexical: 2, semantic: 1 }) as any[];
+  assert.deepEqual(tuned[0].$rankFusion.combination.weights, { lexical: 2, semantic: 1 });
 });
 
 test("reads per-pipeline ranks from scoreDetails", () => {
