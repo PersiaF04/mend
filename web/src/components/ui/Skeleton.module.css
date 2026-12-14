@@ -1,0 +1,10 @@
+.skeleton {
+  display: grid;
+  gap: 12px;
+}
+.skeleton span {
+  display: block;
+  height: 18px;
+  border-radius: var(--r1);
+  background: var(--sunk);
+}

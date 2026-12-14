@@ -1,0 +1,26 @@
+.field {
+  display: grid;
+  gap: 6px;
+}
+.field label {
+  font: 600 var(--fs-sm)/1.2 var(--sans);
+  color: var(--ink-2);
+}
+.field input {
+  font: 400 var(--fs-md)/1.4 var(--sans);
+  color: var(--ink);
+  background: var(--sunk);
+  border: 1px solid var(--rule);
+  border-radius: var(--r2);
+  padding: 12px 14px;
+  min-height: 44px;
+}
+.field input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-color: var(--ink-2);
+}
+.hint {
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}

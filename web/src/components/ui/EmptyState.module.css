@@ -1,0 +1,16 @@
+.empty {
+  background: var(--sunk);
+  border-radius: var(--r3);
+  padding: 32px 24px;
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.title {
+  font: 600 var(--fs-lg)/1.3 var(--sans);
+}
+.next {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  max-width: 48ch;
+}
