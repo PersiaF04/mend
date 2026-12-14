@@ -1,0 +1,886 @@
+[
+  {
+    "_id": "wf-acme-n8n-send-invoice",
+    "platform": "n8n",
+    "externalId": "3uYBw1cQvJGTzd5G",
+    "client": "Acme Gym",
+    "name": "Send invoice",
+    "version": 1,
+    "vendors": [
+      "stripe"
+    ],
+    "fieldPaths": [
+      "invoice.subscription",
+      "invoice.id",
+      "invoice.amount_paid"
+    ],
+    "nodes": [
+      {
+        "name": "Webhook",
+        "type": "n8n-nodes-base.webhook",
+        "vendor": "stripe",
+        "fieldPaths": []
+      },
+      {
+        "name": "Map invoice to deal",
+        "type": "n8n-nodes-base.set",
+        "vendor": "stripe",
+        "fieldPaths": [
+          "invoice.subscription",
+          "invoice.id",
+          "invoice.amount_paid"
+        ]
+      },
+      {
+        "name": "Has subscription id?",
+        "type": "n8n-nodes-base.if",
+        "fieldPaths": []
+      }
+    ],
+    "definition": {
+      "id": "3uYBw1cQvJGTzd5G",
+      "name": "Mend demo: Acme Gym invoice to renewal deal",
+      "active": false,
+      "nodes": [
+        {
+          "name": "Webhook",
+          "type": "n8n-nodes-base.webhook",
+          "position": [
+            0,
+            300
+          ],
+          "parameters": {
+            "httpMethod": "POST",
+            "path": "mend-demo-acme-invoice"
+          }
+        },
+        {
+          "name": "Map invoice to deal",
+          "type": "n8n-nodes-base.set",
+          "position": [
+            220,
+            300
+          ],
+          "parameters": {
+            "assignments": {
+              "assignments": [
+                {
+                  "name": "invoiceId",
+                  "type": "string",
+                  "value": "={{ $json.body.data.object.id }}"
+                },
+                {
+                  "name": "subscriptionId",
+                  "type": "string",
+                  "value": "={{ $json.body.data.object.subscription }}"
+                },
+                {
+                  "name": "amount",
+                  "type": "number",
+                  "value": "={{ $json.body.data.object.amount_paid }}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Has subscription id?",
+          "type": "n8n-nodes-base.if",
+          "position": [
+            440,
+            300
+          ],
+          "parameters": {
+            "conditions": {
+              "conditions": [
+                {
+                  "leftValue": "={{ $json.subscriptionId }}",
+                  "operator": {
+                    "type": "string",
+                    "operation": "notEmpty"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Record renewal deal",
+          "type": "n8n-nodes-base.noOp",
+          "position": [
+            660,
+            200
+          ],
+          "parameters": {}
+        },
+        {
+          "name": "Fail: no subscription id",
+          "type": "n8n-nodes-base.stopAndError",
+          "position": [
+            660,
+            400
+          ],
+          "parameters": {
+            "errorMessage": "=Renewal deal has no subscription id (invoice {{ $json.invoiceId }})"
+          }
+        }
+      ],
+      "connections": {
+        "Webhook": {
+          "main": [
+            [
+              {
+                "node": "Map invoice to deal",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Map invoice to deal": {
+          "main": [
+            [
+              {
+                "node": "Has subscription id?",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Has subscription id?": {
+          "main": [
+            [
+              {
+                "node": "Record renewal deal",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Fail: no subscription id",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        }
+      }
+    }
+  },
+  {
+    "_id": "wf-acme-make-renewal-reminder",
+    "platform": "make",
+    "externalId": "110534",
+    "client": "Acme Gym",
+    "name": "Renewal reminder",
+    "version": 1,
+    "vendors": [
+      "stripe"
+    ],
+    "fieldPaths": [
+      "invoice.subscription",
+      "invoice.id",
+      "invoice.amount_paid"
+    ],
+    "nodes": [
+      {
+        "name": "Watch events",
+        "type": "stripe:watchEvents",
+        "vendor": "stripe",
+        "fieldPaths": []
+      },
+      {
+        "name": "Map fields",
+        "type": "builtin:SetVariables",
+        "vendor": "stripe",
+        "fieldPaths": [
+          "invoice.subscription",
+          "invoice.id",
+          "invoice.amount_paid"
+        ]
+      }
+    ]
+  },
+  {
+    "_id": "wf-acme-zapier-member-churn-alert",
+    "platform": "zapier",
+    "externalId": "155762",
+    "client": "Acme Gym",
+    "name": "Member churn alert",
+    "version": 1,
+    "vendors": [
+      "stripe"
+    ],
+    "fieldPaths": [
+      "invoice.subscription",
+      "invoice.id",
+      "invoice.amount_paid"
+    ],
+    "nodes": [
+      {
+        "name": "New event",
+        "type": "stripe.new_invoice",
+        "vendor": "stripe",
+        "fieldPaths": []
+      },
+      {
+        "name": "Map fields",
+        "type": "formatter.utilities",
+        "vendor": "stripe",
+        "fieldPaths": [
+          "invoice.subscription",
+          "invoice.id",
+          "invoice.amount_paid"
+        ]
+      }
+    ]
+  },
+  {
+    "_id": "wf-bloom-n8n-plan-invoice-to-xero",
+    "platform": "n8n",
+    "externalId": "z62louxr",
+    "client": "Bloom Dental",
+    "name": "Plan invoice to Xero",
+    "version": 1,
+    "vendors": [
+      "stripe"
+    ],
+    "fieldPaths": [
+      "invoice.subscription",
+      "invoice.id",
+      "invoice.amount_paid"
+    ],
+    "nodes": [
+      {
+        "name": "Webhook",
+        "type": "n8n-nodes-base.webhook",
+        "vendor": "stripe",
+        "fieldPaths": []
+      },
+      {
+        "name": "Map fields",
+        "type": "n8n-nodes-base.set",
+        "vendor": "stripe",
+        "fieldPaths": [
+          "invoice.subscription",
+          "invoice.id",
+          "invoice.amount_paid"
+        ]
+      }
+    ]
+  },
+  {
+    "_id": "wf-bloom-zapier-patient-plan-renewal-email",
+    "platform": "zapier",
+    "externalId": "729125",
+    "client": "Bloom Dental",
+    "name": "Patient plan renewal email",
+    "version": 1,
+    "vendors": [
+      "stripe"
+    ],
+    "fieldPaths": [
+      "invoice.subscription",
+      "invoice.id",
+      "invoice.amount_paid"
+    ],
+    "nodes": [
+      {
+        "name": "New event",
+        "type": "stripe.new_invoice",
+        "vendor": "stripe",
+        "fieldPaths": []
+      },
+      {
+        "name": "Map fields",
+        "type": "formatter.utilities",
+        "vendor": "stripe",
+        "fieldPaths": [
+          "invoice.subscription",
+          "invoice.id",
+          "invoice.amount_paid"
+        ]
+      }
+    ]
+  },
+  {
+    "_id": "wf-kite-make-mrr-to-google-sheets",
+    "platform": "make",
+    "externalId": "569300",
+    "client": "Kite SaaS",
+    "name": "MRR to Google Sheets",
+    "version": 1,
+    "vendors": [
+      "stripe"
+    ],
+    "fieldPaths": [
+      "invoice.subscription",
+      "invoice.id",
+      "invoice.amount_paid"
+    ],
+    "nodes": [
+      {
+        "name": "Watch events",
+        "type": "stripe:watchEvents",
+        "vendor": "stripe",
+        "fieldPaths": []
+      },
+      {
+        "name": "Map fields",
+        "type": "builtin:SetVariables",
+        "vendor": "stripe",
+        "fieldPaths": [
+          "invoice.subscription",
+          "invoice.id",
+          "invoice.amount_paid"
+        ]
+      }
+    ]
+  },
+  {
+    "_id": "wf-kite-zapier-seat-change-to-hubspot",
+    "platform": "zapier",
+    "externalId": "464969",
+    "client": "Kite SaaS",
+    "name": "Seat change to HubSpot",
+    "version": 1,
+    "vendors": [
+      "stripe"
+    ],
+    "fieldPaths": [
+      "invoice.subscription",
+      "invoice.id",
+      "invoice.amount_paid"
+    ],
+    "nodes": [
+      {
+        "name": "New event",
+        "type": "stripe.new_invoice",
+        "vendor": "stripe",
+        "fieldPaths": []
+      },
+      {
+        "name": "Map fields",
+        "type": "formatter.utilities",
+        "vendor": "stripe",
+        "fieldPaths": [
+          "invoice.subscription",
+          "invoice.id",
+          "invoice.amount_paid"
+        ]
+      }
+    ]
+  },
+  {
+    "_id": "wf-kite-n8n-invoice-to-hubspot-deal",
+    "platform": "n8n",
+    "externalId": "gs8jsexo",
+    "client": "Kite SaaS",
+    "name": "Invoice to HubSpot deal",
+    "version": 2,
+    "vendors": [
+      "stripe"
+    ],
+    "fieldPaths": [
+      "invoice.parent.subscription_details.subscription",
+      "invoice.parent.type",
+      "invoice.id",
+      "invoice.amount_paid"
+    ],
+    "nodes": [
+      {
+        "name": "Webhook",
+        "type": "n8n-nodes-base.webhook",
+        "vendor": "stripe",
+        "fieldPaths": []
+      },
+      {
+        "name": "Map fields",
+        "type": "n8n-nodes-base.set",
+        "vendor": "stripe",
+        "fieldPaths": [
+          "invoice.parent.subscription_details.subscription",
+          "invoice.parent.type",
+          "invoice.id",
+          "invoice.amount_paid"
+        ]
+      }
+    ]
+  },
+  {
+    "_id": "wf-kite-n8n-dunning-email",
+    "platform": "n8n",
+    "externalId": "8mxy6iny",
+    "client": "Kite SaaS",
+    "name": "Dunning email",
+    "version": 2,
+    "vendors": [
+      "stripe"
+    ],
+    "fieldPaths": [
+      "invoice.parent.subscription_details.subscription",
+      "invoice.parent.type",
+      "invoice.id",
+      "invoice.amount_paid"
+    ],
+    "nodes": [
+      {
+        "name": "Webhook",
+        "type": "n8n-nodes-base.webhook",
+        "vendor": "stripe",
+        "fieldPaths": []
+      },
+      {
+        "name": "Map fields",
+        "type": "n8n-nodes-base.set",
+        "vendor": "stripe",
+        "fieldPaths": [
+          "invoice.parent.subscription_details.subscription",
+          "invoice.parent.type",
+          "invoice.id",
+          "invoice.amount_paid"
+        ]
+      }
+    ]
+  },
+  {
+    "_id": "wf-acme-n8n-class-booking-to-calendar",
+    "platform": "n8n",
+    "externalId": "jx3yjcqd",
+    "client": "Acme Gym",
+    "name": "Class booking to calendar",
+    "version": 1,
+    "vendors": [
+      "mindbody"
+    ],
+    "fieldPaths": [
+      "booking.class_id",
+      "booking.start"
+    ],
+    "nodes": [
+      {
+        "name": "Webhook",
+        "type": "n8n-nodes-base.webhook",
+        "vendor": "mindbody",
+        "fieldPaths": []
+      },
+      {
+        "name": "Map fields",
+        "type": "n8n-nodes-base.set",
+        "vendor": "mindbody",
+        "fieldPaths": [
+          "booking.class_id",
+          "booking.start"
+        ]
+      }
+    ]
+  },
+  {
+    "_id": "wf-acme-make-new-member-welcome",
+    "platform": "make",
+    "externalId": "756839",
+    "client": "Acme Gym",
+    "name": "New member welcome",
+    "version": 1,
+    "vendors": [
+      "hubspot"
+    ],
+    "fieldPaths": [
+      "contact.email",
+      "contact.firstname"
+    ],
+    "nodes": [
+      {
+        "name": "Watch events",
+        "type": "stripe:watchEvents",
+        "vendor": "hubspot",
+        "fieldPaths": []
+      },
+      {
+        "name": "Map fields",
+        "type": "builtin:SetVariables",
+        "vendor": "hubspot",
+        "fieldPaths": [
+          "contact.email",
+          "contact.firstname"
+        ]
+      }
+    ]
+  },
+  {
+    "_id": "wf-acme-zapier-lead-form-to-crm",
+    "platform": "zapier",
+    "externalId": "332034",
+    "client": "Acme Gym",
+    "name": "Lead form to CRM",
+    "version": 1,
+    "vendors": [
+      "typeform"
+    ],
+    "fieldPaths": [
+      "form_response.answers"
+    ],
+    "nodes": [
+      {
+        "name": "New event",
+        "type": "stripe.new_invoice",
+        "vendor": "typeform",
+        "fieldPaths": []
+      },
+      {
+        "name": "Map fields",
+        "type": "formatter.utilities",
+        "vendor": "typeform",
+        "fieldPaths": [
+          "form_response.answers"
+        ]
+      }
+    ]
+  },
+  {
+    "_id": "wf-acme-n8n-refund-to-slack",
+    "platform": "n8n",
+    "externalId": "5m3xd7yj",
+    "client": "Acme Gym",
+    "name": "Refund to Slack",
+    "version": 1,
+    "vendors": [
+      "stripe"
+    ],
+    "fieldPaths": [
+      "charge.amount_refunded",
+      "charge.customer"
+    ],
+    "nodes": [
+      {
+        "name": "Webhook",
+        "type": "n8n-nodes-base.webhook",
+        "vendor": "stripe",
+        "fieldPaths": []
+      },
+      {
+        "name": "Map fields",
+        "type": "n8n-nodes-base.set",
+        "vendor": "stripe",
+        "fieldPaths": [
+          "charge.amount_refunded",
+          "charge.customer"
+        ]
+      }
+    ]
+  },
+  {
+    "_id": "wf-bloom-make-appointment-reminder-sms",
+    "platform": "make",
+    "externalId": "787680",
+    "client": "Bloom Dental",
+    "name": "Appointment reminder SMS",
+    "version": 1,
+    "vendors": [
+      "twilio"
+    ],
+    "fieldPaths": [
+      "message.to",
+      "message.body"
+    ],
+    "nodes": [
+      {
+        "name": "Watch events",
+        "type": "stripe:watchEvents",
+        "vendor": "twilio",
+        "fieldPaths": []
+      },
+      {
+        "name": "Map fields",
+        "type": "builtin:SetVariables",
+        "vendor": "twilio",
+        "fieldPaths": [
+          "message.to",
+          "message.body"
+        ]
+      }
+    ]
+  },
+  {
+    "_id": "wf-bloom-n8n-review-request",
+    "platform": "n8n",
+    "externalId": "inul7kg1",
+    "client": "Bloom Dental",
+    "name": "Review request",
+    "version": 1,
+    "vendors": [
+      "google"
+    ],
+    "fieldPaths": [
+      "review.rating"
+    ],
+    "nodes": [
+      {
+        "name": "Webhook",
+        "type": "n8n-nodes-base.webhook",
+        "vendor": "google",
+        "fieldPaths": []
+      },
+      {
+        "name": "Map fields",
+        "type": "n8n-nodes-base.set",
+        "vendor": "google",
+        "fieldPaths": [
+          "review.rating"
+        ]
+      }
+    ]
+  },
+  {
+    "_id": "wf-bloom-zapier-new-patient-to-dentally",
+    "platform": "zapier",
+    "externalId": "277423",
+    "client": "Bloom Dental",
+    "name": "New patient to Dentally",
+    "version": 1,
+    "vendors": [
+      "dentally"
+    ],
+    "fieldPaths": [
+      "patient.id",
+      "patient.email"
+    ],
+    "nodes": [
+      {
+        "name": "New event",
+        "type": "stripe.new_invoice",
+        "vendor": "dentally",
+        "fieldPaths": []
+      },
+      {
+        "name": "Map fields",
+        "type": "formatter.utilities",
+        "vendor": "dentally",
+        "fieldPaths": [
+          "patient.id",
+          "patient.email"
+        ]
+      }
+    ]
+  },
+  {
+    "_id": "wf-bloom-make-card-payment-receipt",
+    "platform": "make",
+    "externalId": "431162",
+    "client": "Bloom Dental",
+    "name": "Card payment receipt",
+    "version": 1,
+    "vendors": [
+      "stripe"
+    ],
+    "fieldPaths": [
+      "payment_intent.amount",
+      "payment_intent.receipt_email"
+    ],
+    "nodes": [
+      {
+        "name": "Watch events",
+        "type": "stripe:watchEvents",
+        "vendor": "stripe",
+        "fieldPaths": []
+      },
+      {
+        "name": "Map fields",
+        "type": "builtin:SetVariables",
+        "vendor": "stripe",
+        "fieldPaths": [
+          "payment_intent.amount",
+          "payment_intent.receipt_email"
+        ]
+      }
+    ]
+  },
+  {
+    "_id": "wf-kite-zapier-trial-signup-to-slack",
+    "platform": "zapier",
+    "externalId": "363922",
+    "client": "Kite SaaS",
+    "name": "Trial signup to Slack",
+    "version": 1,
+    "vendors": [
+      "slack"
+    ],
+    "fieldPaths": [
+      "user.email"
+    ],
+    "nodes": [
+      {
+        "name": "New event",
+        "type": "stripe.new_invoice",
+        "vendor": "slack",
+        "fieldPaths": []
+      },
+      {
+        "name": "Map fields",
+        "type": "formatter.utilities",
+        "vendor": "slack",
+        "fieldPaths": [
+          "user.email"
+        ]
+      }
+    ]
+  },
+  {
+    "_id": "wf-kite-make-support-ticket-triage",
+    "platform": "make",
+    "externalId": "581265",
+    "client": "Kite SaaS",
+    "name": "Support ticket triage",
+    "version": 1,
+    "vendors": [
+      "intercom"
+    ],
+    "fieldPaths": [
+      "conversation.id",
+      "conversation.tags"
+    ],
+    "nodes": [
+      {
+        "name": "Watch events",
+        "type": "stripe:watchEvents",
+        "vendor": "intercom",
+        "fieldPaths": []
+      },
+      {
+        "name": "Map fields",
+        "type": "builtin:SetVariables",
+        "vendor": "intercom",
+        "fieldPaths": [
+          "conversation.id",
+          "conversation.tags"
+        ]
+      }
+    ]
+  },
+  {
+    "_id": "wf-kite-n8n-usage-export-to-bigquery",
+    "platform": "n8n",
+    "externalId": "ao1l0xzk",
+    "client": "Kite SaaS",
+    "name": "Usage export to BigQuery",
+    "version": 1,
+    "vendors": [
+      "segment"
+    ],
+    "fieldPaths": [
+      "track.event",
+      "track.properties"
+    ],
+    "nodes": [
+      {
+        "name": "Webhook",
+        "type": "n8n-nodes-base.webhook",
+        "vendor": "segment",
+        "fieldPaths": []
+      },
+      {
+        "name": "Map fields",
+        "type": "n8n-nodes-base.set",
+        "vendor": "segment",
+        "fieldPaths": [
+          "track.event",
+          "track.properties"
+        ]
+      }
+    ]
+  },
+  {
+    "_id": "wf-kite-zapier-churn-survey",
+    "platform": "zapier",
+    "externalId": "980151",
+    "client": "Kite SaaS",
+    "name": "Churn survey",
+    "version": 1,
+    "vendors": [
+      "typeform"
+    ],
+    "fieldPaths": [
+      "form_response.answers"
+    ],
+    "nodes": [
+      {
+        "name": "New event",
+        "type": "stripe.new_invoice",
+        "vendor": "typeform",
+        "fieldPaths": []
+      },
+      {
+        "name": "Map fields",
+        "type": "formatter.utilities",
+        "vendor": "typeform",
+        "fieldPaths": [
+          "form_response.answers"
+        ]
+      }
+    ]
+  },
+  {
+    "_id": "wf-acme-zapier-door-access-sync",
+    "platform": "zapier",
+    "externalId": "322780",
+    "client": "Acme Gym",
+    "name": "Door access sync",
+    "version": 1,
+    "vendors": [
+      "kisi"
+    ],
+    "fieldPaths": [
+      "user.email",
+      "group.id"
+    ],
+    "nodes": [
+      {
+        "name": "New event",
+        "type": "stripe.new_invoice",
+        "vendor": "kisi",
+        "fieldPaths": []
+      },
+      {
+        "name": "Map fields",
+        "type": "formatter.utilities",
+        "vendor": "kisi",
+        "fieldPaths": [
+          "user.email",
+          "group.id"
+        ]
+      }
+    ]
+  },
+  {
+    "_id": "wf-bloom-n8n-lab-order-tracker",
+    "platform": "n8n",
+    "externalId": "vllonii3",
+    "client": "Bloom Dental",
+    "name": "Lab order tracker",
+    "version": 1,
+    "vendors": [
+      "gmail"
+    ],
+    "fieldPaths": [
+      "message.subject"
+    ],
+    "nodes": [
+      {
+        "name": "Webhook",
+        "type": "n8n-nodes-base.webhook",
+        "vendor": "gmail",
+        "fieldPaths": []
+      },
+      {
+        "name": "Map fields",
+        "type": "n8n-nodes-base.set",
+        "vendor": "gmail",
+        "fieldPaths": [
+          "message.subject"
+        ]
+      }
+    ]
+  }
+]
