@@ -248,6 +248,99 @@ components:
         - patches
         - createdAt
       additionalProperties: false
+    RankedFix:
+      type: object
+      properties:
+        _id:
+          type: string
+          minLength: 1
+        workspaceId:
+          type: string
+          minLength: 1
+        workflowId:
+          type: string
+          minLength: 1
+        failureId:
+          type: string
+          minLength: 1
+        changeId:
+          type: string
+          minLength: 1
+        kind:
+          type: string
+          enum:
+            - naive
+            - structural
+        summary:
+          type: string
+        searchText:
+          type: string
+        patches:
+          minItems: 1
+          type: array
+          items:
+            type: object
+            properties:
+              node:
+                type: string
+              before:
+                type: string
+              after:
+                type: string
+            required:
+              - node
+              - before
+              - after
+            additionalProperties: false
+        patchedDefinition: {}
+        embedding:
+          minItems: 1024
+          maxItems: 1024
+          type: array
+          items:
+            type: number
+        createdAt:
+          type: string
+          format: date-time
+        approvedBy:
+          type: string
+        approvedAt:
+          type: string
+          format: date-time
+        score:
+          type: number
+        scoreDetails:
+          type: object
+          properties:
+            label:
+              type: string
+            ranks:
+              type: object
+              propertyNames:
+                type: string
+              additionalProperties:
+                type: number
+            fused:
+              type: number
+            method:
+              type: string
+          required:
+            - label
+            - ranks
+            - fused
+            - method
+          additionalProperties: false
+      required:
+        - _id
+        - workflowId
+        - kind
+        - summary
+        - searchText
+        - patches
+        - createdAt
+        - score
+        - scoreDetails
+      additionalProperties: false
     Proof:
       type: object
       properties:
@@ -327,6 +420,106 @@ components:
         - verdict
         - createdAt
       additionalProperties: false
+    ProofReplay:
+      type: object
+      properties:
+        _id:
+          type: string
+          minLength: 1
+        workspaceId:
+          type: string
+          minLength: 1
+        fixId:
+          type: string
+          minLength: 1
+        workflowId:
+          type: string
+          minLength: 1
+        mode:
+          type: string
+          enum:
+            - live
+            - offline
+        runs:
+          type: array
+          items:
+            type: object
+            properties:
+              runId:
+                type: string
+                minLength: 1
+              passed:
+                type: boolean
+              error:
+                type: string
+              checks:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                    passed:
+                      type: boolean
+                    detail:
+                      type: string
+                  required:
+                    - name
+                    - passed
+                  additionalProperties: false
+            required:
+              - runId
+              - passed
+              - checks
+            additionalProperties: false
+        passed:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        failed:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        verdict:
+          type: string
+          enum:
+            - green
+            - red
+        createdAt:
+          type: string
+          format: date-time
+        total:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        red:
+          type: array
+          items:
+            type: object
+            properties:
+              runId:
+                type: string
+              oneOff:
+                type: boolean
+              error:
+                type: string
+            required:
+              - runId
+              - oneOff
+            additionalProperties: false
+      required:
+        - _id
+        - fixId
+        - workflowId
+        - mode
+        - runs
+        - passed
+        - failed
+        - verdict
+        - createdAt
+        - total
+        - red
+      additionalProperties: false
     Approval:
       type: object
       properties:
@@ -361,6 +554,64 @@ components:
         appliedAt:
           type: string
           format: date-time
+      required:
+        - _id
+        - fixId
+        - proofId
+        - decision
+        - by
+        - channel
+        - decidedAt
+      additionalProperties: false
+    ApprovalResponse:
+      type: object
+      properties:
+        _id:
+          type: string
+          minLength: 1
+        workspaceId:
+          type: string
+          minLength: 1
+        fixId:
+          type: string
+          minLength: 1
+        proofId:
+          type: string
+          minLength: 1
+        decision:
+          type: string
+          enum:
+            - approved
+            - rejected
+        by:
+          type: string
+        channel:
+          type: string
+          enum:
+            - slack
+            - app
+            - phone
+        decidedAt:
+          type: string
+          format: date-time
+        appliedAt:
+          type: string
+          format: date-time
+        applied:
+          type: array
+          items:
+            type: object
+            properties:
+              platform:
+                type: string
+              ok:
+                type: boolean
+              detail:
+                type: string
+            required:
+              - platform
+              - ok
+            additionalProperties: false
       required:
         - _id
         - fixId
@@ -422,6 +673,49 @@ components:
         - replacements
         - sourceUrl
         - publishedAt
+      additionalProperties: false
+    ShipChangeRequest:
+      type: object
+      properties:
+        _id:
+          type: string
+          minLength: 1
+        vendor:
+          type: string
+        version:
+          type: string
+        title:
+          type: string
+        removedFieldPaths:
+          type: array
+          items:
+            type: string
+        changedFieldPaths:
+          type: array
+          items:
+            type: string
+        replacements:
+          default: []
+          type: array
+          items:
+            type: object
+            properties:
+              from:
+                type: string
+              to:
+                type: string
+              note:
+                type: string
+            required:
+              - from
+              - to
+            additionalProperties: false
+        sourceUrl:
+          type: string
+          format: uri
+        publishedAt:
+          type: string
+          format: date-time
       additionalProperties: false
     Error:
       type: object
@@ -601,7 +895,7 @@ paths:
                   results:
                     type: array
                     items:
-                      $ref: "#/components/schemas/Fix"
+                      $ref: "#/components/schemas/RankedFix"
                 required:
                   - results
   /api/proofs/{id}:
@@ -634,7 +928,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Proof"
+                $ref: "#/components/schemas/ProofReplay"
         "400":
           description: Invalid request
           content:
@@ -659,7 +953,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/VendorChange"
+              $ref: "#/components/schemas/ShipChangeRequest"
       responses:
         "202":
           description: Change queued
@@ -709,7 +1003,7 @@ paths:
                   results:
                     type: array
                     items:
-                      $ref: "#/components/schemas/Fix"
+                      $ref: "#/components/schemas/RankedFix"
                 required:
                   - results
   /api/approvals:
@@ -742,7 +1036,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Approval"
+                $ref: "#/components/schemas/ApprovalResponse"
         "401":
           description: Unauthorized
           content:

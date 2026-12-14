@@ -16,14 +16,30 @@ import { readVersion } from "../version.ts";
 
 export const SPEC_PATH = new URL("../../docs/api/openapi.yaml", import.meta.url);
 
+const RankedFixSchema = FixSchema.extend({
+  score: z.number(),
+  scoreDetails: z.object({ label: z.string(), ranks: z.record(z.string(), z.number().optional()), fused: z.number(), method: z.string() }),
+});
+const ProofReplaySchema = ProofSchema.extend({
+  total: z.number().int().nonnegative(),
+  red: z.array(z.object({ runId: z.string(), oneOff: z.boolean(), error: z.string().optional() })),
+});
+const ApprovalResponseSchema = ApprovalSchema.extend({
+  applied: z.array(z.object({ platform: z.string(), ok: z.boolean(), detail: z.string().optional() })).optional(),
+});
+
 const SCHEMAS: Record<string, ZodType> = {
   Workflow: WorkflowSchema,
   Impact: ImpactSchema,
   Failure: FailureSchema,
   Fix: FixSchema,
+  RankedFix: RankedFixSchema,
   Proof: ProofSchema,
+  ProofReplay: ProofReplaySchema,
   Approval: ApprovalSchema,
+  ApprovalResponse: ApprovalResponseSchema,
   VendorChange: VendorChangeSchema,
+  ShipChangeRequest: VendorChangeSchema.partial(),
   Error: z.object({ error: z.string() }),
   Health: z.object({ ok: z.boolean(), error: z.string().optional() }),
   Version: z.object({ version: z.string(), sha: z.string() }),
@@ -75,19 +91,19 @@ export function buildOpenApiSpec(): Record<string, unknown> {
         },
       },
       "/api/failures/{id}": { get: { parameters: idParam, responses: { "200": res("Failure", ref("Failure")), "404": err("Not found") } } },
-      "/api/failures/{id}/matches": { get: { parameters: idParam, responses: { "200": res("Matching fixes", wrap("results", "Fix")) } } },
+      "/api/failures/{id}/matches": { get: { parameters: idParam, responses: { "200": res("Matching fixes", wrap("results", "RankedFix")) } } },
       "/api/proofs/{id}": { get: { parameters: idParam, responses: { "200": res("Proof", ref("Proof")), "404": err("Not found") } } },
       "/api/proofs": {
         post: {
           requestBody: { required: true, ...json(ref("ProveRequest")) },
-          responses: { "201": res("Proof created", ref("Proof")), "400": err("Invalid request") },
+          responses: { "201": res("Proof created", ref("ProofReplay")), "400": err("Invalid request") },
         },
       },
       "/api/events": { get: { responses: { "200": { description: "SSE change stream", content: { "text/event-stream": { schema: { type: "string" } } } } } } },
       "/api/changes": {
         post: {
           security: auth,
-          requestBody: { required: true, ...json(ref("VendorChange")) },
+          requestBody: { required: true, ...json(ref("ShipChangeRequest")) },
           responses: { "202": res("Change queued", ref("ShipResponse")), "401": err("Unauthorized") },
         },
       },
@@ -97,7 +113,7 @@ export function buildOpenApiSpec(): Record<string, unknown> {
       "/api/search": {
         get: {
           parameters: [{ name: "q", in: "query", required: true, schema: { type: "string" } }],
-          responses: { "200": res("Search results", wrap("results", "Fix")) },
+          responses: { "200": res("Search results", wrap("results", "RankedFix")) },
         },
       },
       "/api/approvals": {
@@ -105,7 +121,7 @@ export function buildOpenApiSpec(): Record<string, unknown> {
         post: {
           security: auth,
           requestBody: { required: true, ...json(ref("ApproveRequest")) },
-          responses: { "201": res("Approved", ref("Approval")), "401": err("Unauthorized") },
+          responses: { "201": res("Approved", ref("ApprovalResponse")), "401": err("Unauthorized") },
         },
       },
       "/api/demo/second-break": {
