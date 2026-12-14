@@ -4,7 +4,7 @@
  * shipping closed), CORS_ORIGIN (*). The server never seeds: it reads what `npm run seed` wrote (#162).
  */
 import { createServer } from "node:http";
-import { connect, ensureIndexes } from "../core/db.ts";
+import { collections, connect, ensureIndexes } from "../core/db.ts";
 import { versionLine } from "../version.ts";
 import { createApi } from "./api.ts";
 import { runOnce } from "./jobs.ts";
@@ -19,7 +19,7 @@ const dbName = env.MONGODB_DB ?? "mend";
 const { client, db } = await connect(env.MONGODB_URI, dbName);
 const indexes = await ensureIndexes(db);
 if (!indexes.search) log("warn", "no Atlas Search on this server; hybrid search falls back", { reason: indexes.reason });
-if (!(await db.collection("workflows").estimatedDocumentCount())) log("warn", "no workflows in this database: run `npm run seed` first");
+if (!(await collections(db).workflows.estimatedDocumentCount())) log("warn", "no workflows in this database: run `npm run seed` first");
 
 const hub = new EventHub();
 const { handler, wired } = await createApi(db, { log, dbName, hub });
