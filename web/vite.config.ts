@@ -1,9 +1,11 @@
 /// <reference types="vitest/config" />
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
 const coreTypes = fileURLToPath(new URL("../src/core/types.ts", import.meta.url));
+const webDir = fileURLToPath(new URL(".", import.meta.url));
 
 /** Serve app.html for React SPA routes while keeping raw web/*.html pages accessible. */
 const appFallback = (): Plugin => ({
@@ -11,7 +13,9 @@ const appFallback = (): Plugin => ({
   configureServer(server) {
     server.middlewares.use((req, _res, next) => {
       const path = req.url?.split("?")[0] ?? "";
-      if (req.method === "GET" && req.headers.accept?.includes("text/html") && path !== "/" && !path.includes(".") && !path.startsWith("/api/") && !path.startsWith("/@")) {
+      const rel = path.replace(/^\/+/, "");
+      const hasRawHtml = rel !== "" && !rel.includes("..") && existsSync(`${webDir}${rel}.html`);
+      if (req.method === "GET" && req.headers.accept?.includes("text/html") && path !== "/" && !path.includes(".") && !path.startsWith("/api/") && !path.startsWith("/@") && !hasRawHtml) {
         req.url = "/app.html";
       }
       next();
