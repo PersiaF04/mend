@@ -6,6 +6,7 @@ import { ConnectionDetail } from "./routes/product/connections/detail.tsx";
 import { CreateWorkspace } from "./routes/product/onboarding/workspace.tsx";
 import { FirstScan } from "./routes/product/onboarding/scan.tsx";
 import { DangerZone } from "./routes/product/settings/danger.tsx";
+import { InviteLink } from "./routes/product/settings/invite.tsx";
 import { Approve } from "./routes/demo/Approve.tsx";
 import { Break } from "./routes/demo/Break.tsx";
 import { Fixed } from "./routes/demo/Fixed.tsx";
@@ -39,7 +40,7 @@ const productRoutes = [
   { path: "/onboarding/scan", name: "First scan", element: <FirstScan /> },
   { path: "/onboarding/workspace", name: "Create workspace", element: <CreateWorkspace /> },
   { path: "/settings/danger", name: "Danger zone", element: <DangerZone /> },
-  { path: "/settings/invite", name: "Invite link", element: <Placeholder name="Invite link" /> },
+  { path: "/settings/invite", name: "Invite link", element: <InviteLink /> },
   { path: "/settings/members", name: "Members", element: <Placeholder name="Members" /> },
   { path: "/sign-in", name: "Sign in", element: <Placeholder name="Sign in" /> },
   { path: "/workflows", name: "Workflows", element: <Workflows /> },
