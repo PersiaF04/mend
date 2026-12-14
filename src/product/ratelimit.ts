@@ -35,7 +35,7 @@ async function hit(db: Db, key: string, now: number): Promise<{ count: number; r
 /** Throws 429 (with retryAfter seconds) when the IP or the signed-in user is over its limit. */
 export async function rateLimit(db: Db, req: IncomingMessage, secret: string | undefined, now = Date.now()): Promise<void> {
   const raw = secret ? readCookie(req, COOKIE) : undefined;
-  const uid = raw && secret ? verify<Session>(raw, secret)?.uid : undefined;
+  const uid = raw && secret ? verify<Session>(raw, secret, "session")?.uid : undefined;
   const checks: Array<[string, number]> = [[`ip:${clientIp(req)}`, LIMITS.ip]];
   if (uid) checks.push([`user:${uid}`, LIMITS.user]);
   for (const [key, max] of checks) {

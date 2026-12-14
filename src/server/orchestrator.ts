@@ -58,7 +58,7 @@ export function createOrchestrator(deps: { analyze(change: VendorChange): Promis
     if (!impacts.length) return { impacts };
     const incident = await deps.agent.startIncident(change._id, `incident-${change._id}-${Date.now()}`);
     threads.set(change._id, incident.threadId);
-    log("info", "incident parked", { changeId: change._id, threadId: incident.threadId, status: incident.status });
+    log("info", "incident parked", { changeId: change._id, incidentId: incident.threadId, status: incident.status });
     return { impacts, incident };
   }
 
