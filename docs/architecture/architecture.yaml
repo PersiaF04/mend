@@ -132,5 +132,5 @@ overview:
     - { name: People, ids: [dev, tools, web, engineer, client, _, _, _, slack, stripe] }
     - { name: Sources, ids: [github, _, _, make, n8n, zapier, voyage, anthropic, _, autocua] }
     - { name: Mend core, ids: [product, api, events, ingest, replay, agent, _, _, approve, report] }
-    - { name: MongoDB Atlas, ids: [tenancy, audit, workflows, runs, proofs, fixes, checkpoints, changes, failures, _] }
-  arrows: [watch, cli, calls, signin, trigger, sse, oauth, tenant, logged, poll, store, live, prove, rerun, proved, apply, ask, browse, embed, write, match, remember, park, post, clicked]
+    - { name: MongoDB Atlas, ids: [tenancy, audit, workflows, runs, proofs, fixes, changes, checkpoints, failures, _] }
+  arrows: [watch, cli, signin, trigger, sse, oauth, tenant, logged, poll, live, prove, rerun, proved, apply, ask, browse, embed, write, match, remember, park, post, clicked]
