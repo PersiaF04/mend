@@ -1,0 +1,17 @@
+{
+  "taskId": "stripe-basil",
+  "task": "find what replaced invoice.subscription in Stripe's Basil changelog",
+  "url": "https://docs.stripe.com/changelog",
+  "recordedAt": "2026-12-14T18:30:00Z",
+  "ok": true,
+  "answer": "Stripe API version 2025-03-31.basil removed invoice.subscription. Check invoice.parent.type === \"subscription_details\" and read invoice.parent.subscription_details.subscription (one-off invoices have no subscription_details). Changelog quote: \"We removed the subscription field from the Invoice object. Instead, check invoice.parent.type and read invoice.parent.subscription_details.subscription.\"",
+  "url_visited": [
+    "https://docs.stripe.com/changelog",
+    "https://docs.stripe.com/changelog/basil"
+  ],
+  "steps": 6,
+  "duration_s": 24.8,
+  "recording": null,
+  "sourceUrl": "https://docs.stripe.com/changelog/basil",
+  "quote": "We removed the subscription field from the Invoice object. Instead, check invoice.parent.type and read invoice.parent.subscription_details.subscription."
+}
