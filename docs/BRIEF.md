@@ -10,13 +10,19 @@ Mend fixes broken automations before anyone notices. When a workflow run fails, 
 
 Sponsor fit: MongoDB Atlas plus Voyage AI are the core, not an add-on.
 
+**Positioning:** Mend is a cross-platform guard for agencies that run many clients' automations. The platforms only fix their own workflows, and only after a run has failed. Mend is different in three ways:
+- It works across n8n, Make and Zapier.
+- It flags every affected workflow before it breaks.
+- It proves each fix by replaying recorded runs with business checks, so a test never creates real records.
+
 ## The one demo path (build this first, end to end, nothing else until it runs)
 1. **Break:** an n8n "send invoice" workflow fails, because Stripe API version Basil removed `invoice.subscription`.
 2. **Ingest:** Mend picks up the failed execution (n8n API) and stores the run, error and workflow version in Atlas (`runs`).
 3. **Investigate:** AutoCua (`autocua watch "find what replaced invoice.subscription in Stripe's Basil changelog" https://docs.stripe.com/changelog`, visible browser for the demo) returns the replacement field, with its source URL.
 4. **Memory:** Voyage embeds the failure. Atlas Vector Search over `failures` shows "matches 2 past breaks in 2 other workflows", and the same fix applies.
 5. **Fix and proof:**
-   - Claude writes the patched workflow JSON.
+   - Claude writes the patched workflow JSON. The fix is structural: read `invoice.parent.subscription_details.subscription` after checking `invoice.parent.type`, not a field rename.
+   - **The proof moment:** a naive rename looks fine but fails on one-off invoices that have no subscription. Show that red result before the real fix goes green.
    - Mend replays the last 5 recorded runs through n8n with pinData shaped to the post-change API: old version red, patched version green.
    - The results are stored in `proofs`.
 6. **Approve:** a Slack message shows the before and after, with one Approve button. Approve applies the patch to n8n and records it in `approvals`.
