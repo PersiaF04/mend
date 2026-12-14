@@ -20,7 +20,7 @@ test("renderStatus counts passes and ticks only passing steps", () => {
   );
   assert.match(md, /\*\*1\/3 steps pass\.\*\*/);
   assert.match(md, /- \[x\] Ship Basil\n/);
-  assert.match(md, /- \[ \] Naive fix \(pending: lane 4\)/);
-  assert.match(md, /- \[ \] FAIL Approve \(boom\)/);
+  assert.match(md, /- \[ \] Naive fix · pending: lane 4\n/);
+  assert.match(md, /- \[ \] FAIL Approve · boom\n/);
   assert.match(md, /2026-12-15T09:00:00\.000Z/);
 });

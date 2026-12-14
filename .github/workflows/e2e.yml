@@ -21,6 +21,7 @@ jobs:
       MONGODB_URI: mongodb://localhost:27017/mend?directConnection=true
       PORT: "3000"
       E2E_BASE_URL: http://localhost:3000
+      MEND_TRIGGER_TOKEN: e2e-trigger-token
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
