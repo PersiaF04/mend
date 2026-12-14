@@ -14,6 +14,7 @@
     "report": "node src/report/cli.ts",
     "fixtures": "node scripts/seed-fixtures.ts",
     "demo": "node src/demo/run.ts",
+    "demo:reset": "node scripts/demo-reset.ts",
     "seed": "node scripts/seed.ts",
     "load": "k6 run test/load/api.k6.js"
   },
