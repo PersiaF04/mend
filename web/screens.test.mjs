@@ -3,7 +3,7 @@
 // content on screen. New screens are picked up automatically.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 
@@ -21,3 +21,18 @@ for (const file of screens) {
     assert.match(html, /Example data/, "mock content is labelled on screen");
   });
 }
+
+test("every local link resolves to a file in web/", () => {
+  for (const file of screens) {
+    const html = readFileSync(join(web, file), "utf8");
+    for (const [, href] of html.matchAll(/href="([^"#]+)"/g)) {
+      if (href.startsWith("http") || href.startsWith("mailto")) continue;
+      assert.ok(existsSync(join(web, href)), `${file} links to missing ${href}`);
+    }
+  }
+});
+
+test("jargon stays behind a Details control on the break screen", () => {
+  const html = readFileSync(join(web, "break.html"), "utf8");
+  assert.match(html, /<details>\s*<summary>Details<\/summary>/);
+});

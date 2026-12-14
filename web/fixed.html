@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mend: Renewals alert fixed</title>
+<meta name="claude:search" content="Mend, a demo of a tool that watches business automations and fixes them when they break. Three screens: a home page with a broken renewal alert, the fix shown as a before and after Slack message tested on 20 past alerts with an Approve button, and a fixed confirmation. Dark indigo app mock-up with yellow buttons.">
+<meta name="design-concept" content="After approval the screen says what changed in the person's world, in one sentence, and offers a calm way back">
+<meta name="design-signature" content="The fixed message, now real, with a 10-minute Undo beside it">
+<meta name="design-assets" content="Customer, amount, dates and counts are example data, labelled on screen; Google Fonts Onest (OFL)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mend.css">
+<style>
+.done{max-width:760px;margin:48px auto 0}
+.done .tick{width:64px;height:64px;border-radius:50%;background:oklch(83% 0.14 152 / .2);display:grid;place-items:center;margin-bottom:24px}
+.done h1{font-size:clamp(2.25rem,1.6rem + 2vw,3.4rem)}
+.done h1 span{color:var(--held)}
+.done .lede{margin-bottom:32px}
+.done .label{margin-bottom:8px}
+.undo{display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin-top:32px;padding:24px;background:var(--sunk);border-radius:var(--r2)}
+.undo p{color:var(--ink-2);font-size:17px}
+.undo .btn{padding:12px 24px;min-height:48px}
+.next{margin-top:32px;display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.next p{color:var(--ink-2);font-size:17px}
+.next b{color:var(--ink);font-weight:600}
+@media (max-width:900px){.done{margin-top:16px}.done h1{font-size:30px}.undo .btn{width:100%}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the result</a>
+<header class="bar">
+  <a class="logo" href="index.html" aria-label="Mend home"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M3 15h24" stroke="oklch(85% 0.03 255)" stroke-width="4" stroke-linecap="round"/><path d="M9 9l4 12M15 9l4 12" stroke="oklch(85% 0.15 82)" stroke-width="3" stroke-linecap="round"/></svg>Mend</a>
+  <p class="meta"><span class="ex">Example data</span></p>
+</header>
+<main id="main" class="wrap">
+  <section class="done" aria-live="polite">
+    <div class="tick" aria-hidden="true"><svg viewBox="0 0 32 32" width="32" height="32"><path d="M7 17l6 6 12-14" fill="none" stroke="oklch(83% 0.14 152)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <h1><span>Fixed.</span> The next renewal alert will say Acme Ltd.</h1>
+    <p class="lede">Your team will see this in Slack #renewals tomorrow at 8:00 am.</p>
+    <div class="msg" role="img" aria-label="Next message: Renewal due: Acme Ltd, £1,200, 14 Dec">
+      <span class="av" aria-hidden="true">R</span>
+      <p class="who">Renewals alert <small>Tomorrow 8:00 am</small></p>
+      <p class="say">Renewal due: <span class="good">Acme Ltd · £1,200 · 14 Dec</span></p>
+    </div>
+    <div class="undo">
+      <button class="btn ghost" type="button">Undo</button>
+      <p>Changed your mind? You can undo this for 10 minutes (<b>9:42</b> left).</p>
+    </div>
+    <div class="next">
+      <p><span class="dot ok" aria-hidden="true"></span>All 12 automations are healthy again. <b>Mend fixed 4 · You fixed 0</b> this month.</p>
+      <a class="textlink" href="index.html">Back home</a>
+    </div>
+  </section>
+</main>
+</body>
+</html>
