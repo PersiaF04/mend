@@ -372,3 +372,17 @@ export const ClientReliabilitySchema = z.object({
   incidents: z.array(ReliabilityIncidentSchema), // newest first
 });
 export type ClientReliability = z.infer<typeof ClientReliabilitySchema>;
+
+/** A dated vendor change still to come, and the workspace's workflows it can break, per client. */
+export const UpcomingVendorChangeSchema = z.object({
+  changeId: z.string(),
+  vendor: z.string(),
+  title: z.string(),
+  effectiveAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), // a calendar date, UTC
+  precision: z.enum(["day", "month"]), // "month" when the vendor names only the month
+  daysLeft: z.number().int().nonnegative(),
+  sourceUrl: z.url(),
+  affectedWorkflows: z.number().int().nonnegative(),
+  clients: z.array(z.object({ client: z.string(), workflows: z.array(z.object({ _id: id, name: z.string(), platform: PlatformSchema })) })),
+});
+export type UpcomingVendorChange = z.infer<typeof UpcomingVendorChangeSchema>;
