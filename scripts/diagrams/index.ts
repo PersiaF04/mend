@@ -1,6 +1,7 @@
 /**
  * `npm run diagrams` writes every generated architecture file from docs/architecture/architecture.yaml.
  * `npm run diagrams -- --check` writes nothing and exits 1 if a file is out of date.
+ * `npm run diagrams -- --svg` also exports overview.svg (Playwright Chromium; CI does this on main).
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -32,5 +33,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   } else {
     for (const [name, text] of Object.entries(generate())) writeFileSync(new URL(name, DIR), text);
     console.log(`wrote ${Object.keys(generate()).map((n) => `docs/architecture/${n}`).join(", ")}`);
+    if (process.argv.includes("--svg")) await import(new URL("./render-svg.mjs", import.meta.url).href);
   }
 }
