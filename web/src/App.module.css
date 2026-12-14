@@ -66,6 +66,14 @@
 @media (max-width: 900px) {
   .bar {
     padding: 12px 16px;
+    flex-wrap: wrap;
+    gap: 0 24px;
+  }
+  /* Four links don't fit beside the logo at 390px: they wrap to a row of their own. */
+  .nav {
+    flex-wrap: wrap;
+    gap: 0 16px;
+    margin-left: 0;
   }
   .wrap {
     padding: 16px 16px 48px;

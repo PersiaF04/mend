@@ -1,0 +1,54 @@
+.page {
+  max-width: 560px;
+  margin: 24px auto 0;
+}
+.card {
+  background: var(--surface);
+  border-radius: var(--r3);
+  padding: 24px;
+}
+.h1 {
+  font: 800 var(--fs-3xl)/1.06 var(--sans);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  margin-top: 8px;
+}
+.say {
+  color: var(--ink-2);
+  margin: 12px 0 20px;
+}
+.card :global(.msg) {
+  margin-bottom: 20px;
+}
+.proof {
+  font-size: var(--fs-md);
+}
+.proof b {
+  color: var(--held);
+  font-variant-numeric: tabular-nums;
+}
+.meta {
+  margin-top: 8px;
+  font: 400 var(--fs-xs)/1.6 var(--mono);
+  color: var(--ink-2);
+}
+.actions {
+  margin-top: 24px;
+  display: grid;
+  gap: 12px;
+}
+.actions :global(.btn) {
+  width: 100%;
+}
+.done {
+  margin-top: 24px;
+  padding: 16px;
+  border-radius: var(--r3);
+  background: var(--sunk);
+  font-size: var(--fs-md);
+}
+@media (min-width: 1100px) {
+  .h1 {
+    font-size: var(--fs-4xl);
+  }
+}

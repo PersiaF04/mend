@@ -78,6 +78,14 @@ export const VendorChangeSchema = z.object({
 export type VendorChange = z.infer<typeof VendorChangeSchema>;
 
 /** One affected (workflow, node, field path) for a change. Written before anything fails. */
+/** Where in a node a changed vendor field is read, for the UI to highlight: node "Get invoice", `$json.subscription`. */
+export const ImpactHitSchema = z.object({
+  nodeId: z.string(), // the platform's node, module or step id (the node name when the definition has none)
+  nodeName: z.string(),
+  fieldPath: z.string(), // the read as written in the node; the vendor path when the definition is unknown
+});
+export type ImpactHit = z.infer<typeof ImpactHitSchema>;
+
 export const ImpactSchema = z.object({
   _id: id,
   workspaceId: id.optional(), // the owning agency; optional until every writer sets it (#149)
@@ -89,6 +97,7 @@ export const ImpactSchema = z.object({
   fieldPath: z.string(),
   /** high: a raw HTTP/webhook node reads a removed field; medium: removed via a native node, or changed via HTTP; low: changed via a native node. */
   severity: z.enum(["high", "medium", "low"]).default("medium"),
+  hits: z.array(ImpactHitSchema).optional(), // the exact reads, from the field-level dependency map (src/impact/deps)
   detectedAt: when,
 });
 export type Impact = z.infer<typeof ImpactSchema>;

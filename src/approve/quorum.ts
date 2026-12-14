@@ -9,6 +9,8 @@
  * same person can never be their own second approver. `required` defaults to 2
  * (the two-person rule); set it to 1 to bypass the quorum. The store holds one
  * pending slot per fix, so the quorum enforces up to two distinct approvers.
+ * A fix is decided once (#558): after it is rejected or applied, later
+ * decisions change nothing, so a rejection is terminal and nothing applies twice.
  */
 import { randomUUID } from "node:crypto";
 import type { Approval } from "../core/types.ts";
@@ -27,6 +29,9 @@ export interface QuorumStore {
   insert(p: PendingApproval): Promise<void>;
   get(fixId: string): Promise<PendingApproval | undefined>;
   remove(fixId: string): Promise<void>;
+  /** Marks the fix decided for good; later decisions are no-ops. */
+  close(fixId: string, outcome: "approved" | "rejected"): Promise<void>;
+  closed(fixId: string): Promise<"approved" | "rejected" | undefined>;
 }
 
 /** The inner approver's decide, with the same input shape as makeApprover's. */
@@ -45,6 +50,8 @@ export interface QuorumResult {
   pending: boolean;
   needed?: number;
   samePerson?: boolean;
+  /** Set when the fix was already decided: the earlier outcome, and nothing was done. */
+  closed?: "approved" | "rejected";
 }
 
 export function makeQuorum({
@@ -61,8 +68,12 @@ export function makeQuorum({
   required?: number;
 }) {
   async function decide(input: DecideInput): Promise<QuorumResult> {
+    const done = await store.closed(input.fix._id);
+    if (done) return { pending: false, closed: done };
     // One person can always reject; a single-approver quorum never waits.
     if (input.decision !== "approved" || required <= 1) {
+      await store.remove(input.fix._id);
+      await store.close(input.fix._id, input.decision);
       const { approval, applied } = await approver.decide(input);
       return { approval, applied, pending: false };
     }
@@ -81,6 +92,7 @@ export function makeQuorum({
       return { pending: true, needed: 1, samePerson: true };
     }
     await store.remove(input.fix._id);
+    await store.close(input.fix._id, "approved");
     const { approval, applied } = await approver.decide(input);
     return { approval, applied, pending: false };
   }
@@ -91,6 +103,7 @@ export function makeQuorum({
 /** In-memory pending store for tests and for running before the Mongo wiring lands. */
 export function memoryQuorumStore(): QuorumStore {
   const docs = new Map<string, PendingApproval>();
+  const decided = new Map<string, "approved" | "rejected">();
   return {
     async insert(p) {
       docs.set(p.fixId, p);
@@ -100,6 +113,12 @@ export function memoryQuorumStore(): QuorumStore {
     },
     async remove(fixId) {
       docs.delete(fixId);
+    },
+    async close(fixId, outcome) {
+      decided.set(fixId, outcome);
+    },
+    async closed(fixId) {
+      return decided.get(fixId);
     },
   };
 }

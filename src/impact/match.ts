@@ -1,4 +1,5 @@
 import type { Impact, VendorChange, Workflow, WorkflowNode } from "../core/types.ts";
+import { depsOf, hitsFor } from "./deps/index.ts";
 
 /** How likely a node is to break. HTTP and webhook nodes get the raw vendor payload, so they break first. */
 export const SEVERITIES = ["high", "medium", "low"] as const satisfies readonly Impact["severity"][];
@@ -37,6 +38,7 @@ export function matchImpacts(change: VendorChange, workflows: Workflow[], now = 
   const out: Impact[] = [];
   for (const wf of workflows) {
     if (!wf.vendors.includes(change.vendor)) continue;
+    const deps = depsOf(wf);
     for (const node of wf.nodes) {
       if (node.vendor && node.vendor !== change.vendor) continue;
       for (const fieldPath of node.fieldPaths) {
@@ -52,6 +54,7 @@ export function matchImpacts(change: VendorChange, workflows: Workflow[], now = 
           fieldPath,
           detectedAt: now,
           severity: severityOf(node, removed),
+          hits: hitsFor(deps, node.name, fieldPath),
         });
       }
     }

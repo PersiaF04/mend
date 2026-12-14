@@ -109,6 +109,22 @@ components:
             - high
             - medium
             - low
+        hits:
+          type: array
+          items:
+            type: object
+            properties:
+              nodeId:
+                type: string
+              nodeName:
+                type: string
+              fieldPath:
+                type: string
+            required:
+              - nodeId
+              - nodeName
+              - fieldPath
+            additionalProperties: false
         detectedAt:
           type: string
           format: date-time

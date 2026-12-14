@@ -3,7 +3,11 @@
  * checklist that says so. --offline replays the investigation, fix and Slack;
  * --no-atlas skips the database entirely.
  */
+import type { Db } from "mongodb";
+import type { EmbeddingAdapter } from "../adapters/types.ts";
+import { COLLECTIONS } from "../core/db.ts";
 import { proveNaive, proveStructural } from "./proof.ts";
+import { resetDemo } from "./reset.ts";
 import { stubLanes, type DemoLanes } from "./script.ts";
 
 export interface StageOptions { offline: boolean; atlas: boolean }
@@ -29,4 +33,12 @@ export function checklist(opts: StageOptions, s: StageStatus): string[] {
     row(false, "Fix (Claude patch)", opts.offline ? "recorded (--offline)" : "cached patch, said on stage"),
     row(false, "Slack approve", opts.offline ? "recorded (--offline)" : "recorded until lane 5 is wired; in-app Approve is the backup"),
   ];
+}
+
+/** Atlas on: the scoped demo reset (#417; never another workspace), then one warm-up query. */
+export async function prepareAtlas(db: Db, embedder: Pick<EmbeddingAdapter, "embed">): Promise<StageStatus> {
+  const n = await resetDemo(db, embedder);
+  const t = Date.now();
+  await db.collection(COLLECTIONS.fixes).find({ searchText: /invoice\.subscription/ }).limit(1).toArray();
+  return { atlas: "ok", seeded: n.workflows + n.runs + n.fixes, warmMs: Date.now() - t };
 }
