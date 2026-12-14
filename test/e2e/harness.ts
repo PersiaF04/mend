@@ -85,6 +85,6 @@ export function renderStatus(list: Result[], when = new Date()): string {
 }
 
 /** Call once per storyline file: writes STATUS.md when the run ends. */
-export function writeStatusAfterRun(file = ROOT + "test/e2e/STATUS.md"): void {
+export function writeStatusAfterRun(file = process.env.E2E_STATUS_FILE ?? ROOT + "test/e2e/STATUS.md"): void {
   after(() => writeFileSync(file, renderStatus(results)));
 }
