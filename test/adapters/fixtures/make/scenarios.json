@@ -1,0 +1,6 @@
+{
+  "scenarios": [
+    { "id": 110534, "name": "Renewal reminder", "isEnabled": true, "teamId": 42 },
+    { "id": 569300, "name": "MRR to Google Sheets", "isEnabled": false, "teamId": 42 }
+  ]
+}
