@@ -1,0 +1,18 @@
+{
+  "name": "mend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tells automation agencies which client workflows a vendor API change will break, and proves the fix on recorded runs.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --test-concurrency=1 \"src/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.3"
+  }
+}
