@@ -7,11 +7,13 @@ import type { Db } from "mongodb";
 import type { z } from "zod";
 import type { Session } from "../auth/session.ts";
 import type { Member, Role } from "../core/types.ts";
+import type { Resolve } from "./ssrf.ts";
 
 export interface ProductDeps {
   db: Db;
   env?: NodeJS.ProcessEnv;
   fetch?: typeof fetch; // GitHub and platform calls; faked in tests
+  resolve?: Resolve; // DNS for the outbound SSRF guard; faked in tests
   now?: () => Date;
 }
 
