@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { elements, type Model } from "./model.ts";
 
 const SLOT = 230, BOX_W = 190, BOX_H = 110, BAND_H = 190, BAND_GAP = 110, LEFT = 170, TOP = 90;
+/** Twin arrows sit this far apart, wider than a wrapped 16-character label, so their labels don't overlap. */
+const TWIN = 130;
 const FILL: Record<string, string> = { person: "#ffec99", external: "#e9ecef", container: "#a5d8ff", store: "#b2f2bb" };
 const BAND_FILL = ["#fff9db", "#f8f9fa", "#e7f5ff", "#ebfbee"];
 
@@ -66,10 +68,10 @@ export function renderOverview(m: Model): string {
   const pair = (r: { from: string; to: string }) => [r.from, r.to].sort().join("|");
   for (const r of drawn) {
     const a = pos.get(r.from)!, b = pos.get(r.to)!, id = r.id!;
-    // Arrows between the same two boxes sit side by side, 90 px apart, instead of on top of each other.
+    // Arrows between the same two boxes sit side by side, TWIN px apart, instead of on top of each other.
     const twins = drawn.filter((o) => pair(o) === pair(r)), k = twins.indexOf(r) - (twins.length - 1) / 2;
     const [ax, ay, bx, by] = [a.x + BOX_W / 2, a.y + BOX_H / 2, b.x + BOX_W / 2, b.y + BOX_H / 2];
-    const len = Math.hypot(bx - ax, by - ay), ox = (-(by - ay) / len) * 90 * k * (r.from < r.to ? 1 : -1), oy = ((bx - ax) / len) * 90 * k * (r.from < r.to ? 1 : -1);
+    const len = Math.hypot(bx - ax, by - ay), ox = (-(by - ay) / len) * TWIN * k * (r.from < r.to ? 1 : -1), oy = ((bx - ax) / len) * TWIN * k * (r.from < r.to ? 1 : -1);
     const [x1, y1] = edge(a, bx + ox, by + oy, ox, oy), [x2, y2] = edge(b, ax + ox, ay + oy, ox, oy);
     const arrow = { ...base(`arrow-${id}`, "arrow", x1, y1, Math.abs(x2 - x1), Math.abs(y2 - y1)),
       strokeStyle: r.style === "event" ? "dashed" : "solid", roughness: 1, roundness: { type: 2 },

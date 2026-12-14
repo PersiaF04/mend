@@ -7,6 +7,8 @@ type Node = { t: "lit"; v: unknown } | { t: "id"; name: string } | { t: "chain";
   | { t: "un"; op: string; e: Node } | { t: "bin"; op: string; l: Node; r: Node } | { t: "if"; c: Node; a: Node; b: Node };
 
 const [MAX_LENGTH, MAX_DEPTH, MAX_STEPS] = [4096, 64, 2_000];
+/** Largest string or array the evaluator may build (#556): padStart, join and + can't blow up memory. */
+export const MAX_VALUE = 1_000_000;
 const BANNED = new Set(["__proto__", "constructor", "prototype", "__defineGetter__", "__lookupGetter__"]);
 const HELPERS: Record<string, (v: unknown) => unknown> = { String, Number, Boolean, parseFloat: (v) => parseFloat(String(v)) };
 const METHODS = new Set(["toString", "toUpperCase", "toLowerCase", "trim", "includes", "startsWith",
@@ -136,7 +138,10 @@ export function evaluate(root: Node, scope: Record<string, unknown>): unknown {
     if (recv === SHORT || (n.callee.opt && recv == null)) return SHORT;
     const m = key(ev(n.callee.key));
     if (!METHODS.has(m) || !(typeof recv === "string" || typeof recv === "number" || Array.isArray(recv))) throw new TypeError(`${m} is not a function`);
-    return (recv as unknown as Record<string, (...a: unknown[]) => unknown>)[m]!(...args());
+    const a = args();
+    if (m === "padStart" && Number(a[0]) > MAX_VALUE) throw new RangeError("value too large");
+    if (m === "join" && Array.isArray(recv) && recv.length * (a[0] === undefined ? 1 : String(a[0]).length) > MAX_VALUE) throw new RangeError("value too large");
+    return bounded((recv as unknown as Record<string, (...a: unknown[]) => unknown>)[m]!(...a));
   };
   return ev({ t: "chain", e: root });
 }
@@ -148,5 +153,10 @@ const OPS: Record<string, (a: never, b: never) => unknown> = {
 };
 
 function bin(op: string, l: unknown, r: () => unknown): unknown {
-  return op === "&&" ? l && r() : op === "||" ? l || r() : op === "??" ? l ?? r() : OPS[op]!(l as never, r() as never);
+  return op === "&&" ? l && r() : op === "||" ? l || r() : op === "??" ? l ?? r() : bounded(OPS[op]!(l as never, r() as never));
+}
+
+function bounded<T>(v: T): T {
+  if ((typeof v === "string" || Array.isArray(v)) && v.length > MAX_VALUE) throw new RangeError("value too large");
+  return v;
 }

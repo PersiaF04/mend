@@ -15,17 +15,20 @@ import { ensureProductIndexes, productCollections } from "../../product/db.ts";
 import { DEMO_USER } from "../../product/demo.ts";
 import { HttpError, sendError } from "../../product/http.ts";
 import { rateLimit } from "../../product/ratelimit.ts";
+import { resolveAll, type Resolve } from "../../product/ssrf.ts";
 import { clientRoutes } from "../../product/clients.ts";
 import { connectionRoutes } from "../../product/connections.ts";
 import { inviteRoutes } from "../../product/invites.ts";
+import { lifecycleRoutes } from "../../product/lifecycle/routes.ts";
+import { shareRoutes } from "../../share/routes.ts";
 import { workspaceRoutes } from "../../product/workspaces.ts";
 import { notificationSettingsRoutes } from "../../notify/settings.ts";
-import { shareRoutes } from "../../share/routes.ts";
 
 export interface ProductDeps {
   db: Db;
   env?: NodeJS.ProcessEnv;
   fetch?: typeof fetch; // GitHub and platform calls; faked in tests
+  resolve?: Resolve; // DNS for the outbound SSRF guard; faked in tests
   now?: () => Date;
 }
 
@@ -53,14 +56,14 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
 
 export function productRouter(deps: ProductDeps) {
   const env = deps.env ?? process.env;
-  const routes: Route[] = [...authRoutes, ...githubRoutes, ...workspaceRoutes, ...inviteRoutes, ...clientRoutes, ...connectionRoutes, ...auditRoutes, ...notificationSettingsRoutes, ...shareRoutes];
+  const routes: Route[] = [...authRoutes, ...githubRoutes, ...workspaceRoutes, ...inviteRoutes, ...clientRoutes, ...connectionRoutes, ...auditRoutes, ...notificationSettingsRoutes, ...lifecycleRoutes, ...shareRoutes];
   return async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
     const url = new URL(req.url ?? "/", "http://mend");
     for (const [method, pattern, handler] of routes) {
       const m = req.method === method ? pattern.exec(url.pathname) : null;
       if (!m) continue;
       const ctx: Ctx = {
-        req, res, url, env, db: deps.db, params: m.slice(1), fetch: deps.fetch ?? fetch, now: deps.now ?? (() => new Date()),
+        req, res, url, env, db: deps.db, params: m.slice(1), fetch: deps.fetch ?? fetch, resolve: deps.resolve ?? resolveAll, now: deps.now ?? (() => new Date()),
         async body(schema) {
           const parsed = schema.safeParse(await readJson(req));
           if (!parsed.success) throw Object.assign(new HttpError(400, "invalid_body", z.prettifyError(parsed.error)), { issues: parsed.error.issues });

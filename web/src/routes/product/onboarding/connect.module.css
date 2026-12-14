@@ -1,0 +1,177 @@
+.page {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.step {
+  font: 600 var(--fs-sm)/1 var(--sans);
+  color: var(--thread);
+}
+
+.title {
+  font: 800 var(--fs-3xl)/1.1 var(--sans);
+  letter-spacing: -0.025em;
+  margin-top: 8px;
+}
+
+.lede {
+  font-size: var(--fs-md);
+  color: var(--ink-2);
+  margin-top: 12px;
+  max-width: 56ch;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 32px;
+}
+
+.card {
+  background: var(--surface);
+  border-radius: var(--r2);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cardTitle {
+  font: 600 var(--fs-xl)/1.25 var(--sans);
+}
+
+.cardText {
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+
+.stats {
+  font: 600 var(--fs-sm)/1.3 var(--sans);
+}
+
+.pick {
+  cursor: pointer;
+  transition: outline-color var(--dur-hover);
+}
+
+.pickState {
+  font: 600 var(--fs-xs)/1 var(--sans);
+  color: var(--ink-2);
+  margin-top: auto;
+}
+
+.selected {
+  outline: 2px solid var(--thread);
+  outline-offset: 3px;
+}
+.selected .pickState {
+  color: var(--thread);
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.label {
+  font: 600 var(--fs-xs)/1.2 var(--sans);
+  color: var(--ink-2);
+}
+
+.input {
+  background: var(--sunk);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: var(--r1);
+  padding: 12px 14px;
+  font: 400 var(--fs-sm)/1.3 var(--sans);
+}
+.input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.helper {
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.cardFoot {
+  margin-top: auto;
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.secondary {
+  font: 600 var(--fs-sm)/1 var(--sans);
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: var(--r2);
+  padding: 12px 20px;
+  box-shadow: inset 0 0 0 2px var(--rule);
+  cursor: pointer;
+  transition:
+    box-shadow var(--dur-hover),
+    transform var(--dur-press) var(--ease-out);
+}
+.secondary:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 2px var(--ink-2);
+}
+.secondary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.secondary:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.status {
+  font-size: var(--fs-sm);
+  min-height: 1.4em;
+}
+.statusOk {
+  color: var(--held);
+}
+
+.footer {
+  margin-top: 32px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.primary {
+  font: 800 var(--fs-md)/1 var(--sans);
+  background: var(--thread);
+  color: var(--on-thread);
+  border: 0;
+  border-radius: var(--r2);
+  padding: 16px 32px;
+  min-height: 56px;
+  cursor: pointer;
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    background var(--dur-hover);
+}
+.primary:hover:not(:disabled) {
+  background: var(--focus);
+}
+.primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.primary:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* 390px and narrow: the two path cards stack vertically. */
+@media (max-width: 720px) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+  .primary {
+    width: 100%;
+  }
+}

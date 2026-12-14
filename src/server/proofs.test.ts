@@ -32,3 +32,15 @@ test("the demo workflow's recorded runs hold exactly 9 one-offs, so the naive re
   const naive = proveFix(proposeFix(WF, "naive"), inputsFrom(runs));
   assert.deepEqual([naive.total, naive.passed, naive.red.length], [50, 41, 9]);
 });
+
+test("an approved fix reads closer to the second break than the seeded past fixes, so the flywheel matches it first", async () => {
+  const { FakeVoyage } = await import("../adapters/fakes.ts");
+  const { failureQuery } = await import("../memory/similar.ts");
+  const { secondFailure } = await import("./second.ts");
+  const v = new FakeVoyage();
+  const q = v.vector(failureQuery(secondFailure()));
+  const cos = (text: string) => v.vector(text).reduce((s, x, i) => s + x * q[i]!, 0);
+  const fix = proposeFix(WF, "structural");
+  assert.match(fix.searchText, /2025-03-31\.basil invoice\.subscription is undefined/);
+  for (const past of generateFixtures().fixes) assert.ok(cos(fix.searchText) > cos(past.searchText), past._id);
+});
