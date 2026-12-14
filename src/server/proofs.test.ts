@@ -26,3 +26,15 @@ test("lane 0's recorded runs are reshaped to Basil: the one-offs go red under th
   assert.ok(oneOffs > 0 && naive.red.every((r) => r.oneOff));
   assert.equal(proveFix(proposeFix(WF, "structural"), inputsFrom(runs)).passed, runs.length);
 });
+
+test("an approved fix reads closer to the second break than the seeded past fixes, so the flywheel matches it first", async () => {
+  const { FakeVoyage } = await import("../adapters/fakes.ts");
+  const { failureQuery } = await import("../memory/similar.ts");
+  const { secondFailure } = await import("./second.ts");
+  const v = new FakeVoyage();
+  const q = v.vector(failureQuery(secondFailure()));
+  const cos = (text: string) => v.vector(text).reduce((s, x, i) => s + x * q[i]!, 0);
+  const fix = proposeFix(WF, "structural");
+  assert.match(fix.searchText, /2025-03-31\.basil invoice\.subscription is undefined/);
+  for (const past of generateFixtures().fixes) assert.ok(cos(fix.searchText) > cos(past.searchText), past._id);
+});
