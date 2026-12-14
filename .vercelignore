@@ -1,0 +1,14 @@
+# Only web/, api/ and what the functions import are deployed.
+.github/
+.harness/
+design/
+docs/
+test/
+coverage/
+*.test.ts
+*.test.mjs
+web/serve.ts
+docker-compose.yml
+.env*
+.claude/
+scripts/

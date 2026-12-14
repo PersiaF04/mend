@@ -8,10 +8,11 @@
     "strict": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
     "verbatimModuleSyntax": true,
     "erasableSyntaxOnly": true,
     "resolveJsonModule": true,
     "skipLibCheck": true
   },
-  "include": ["src", "fixtures", "scripts"]
+  "include": ["src", "fixtures", "scripts", "api"]
 }
