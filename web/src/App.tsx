@@ -1,5 +1,6 @@
 import { NavLink, Route, Routes } from "react-router-dom";
 import { Placeholder } from "./components/Placeholder.tsx";
+import { FirstScan } from "./routes/product/onboarding/scan.tsx";
 import { CreateWorkspace } from "./routes/product/onboarding/workspace.tsx";
 import styles from "./App.module.css";
 
@@ -20,7 +21,7 @@ const productRoutes = [
   { path: "/connections", name: "Connections", element: <Placeholder name="Connections" /> },
   { path: "/onboarding/client", name: "Add a client", element: <Placeholder name="Add a client" /> },
   { path: "/onboarding/connect", name: "Connect a platform", element: <Placeholder name="Connect a platform" /> },
-  { path: "/onboarding/scan", name: "First scan", element: <Placeholder name="First scan" /> },
+  { path: "/onboarding/scan", name: "First scan", element: <FirstScan /> },
   { path: "/onboarding/workspace", name: "Create workspace", element: <CreateWorkspace /> },
   { path: "/settings/danger", name: "Danger zone", element: <Placeholder name="Danger zone" /> },
   { path: "/settings/invite", name: "Invite link", element: <Placeholder name="Invite link" /> },
