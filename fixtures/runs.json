@@ -2059,8 +2059,8 @@
                 "id": "in_old_0040",
                 "object": "invoice",
                 "amount_paid": 8681,
-                "billing_reason": "subscription_cycle",
-                "subscription": "sub_6sew"
+                "billing_reason": "manual",
+                "subscription": null
               }
             }
           }
@@ -2076,15 +2076,15 @@
                 "id": "in_old_0040",
                 "object": "invoice",
                 "amount_paid": 8681,
-                "billing_reason": "subscription_cycle",
-                "subscription": "sub_6sew"
+                "billing_reason": "manual",
+                "subscription": null
               }
             }
           }
         },
         "output": {
           "invoiceId": "in_old_0040",
-          "subscriptionId": "sub_6sew",
+          "subscriptionId": null,
           "amount": 8681
         }
       }

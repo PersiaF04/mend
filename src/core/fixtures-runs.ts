@@ -8,6 +8,9 @@ function oldInvoiceEvent(n: number, oneOff: boolean, amount: number) {
   return { type: "invoice.paid", data: { object: { id, object: "invoice", amount_paid: amount, billing_reason: oneOff ? "manual" : "subscription_cycle", subscription: oneOff ? null : `sub_${(n * 7919).toString(36)}` } } };
 }
 
+/** Acme Gym's n8n "send invoice" workflow, the one the storyline proves. */
+export const DEMO_WORKFLOW = "wf-acme-n8n-send-invoice";
+
 function runs(affected: Workflow[]): Run[] {
   const out: Run[] = [];
   affected.forEach((w, wi) => {
@@ -15,7 +18,8 @@ function runs(affected: Workflow[]): Run[] {
     const [trigger, map] = w.nodes;
     for (let i = 0; i < 50; i++) {
       const n = wi * 50 + i;
-      const oneOff = r() < 0.18;
+      // The seed draws 8 one-offs for the demo workflow; run 40 makes it the 9 the story tells (41/50).
+      const oneOff = r() < 0.18 || (w._id === DEMO_WORKFLOW && i === 40);
       const ev = oldInvoiceEvent(n, oneOff, Math.round(2000 + r() * 18000));
       const inv = ev.data.object;
       const input = w.platform === "n8n" ? { body: ev } : ev;
