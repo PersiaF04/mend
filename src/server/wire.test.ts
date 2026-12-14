@@ -33,6 +33,12 @@ test("shipped change → parked incident → approve by proof id → approval re
     assert.equal(green.passed, 50);
     const second = (await wired.services.approve!({ proofId: green._id, by: "e2e" })) as { fixId: string };
     assert.ok(await db.collection("fixes").findOne({ _id: second.fixId as never }), "approved fix not remembered");
+
+    // The flywheel: a second, similar break matches the remembered fix from memory.
+    const { failureId } = await wired.services.secondBreak!();
+    const matches = (await wired.services.failureMatches!(failureId)) as { _id: string; scoreDetails: object }[];
+    assert.ok(matches.some((m) => m._id === second.fixId), "second break did not match the approved fix");
+    assert.equal(typeof matches[0]?.scoreDetails, "object");
   } finally {
     await wired.close();
     await db.dropDatabase().catch(() => {});

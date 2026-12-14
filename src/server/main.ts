@@ -1,11 +1,11 @@
 /**
  * Mend's API server: `node src/server/main.ts`.
  * Env: PORT (3000), MONGODB_URI, MONGODB_DB (mend), MEND_TRIGGER_TOKEN (unset keeps
- * shipping closed), CORS_ORIGIN (*), MEND_SEED_FIXTURE=1 seeds the Basil blast-radius workflows.
+ * shipping closed), CORS_ORIGIN (*), MEND_SEED_FIXTURE=1 resets and seeds lane 7's demo world.
  */
 import { createServer } from "node:http";
-import { collections, connect, ensureIndexes } from "../core/db.ts";
-import { WORKFLOWS } from "../impact/fixture.ts";
+import { connect, ensureIndexes } from "../core/db.ts";
+import { reset, seed } from "../demo/seed.ts";
 import { versionLine } from "../version.ts";
 import { createHandler } from "./app.ts";
 import { jsonLog as log } from "./log.ts";
@@ -22,9 +22,8 @@ const { client, db } = await connect(env.MONGODB_URI, dbName);
 const indexes = await ensureIndexes(db);
 if (!indexes.search) log("warn", "no Atlas Search on this server; hybrid search falls back", { reason: indexes.reason });
 if (env.MEND_SEED_FIXTURE === "1") {
-  const { workflows } = collections(db);
-  await workflows.bulkWrite(WORKFLOWS.map((w) => ({ replaceOne: { filter: { _id: w._id }, replacement: w, upsert: true } })));
-  log("info", "seeded fixture workflows", { count: WORKFLOWS.length });
+  await reset(db);
+  log("info", "seeded the demo world", await seed(db));
 }
 
 const hub = new EventHub();

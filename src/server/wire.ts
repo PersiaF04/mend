@@ -18,6 +18,7 @@ import { similar, type Embedder, type SimilarResult } from "../memory/similar.ts
 import type { Logger } from "./log.ts";
 import { createOrchestrator, stagePorts } from "./orchestrator.ts";
 import { inputsFrom, proposeFix, proveFix } from "./proofs.ts";
+import { secondBreak } from "./second.ts";
 import { HttpError, type Services } from "./routes.ts";
 
 export interface WireOptions {
@@ -110,6 +111,7 @@ export async function wire(db: Db, opts: WireOptions) {
       proposed.delete(fix._id);
       return { ...approval, applied };
     },
+    secondBreak: () => secondBreak(db),
     incident: (changeId) => orchestrator.incident(changeId),
     decide: (changeId, decision) => orchestrator.decide(changeId, decision),
   };

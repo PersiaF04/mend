@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { connect } from "../core/db.ts";
-import { BASIL } from "../impact/fixture.ts";
+import { BASIL } from "../demo/seed.ts";
 import { mongoStore, resolveChange } from "./store.ts";
 
 test("resolveChange fills a partial body from the known change", () => {
