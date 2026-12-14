@@ -19,7 +19,8 @@
     "seed": "node scripts/seed.ts",
     "load": "k6 run test/load/api.k6.js",
     "changelog": "node src/release/cli.ts",
-    "mcp": "node src/mcp/main.ts"
+    "mcp": "node src/mcp/main.ts",
+    "demo:check": "node scripts/demo-check.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
