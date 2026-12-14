@@ -11,12 +11,13 @@ import { demoPorts } from "../agent/demo-ports.ts";
 import { platformAppliers } from "../approve/appliers.ts";
 import { makeApprover } from "../approve/approve.ts";
 import { collections } from "../core/db.ts";
+import { resetDemo } from "../demo/reset.ts";
 import type { Fix } from "../core/types.ts";
 import { analyzeChange } from "../impact/analyze.ts";
 import { rememberFix } from "../memory/remember.ts";
 import { similar, type Embedder, type SimilarResult } from "../memory/similar.ts";
 import type { Logger } from "./log.ts";
-import { createOrchestrator, stagePorts } from "./orchestrator.ts";
+import { createOrchestrator, mongoIncidents, stagePorts } from "./orchestrator.ts";
 import { inputsFrom, proposeFix, proveFix } from "./proofs.ts";
 import { secondBreak } from "./second.ts";
 import { HttpError, type Services } from "./routes.ts";
@@ -65,7 +66,7 @@ export async function wire(db: Db, opts: WireOptions) {
   );
 
   const checkpointer = await openCheckpointer(opts.uri, opts.dbName);
-  const orchestrator = createOrchestrator({ analyze: (change) => analyzeChange(db, change), agent: createAgent(ports, checkpointer.checkpointer, checkpointer.claims), log: opts.log });
+  const orchestrator = createOrchestrator({ analyze: (change) => analyzeChange(db, change), agent: createAgent(ports, checkpointer.checkpointer, checkpointer.claims), log: opts.log, incidents: mongoIncidents(db) });
 
   const results = (r: SimilarResult) =>
     r.hits.map((h) => ({ ...h.fix, score: h.score, scoreDetails: { ...h.scoreDetails, method: r.method } }));
@@ -107,6 +108,10 @@ export async function wire(db: Db, opts: WireOptions) {
       return { ...approval, applied };
     },
     secondBreak: () => secondBreak(db),
+    async demoReset() {
+      proposed.clear();
+      return resetDemo(db, embedder);
+    },
     incident: (changeId) => orchestrator.incident(changeId),
     decide: (changeId, decision) => orchestrator.decide(changeId, decision),
   };

@@ -1,0 +1,144 @@
+.page {
+  max-width: 560px;
+  padding: 24px 0 48px;
+}
+
+.subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-bottom: 32px;
+}
+
+.subLink,
+.subActive {
+  font: 600 var(--fs-sm)/1 var(--sans);
+  text-decoration: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.subLink {
+  color: var(--ink-2);
+}
+.subLink:hover {
+  color: var(--ink);
+}
+.subActive {
+  color: var(--ink);
+  text-decoration-line: underline;
+  text-decoration-color: var(--thread);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
+.title {
+  font: 800 var(--fs-3xl)/1.1 var(--sans);
+  letter-spacing: -0.025em;
+  margin: 0 0 32px;
+}
+
+.group {
+  font: 700 var(--fs-lg)/1.2 var(--sans);
+  margin: 32px 0 16px;
+}
+
+.label {
+  display: block;
+  font: 600 var(--fs-sm)/1.2 var(--sans);
+  color: var(--ink-2);
+  margin-bottom: 8px;
+}
+
+.field {
+  box-sizing: border-box;
+  width: 100%;
+  font: 400 var(--fs-sm)/1.4 var(--mono);
+  color: var(--ink);
+  background: var(--sunk);
+  border: 1px solid var(--rule);
+  border-radius: var(--r2);
+  padding: 14px 16px;
+}
+
+.field:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.hint {
+  font: 400 var(--fs-xs)/1.4 var(--sans);
+  color: var(--ink-2);
+  margin: 8px 0 0;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font: 400 var(--fs-sm)/1.4 var(--sans);
+  cursor: pointer;
+}
+
+.toggle input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--thread);
+  cursor: pointer;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 14px 24px;
+  font: 800 var(--fs-sm)/1 var(--sans);
+  border-radius: var(--r2);
+  cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-out), background var(--dur-hover);
+}
+
+.primary {
+  color: var(--on-thread);
+  background: var(--thread);
+  border: 0;
+}
+.primary:hover {
+  background: var(--focus);
+}
+
+.secondary {
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--rule);
+}
+.secondary:hover:not(:disabled) {
+  background: var(--surface);
+}
+
+.primary:active,
+.secondary:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.secondary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.status {
+  font: 600 var(--fs-sm)/1.4 var(--sans);
+  color: var(--held);
+  min-height: 1.4em;
+  margin: 16px 0 0;
+}

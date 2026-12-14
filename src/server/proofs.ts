@@ -7,6 +7,7 @@ import { toBasil } from "../agent/demo-ports.ts";
 import { NEW_PATH, OLD_PATH } from "../core/fixtures.ts";
 import { ProofSchema, type Fix, type Proof, type Run } from "../core/types.ts";
 import { NAIVE, STRUCTURAL, recordedInvoices } from "../demo/proof.ts";
+import { BASIL } from "../demo/seed.ts";
 import { replay, type RecordedInput } from "../proof/replay.ts";
 
 export type FixKind = "naive" | "structural";
@@ -21,13 +22,20 @@ const SUMMARY: Record<FixKind, string> = {
   structural: "Read the subscription id from invoice.parent after checking parent.type; route one-off invoices to a one-off sale.",
 };
 
+/**
+ * What memory indexes for the fix: the break it fixes (vendor, version, the error a
+ * Basil invoice raises) and the cure, so the next break of the same kind finds it.
+ */
+export const searchText = () =>
+  `stripe ${BASIL.version} ${OLD_PATH} is undefined on invoice; the subscription id can't be read -> ${NEW_PATH} invoice.parent.type subscription_details one-off invoice`;
+
 export function proposeFix(workflowId: string, kind: FixKind, now = new Date()): Fix {
   return {
     _id: `fix-${workflowId}-${kind}-${now.getTime()}`,
     workflowId,
     kind,
     summary: SUMMARY[kind],
-    searchText: `stripe basil ${OLD_PATH} removed ${NEW_PATH} invoice.parent.type one-off ${SUMMARY[kind]}`,
+    searchText: searchText(),
     patches: [{ node: "Map invoice to deal", before: `={{ ${OBJ}.subscription }}`, after: AFTER[kind] }],
     createdAt: now,
   };

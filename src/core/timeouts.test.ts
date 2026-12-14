@@ -10,6 +10,6 @@ test("defaults apply unless env sets a positive number", () => {
 });
 
 test("Mongo clients fail server selection in seconds, not 30 s", () => {
-  assert.deepEqual(mongoClientOptions({ MONGO_TIMEOUT_MS: "1234" }), { serverSelectionTimeoutMS: 1234, connectTimeoutMS: 1234, appName: "mend" });
+  assert.deepEqual(mongoClientOptions({ MONGO_TIMEOUT_MS: "1234" }), { serverSelectionTimeoutMS: 1234, connectTimeoutMS: 1234, appName: "mend", monitorCommands: true });
   assert.equal(mongoClientOptions({}).serverSelectionTimeoutMS, 5_000);
 });

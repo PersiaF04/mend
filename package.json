@@ -11,7 +11,7 @@
     "start": "node src/server/main.ts",
     "typecheck": "tsc --noEmit",
     "diagrams": "node scripts/diagrams/index.ts",
-    "test": "node --test --test-concurrency=1 \"src/**/*.test.ts\"",
+    "test": "node --test --test-concurrency=1 \"src/**/*.test.ts\" \"test/{investigate,vendors}/*.test.mjs\"",
     "report": "node src/report/cli.ts",
     "fixtures": "node scripts/seed-fixtures.ts",
     "demo": "node src/demo/run.ts",
@@ -19,10 +19,12 @@
     "seed": "node scripts/seed.ts",
     "load": "k6 run test/load/api.k6.js",
     "changelog": "node src/release/cli.ts",
-    "mcp": "node src/mcp/main.ts"
+    "mcp": "node src/mcp/main.ts",
+    "demo:check": "node scripts/demo-check.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
+    "fast-check": "^4.11.0",
     "mongodb-memory-server-core": "^12.0.0",
     "typescript": "^5.9.3",
     "yaml": "^2.9.1"
@@ -33,6 +35,7 @@
     "@langchain/langgraph-checkpoint": "^1.2.3",
     "@langchain/langgraph-checkpoint-mongodb": "^2.0.0",
     "mongodb": "^7.10.0",
+    "satori": "^0.18.3",
     "zod": "^4.6.7"
   },
   "workspaces": [

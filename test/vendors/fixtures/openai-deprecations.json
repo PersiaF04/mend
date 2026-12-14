@@ -1,0 +1,16 @@
+{
+  "taskId": "openai-deprecations",
+  "task": "find upcoming OpenAI API model and endpoint shutdowns beyond Assistants on the deprecations page",
+  "url": "https://developers.openai.com/api/docs/deprecations",
+  "recordedAt": "2026-12-14T19:50:00Z",
+  "ok": true,
+  "answer": "OpenAI scheduled GPT-4o (gpt-4o, gpt-4o-mini) and GPT-4.1 (gpt-4.1, gpt-4.1-mini) shutdown for 2027-01-14 (noticed 2026-10-14) with recommended replacement gpt-6-luna, and whisper-1, gpt-4o-transcribe, gpt-4o-mini-transcribe, and /v1/audio/translations shutdown for 2027-02-26 (noticed 2026-08-26) with replacements gpt-transcribe / gpt-live-transcribe and /v1/realtime/translations. Quote: \"Fine-tuned versions of the models listed above follow the same shutdown schedule as their underlying base models.\"",
+  "url_visited": [
+    "https://developers.openai.com/api/docs/deprecations"
+  ],
+  "steps": 4,
+  "duration_s": 16.2,
+  "recording": null,
+  "sourceUrl": "https://developers.openai.com/api/docs/deprecations",
+  "quote": "Fine-tuned versions of the models listed above follow the same shutdown schedule as their underlying base models."
+}

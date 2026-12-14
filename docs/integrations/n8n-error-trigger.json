@@ -1,0 +1,18 @@
+{
+  "name": "Mend: report failures",
+  "nodes": [
+    {"id": "6f1c2a10-0001-4a5e-9b1e-000000000001", "name": "Error Trigger", "type": "n8n-nodes-base.errorTrigger", "typeVersion": 1, "position": [0, 0], "parameters": {}},
+    {"id": "6f1c2a10-0002-4a5e-9b1e-000000000002", "name": "Prepare body", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [220, 0], "parameters": {"jsCode": "// Mend: sign each failed execution. The body is sent byte-for-byte as signed.\nreturn $input.all().map((item) => {\n  const body = JSON.stringify(item.json);\n  const timestamp = String(Math.floor(Date.now() / 1000));\n  const nonce = `n8n-${item.json.execution?.id ?? 'x'}-${Math.random().toString(36).slice(2, 12)}`;\n  return { json: { body, timestamp, nonce, toSign: `${timestamp}.${nonce}.${body}` } };\n});"}},
+    {"id": "6f1c2a10-0003-4a5e-9b1e-000000000003", "name": "Sign (HMAC-SHA256)", "type": "n8n-nodes-base.crypto", "typeVersion": 1, "position": [440, 0], "parameters": {"action": "hmac", "type": "SHA256", "value": "={{ $json.toSign }}", "dataPropertyName": "signature", "secret": "={{ $env.N8N_WEBHOOK_SECRET }}", "encoding": "hex"}},
+    {"id": "6f1c2a10-0004-4a5e-9b1e-000000000004", "name": "Post to Mend", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [660, 0], "retryOnFail": true, "maxTries": 3, "waitBetweenTries": 2000, "parameters": {"method": "POST", "url": "https://YOUR-MEND-APP.vercel.app/api/ingest/n8n", "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth", "sendHeaders": true, "headerParameters": {"parameters": [{"name": "x-mend-signature", "value": "=sha256={{ $json.signature }}"}, {"name": "x-mend-timestamp", "value": "={{ $json.timestamp }}"}, {"name": "x-mend-nonce", "value": "={{ $json.nonce }}"}]}, "sendBody": true, "contentType": "raw", "rawContentType": "application/json", "body": "={{ $json.body }}", "options": {"timeout": 10000}}}
+  ],
+  "connections": {
+    "Error Trigger": {"main": [[{"node": "Prepare body", "type": "main", "index": 0}]]},
+    "Prepare body": {"main": [[{"node": "Sign (HMAC-SHA256)", "type": "main", "index": 0}]]},
+    "Sign (HMAC-SHA256)": {"main": [[{"node": "Post to Mend", "type": "main", "index": 0}]]}
+  },
+  "settings": {"executionOrder": "v1"},
+  "pinData": {},
+  "meta": {"templateCredsSetupCompleted": false},
+  "tags": []
+}
