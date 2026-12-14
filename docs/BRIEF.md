@@ -39,7 +39,8 @@ Sponsor fit: MongoDB Atlas plus Voyage AI are the core, not an add-on.
 - **Change streams** trigger the impact analysis and feed the live UI.
 - **Agent state parked in Atlas:** a LangGraph `MongoDBSaver` checkpoint plus `interrupt()` while waiting for the Slack approval.
 - **Time-series collection** for runs.
-- **Check on the cluster first (lane 0):** M0 may not support `$rankFusion` or `autoEmbed`. If not, fall back to Voyage API embeddings plus `$vectorSearch` and `$search` fused in the app, and say so honestly. A dedicated London cluster from the credits would fix this.
+- **Verified on our free M0 cluster (14 Dec, MongoDB 8.0.40):** `$rankFusion` runs and the search-index API works, so hybrid search is in. M0 allows 3 search indexes: one Atlas Search index plus one vector index on `fixes` is enough. `$scoreFusion` is not available, so don't use it.
+- **Check in lane 0:** whether `autoEmbed` works on M0. If not, fall back to Voyage API embeddings plus `$vectorSearch` and `$search` fused in the app, and say so honestly. A dedicated London cluster from the credits would fix this.
 - **Roadmap only, never live:** `$rerank`, Queryable Encryption on payloads, Stream Processing.
 
 ## Replay must be side-effect free
