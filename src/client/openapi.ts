@@ -121,6 +121,7 @@ export function buildOpenApiSpec(): Record<string, unknown> {
           responses: { "201": res("Proof created", ref("ProofReplay")), "400": err("Invalid request") },
         },
       },
+      "/api/fixes/{id}": { get: { parameters: idParam, responses: { "200": res("Fix", ref("Fix")), "404": err("Not found") } } },
       "/api/events": { get: { responses: { "200": { description: "SSE change stream", content: { "text/event-stream": { schema: { type: "string" } } } } } } },
       "/api/changes": {
         post: {
