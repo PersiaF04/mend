@@ -47,15 +47,35 @@ export async function markStage(db: Db, changeId: string, stage: Stage, edge: "s
   }
 }
 
+/** Records an edge without waiting: a timing write is never on the pipeline's critical path. */
+const mark = (db: Db, changeId: string, stage: Stage, edge: "start" | "end") => void markStage(db, changeId, stage, edge);
+
+/** The ingest that opened this incident: the request that stored the first bad run. */
+export async function recordIngest(db: Db, changeId: string, ingest: { startedAt: Date; endedAt: Date }): Promise<void> {
+  await db.collection<StageDoc>(STAGE_TIMINGS).updateOne({ _id: changeId }, { $set: { "stages.ingest": ingest } }, { upsert: true }).catch(() => {});
+}
+
+/** A new incident: forget a previous run's timings (the stage vendor and the storyline reuse change ids), keeping an ingest from the last 5 minutes. */
+export async function startIncidentTimings(db: Db, changeId: string, now = new Date()): Promise<void> {
+  try {
+    const col = db.collection<StageDoc>(STAGE_TIMINGS);
+    const ingest = (await col.findOne({ _id: changeId }))?.stages?.ingest;
+    const fresh = ingest?.endedAt && now.getTime() - ingest.endedAt.getTime() < 5 * 60_000;
+    await col.replaceOne({ _id: changeId }, { stages: fresh ? { ingest } : {} }, { upsert: true });
+  } catch {
+    /* timings must never break the pipeline */
+  }
+}
+
 /** Times `fn` as `stage` of the current incident (or of `changeId`); outside one it just runs. */
 export async function timeStage<T>(stage: Stage, fn: () => Promise<T>, changeId?: string, db?: Db): Promise<T> {
   const ctx = current.getStore();
   const id = changeId ?? ctx?.changeId;
   const d = db ?? ctx?.db;
   if (!id || !d) return fn();
-  await markStage(d, id, stage, "start");
+  mark(d, id, stage, "start");
   const out = await fn();
-  await markStage(d, id, stage, "end");
+  mark(d, id, stage, "end");
   return out;
 }
 
@@ -69,13 +89,13 @@ export function timedPorts(inner: AgentPorts): AgentPorts {
     async prove(fix) {
       const proof = await timeStage("proof", () => inner.prove(fix));
       const ctx = current.getStore();
-      if (ctx) await markStage(ctx.db, ctx.changeId, "approve", "start");
+      if (ctx) mark(ctx.db, ctx.changeId, "approve", "start");
       return proof;
     },
     async decide(fix, proof, decision) {
       const applied = await inner.decide(fix, proof, decision);
       const ctx = current.getStore();
-      if (ctx) await markStage(ctx.db, ctx.changeId, "approve", "end");
+      if (ctx) mark(ctx.db, ctx.changeId, "approve", "end");
       return applied;
     },
   };

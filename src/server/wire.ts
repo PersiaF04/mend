@@ -27,6 +27,7 @@ import { incidentGate } from "./autofix.ts";
 import { secondBreak } from "./second.ts";
 import { HttpError, type Services } from "./routes.ts";
 import { workspaceScope } from "./scope.ts";
+import { inIncident, readStageTimings, startIncidentTimings, timedPorts, timeStage } from "../obs/stages.ts";
 import { DEMO_WORKSPACE_ID } from "../product/demo.ts";
 import { approvalMessage } from "../notify/slack/message.ts";
 import { postToSlack } from "../notify/slack/post.ts";
@@ -125,7 +126,16 @@ export async function wire(db: Db, opts: WireOptions) {
     const sent = await postToSlack({ channel, ...msg }, { env, log: (l) => opts.log("info", l) });
     opts.log("info", "approval request posted", { changeId: change._id, proofId: proof._id, status: sent.status });
   };
-  const orchestrator = createOrchestrator({ analyze: (change) => analyzeChange(db, change), agent: createAgent(ports, checkpointer.checkpointer, checkpointer.claims), log: opts.log, incidents: mongoIncidents(db), onParked });
+  // Stage timings (#538): impact, then the agent's investigate → approve, recorded against the change in the background.
+  const timed = createOrchestrator({
+    analyze: (change) => timeStage("impact", () => analyzeChange(db, change), change._id, db),
+    agent: createAgent(timedPorts(ports), checkpointer.checkpointer, checkpointer.claims), log: opts.log, incidents: mongoIncidents(db), onParked,
+  });
+  const orchestrator: typeof timed = {
+    ...timed,
+    onChange: async (change) => (await startIncidentTimings(db, change._id), inIncident(db, change._id, () => timed.onChange(change))),
+    decide: (changeId, decision) => inIncident(db, changeId, () => timed.decide(changeId, decision)),
+  };
 
   const results = (r: SimilarResult) =>
     r.hits.map((h) => ({ ...h.fix, score: h.score, scoreDetails: { ...h.scoreDetails, method: r.method } }));
@@ -175,13 +185,16 @@ export async function wire(db: Db, opts: WireOptions) {
     async demoReset() {
       return resetDemo(db, embedder);
     },
-    // The auto-fix safety gate rides on the incident (#729): `gate`, `autoApply`, `blockedBy`.
+    // The auto-fix gate (#729) and the stage timings (#538) ride on the incident.
     incident: async (changeId, ws) => {
       // Another workspace's incident answers like an unknown one (#291); an unstamped incident is the demo's.
       if (ws !== undefined && !(await db.collection<{ _id: string }>(COLLECTIONS.incidents).findOne({ _id: changeId, ...workspaceScope(ws) }, { projection: { _id: 1 } }))) {
         throw new UnknownIncident(`no incident for change ${changeId}`);
       }
-      return { ...((await orchestrator.incident(changeId)) as object), ...(await incidentGate(db, changeId, ws)) };
+      return {
+        ...((await orchestrator.incident(changeId)) as object), ...(await incidentGate(db, changeId, ws)),
+        stageTimings: await readStageTimings(db, changeId).catch(() => ({ stages: [] })),
+      };
     },
     decide: (changeId, decision) => orchestrator.decide(changeId, decision),
     // Phone approve with a signed link (#299). Closed (501) until MEND_PHONE_LINK_KEY is set.

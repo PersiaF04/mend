@@ -39,8 +39,8 @@ export interface N8nWebhookDeps {
   ingest?(workflowId: string): Promise<IngestResult>;
   /** Signed-request nonces; Atlas by default. */
   nonces?: NonceStore;
-  /** A silent break's vendor change, for the orchestrator (api.ts queues it like a shipped change). */
-  onBreak?(change: VendorChange): Promise<void>;
+  /** A silent break's vendor change, for the orchestrator (api.ts queues it like a shipped change); `ingest` feeds the stage timings (#538). */
+  onBreak?(change: VendorChange, ingest?: { startedAt: Date; endedAt: Date }): Promise<void>;
   /** Told once per stored failure; the break alert (#372) then runs in the background. Must not throw. */
   onFailure?(failureId: string): void;
 }
@@ -73,6 +73,7 @@ export function n8nWebhook(deps: N8nWebhookDeps) {
   let nonces = deps.nonces;
   /** A signed body: an Error Trigger failure, or a run report that may be a silent break. */
   async function signed(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const receivedAt = new Date();
     const rawBody = await readRaw(req).catch(() => "");
     const headers = req.headers as Record<string, string | string[] | undefined>;
     const v = await verifyWebhook({ headers, rawBody, secret: env.N8N_WEBHOOK_SECRET, nonces: (nonces ??= mongoNonceStore(deps.db)) });
@@ -89,7 +90,7 @@ export function n8nWebhook(deps: N8nWebhookDeps) {
     const change = r.silentBreak?.change;
     if (change) {
       deps.log("warn", "silent break: a successful run posted a missing value", { runId: r.runId, fields: r.silentBreak!.fields, changeId: change._id });
-      await deps.onBreak?.(change);
+      await deps.onBreak?.(change, { startedAt: receivedAt, endedAt: new Date() });
     }
     const { change: _c, ...silentBreak } = r.silentBreak ?? {};
     send(res, 202, { ...r, ...(r.silentBreak && { silentBreak: { ...silentBreak, changeId: change?._id } }) });
