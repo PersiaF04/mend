@@ -41,6 +41,10 @@ test("the stage loop: tap → bad run → proof → approve → patch published"
     const phone = await ctx.newPage();
     await stage.goto(`${APP}/stage`);
     await phone.goto(`${APP}/stage/break?token=${ADMIN}`);
+    // The projector is the screen the room watches: keep it the foreground tab —
+    // Chrome throttles a backgrounded page's 15s status poll to ~1/minute, which
+    // would hold "Patch published" back long after n8n's read-back went true.
+    await stage.bringToFront();
     const hero = stage.getByRole("heading", { name: /Step \d of 8/ });
     await expect(hero).toBeVisible({ timeout: 30_000 });
     // The hub publishes only to already-attached SSE clients — no replay. Wait
