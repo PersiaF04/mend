@@ -12,6 +12,8 @@ export interface ApiStore {
   workflows(ws?: string): Promise<unknown[]>;
   /** Impacts, optionally for one change (`GET /api/impacts?changeId=`). */
   impacts(filter?: { changeId?: string; ws?: string }): Promise<unknown[]>;
+  /** The vendor change an impact's `changeId` names (`GET /api/changes/:id`). */
+  change?(id: string): Promise<unknown | null>;
   failure(id: string, ws?: string): Promise<unknown | null>;
   proof(id: string, ws?: string): Promise<unknown | null>;
   /** The fix-memory query recorded when the incident matched (#667); by change or failure id. */
@@ -103,6 +105,7 @@ export function createHandler(opts: AppOptions) {
     ["GET", /^\/api\/failures\/([\w-]+)$/, async (req, res, id) => found(res, await store.failure(id, ws(req)))],
     ["GET", /^\/api\/proofs\/([\w-]+)$/, async (req, res, id) => found(res, await store.proof(id, ws(req)))],
     ["GET", /^\/api\/incidents\/([\w.-]+)\/memory$/, async (req, res, id) => found(res, await store.memory?.(id, ws(req)))],
+    ["GET", /^\/api\/changes\/([\w.-]+)$/, async (req, res, id) => found(res, await store.change?.(id))],
     ["GET", /^\/api\/events$/, async (_q, res) => hub.attach(res)],
     [
       "POST",
