@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { demoChange, demoFix, demoImpacts, demoProof, demoWorkflows } from "../../fixtures/demo.ts";
 import { apiPost } from "../../lib/api.ts";
@@ -30,6 +30,12 @@ const memoryFixture: Memory = {
   ],
   matchedFix: { fixId: demoFix._id },
 };
+
+/** Mono text that may wrap only at . { } [ ] / separators — never mid-word (#744). */
+function Mono({ text }: { text: string }) {
+  const parts = text.split(/(?<=[.{}[\]\/])/g);
+  return <>{parts.map((p, i) => <Fragment key={i}>{p}{i < parts.length - 1 ? <wbr /> : null}</Fragment>)}</>;
+}
 
 export function Break() {
   const { data: workflows } = useApi("/api/workflows", demoWorkflows);
@@ -67,13 +73,19 @@ export function Break() {
         <aside className={styles.inspector} aria-label="The field-level diff">
           <p className="label">The field that broke</p>
           <pre className={styles.diff}>
-<span className={styles.minus}>- {"{{ $json.subscription }}"}</span>
-<span className={styles.plus}>+ {"{{ $json.parent.subscription_details.subscription }}"}</span>
+<span className={styles.minus}>- <Mono text={"{{ $json.subscription }}"} /></span>
+<span className={styles.plus}>+ <Mono text={"{{ $json.parent.subscription_details.subscription }}"} /></span>
           </pre>
-          <pre className={styles.payload}>
-last good payload  {"{ \"invoice.subscription\": \"sub_1N7Qp\" }"}
-since Tuesday      {"{ \"invoice.subscription\": "}<b>undefined</b>{" }"}
-          </pre>
+          <div className={styles.payloads}>
+            <div className={styles.payloadBox}>
+              <span className={styles.payloadLabel}>Last good payload</span>
+              <code><Mono text={'{ "invoice.subscription": "sub_1N7Qp" }'} /></code>
+            </div>
+            <div className={styles.payloadBox}>
+              <span className={styles.payloadLabel}>Since Tuesday</span>
+              <code><Mono text={'{ "invoice.subscription": '} /><b>undefined</b><Mono text={" }"} /></code>
+            </div>
+          </div>
           <div className="msg" role="img" aria-label="Before: Renewal due: undefined">
             <span className="av" aria-hidden="true">R</span>
             <p className="who">Renewals alert <small>Today 8:00 am</small></p>
