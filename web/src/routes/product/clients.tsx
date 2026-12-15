@@ -126,12 +126,17 @@ export function ClientList({ clients, workflows, atRisk = AT_RISK }: { clients: 
 
 export function Clients() {
   const [params] = useSearchParams();
-  const { data: clients, state } = useClients(CLIENTS);
-  const { data: workflows, state: wfState } = useWorkflows(WORKFLOWS);
+  const { data: liveClients, state } = useClients(CLIENTS);
+  const { data: liveWorkflows, state: wfState } = useWorkflows(WORKFLOWS);
   const { data: impacts, state: impactState, reload } = useImpacts([]);
   useLive(reload);
   const atRisk: ReadonlySet<string> = impactState === "live" ? new Set(impacts.map((i) => i.workflowId)) : AT_RISK;
   const example = state === "fixture" || wfState === "fixture";
+  // Never mix sources: live clients with fixture workflows (or the reverse) showed bare
+  // client names with no automations under them. If either read fell back, show the
+  // whole example workspace, labelled.
+  const clients = example ? CLIENTS : liveClients;
+  const workflows = example ? WORKFLOWS : liveWorkflows;
   const anyNeed = clients.some((c) => workflows.some((w) => w.client === c.name && atRisk.has(w._id)));
   const client = clients.find((c) => c._id === params.get("id"));
   if (client)
