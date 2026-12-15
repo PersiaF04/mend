@@ -176,6 +176,9 @@
   font-size: var(--fs-xs);
   color: var(--ink-2);
 }
+.watchEx {
+  margin: 0;
+}
 
 /* Recent runs — each a small message chip with its real Slack text. */
 .recent {
@@ -190,10 +193,11 @@
   flex-direction: column;
   gap: 6px;
 }
+/* Phone: message text wraps; workflow + time sit on their own line. Nothing clips. */
 .run {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
+  flex-direction: column;
+  gap: 4px;
   background: var(--sunk);
   border-radius: var(--r2);
   padding: 8px 14px;
@@ -202,16 +206,18 @@
 .runText {
   color: var(--ink);
   font-family: var(--mono);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+}
+.runFoot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
 }
 .runMeta {
   color: var(--ink-2);
-  white-space: nowrap;
 }
 .runOk {
-  margin-left: auto;
   color: var(--held);
   font-weight: 600;
   white-space: nowrap;
