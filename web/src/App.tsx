@@ -79,7 +79,10 @@ const productRoutes = [
 ];
 
 export function App() {
-  const stage = useLocation().pathname === "/stage";
+  const path = useLocation().pathname;
+  const stage = path === "/stage";
+  // Judge-facing slides show no app chrome — /stage/qr is a projector surface.
+  const noChrome = stage || path === "/stage/qr";
   return (
     <div className={styles.app}>
       <a className={styles.skip} href="#main">
@@ -87,7 +90,7 @@ export function App() {
       </a>
       <RouteMeta />
       <Shortcuts />
-      {!stage && <TopBar />}
+      {!noChrome && <TopBar />}
       <main id="main" className={stage ? styles.wrapStage : styles.wrap}>
         <ErrorBoundary>
         {/* One /api/me read for every role gate on the pages below (#259). */}
