@@ -29,7 +29,8 @@ test("the stage loop: tap → bad run → proof → approve → patch published"
       data: { version: "v1", n8nWorkflowId: WF },
     });
     expect(reg.ok(), "vendor reset registers the live workflow").toBeTruthy();
-    expect((await reg.json()).registered, JSON.stringify(await reg.clone().json())).toBe(`wf-live-demo-n8n-${WF}`);
+    const regBody = (await reg.json()) as { registered?: string };
+    expect(regBody.registered, JSON.stringify(regBody)).toBe(`wf-live-demo-n8n-${WF}`);
 
     const stage = await ctx.newPage();
     const phone = await ctx.newPage();
