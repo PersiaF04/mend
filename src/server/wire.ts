@@ -25,6 +25,7 @@ import { createOrchestrator, mongoIncidents, stagePorts } from "./orchestrator.t
 import { inputsFrom, proposeFix, proveFix } from "./proofs.ts";
 import { secondBreak } from "./second.ts";
 import { HttpError, type Services } from "./routes.ts";
+import { DEMO_WORKSPACE_ID } from "../product/demo.ts";
 import { approvalMessage } from "../notify/slack/message.ts";
 import { postToSlack } from "../notify/slack/post.ts";
 
@@ -48,9 +49,14 @@ export async function wire(db: Db, opts: WireOptions) {
     },
     appliers: platformAppliers(env),
   });
-  // The flywheel: an approved fix becomes searchable for the next break.
-  const remember = (fix: Fix) =>
-    rememberFix(fix, { fixes: c.fixes, embedder, timeoutMs: 10_000 }).then(
+  /** Reuse only an approved, not rolled back fix of the break's own workspace and vendor (#707); unstamped docs are the demo's (#291). */
+  const eligible = (f: { workspaceId?: string; vendor?: string } | null) => ({ workspaceId: f?.workspaceId ?? DEMO_WORKSPACE_ID, ...(f?.vendor && { vendor: f.vendor }) });
+  // The flywheel: an approved fix becomes searchable for the next break, stamped with what the pre-filter checks.
+  const remember = async (fix: Fix) =>
+    rememberFix({
+      ...fix, workspaceId: fix.workspaceId ?? DEMO_WORKSPACE_ID, approved: true, rolledBack: false,
+      vendor: fix.vendor ?? (fix.changeId ? (await c.vendorChanges.findOne({ _id: fix.changeId }))?.vendor : undefined),
+    }, { fixes: c.fixes, embedder, timeoutMs: 10_000 }).then(
       () => {},
       (err: Error) => opts.log("warn", "fix not remembered yet", { fixId: fix._id, error: err.message }),
     );
@@ -61,7 +67,7 @@ export async function wire(db: Db, opts: WireOptions) {
     const failure = inv.failureId ? await c.failures.findOne({ _id: inv.failureId }) : null;
     const query = failure ?? { message: `${inv.question} ${inv.answer}`, fieldPath: /\b[a-z_]+(?:\.[a-z_]+)+\b/.exec(inv.question)?.[0] };
     try {
-      const { hits } = await similar(query, { fixes: c.fixes, embedder });
+      const { hits } = await similar(query, { fixes: c.fixes, embedder, eligible: eligible(failure) });
       const docs = toMatches(hits, { investigationId: inv._id, failureId: inv.failureId, changeId: changeOf.get(inv._id) });
       if (docs.length) await c.matches.bulkWrite(docs.map((d) => ({ replaceOne: { filter: { _id: d._id }, replacement: d, upsert: true } })));
       return hits.map((h) => h.fix);
@@ -116,7 +122,7 @@ export async function wire(db: Db, opts: WireOptions) {
     async failureMatches(id) {
       const failure = await c.failures.findOne({ _id: id });
       if (!failure) throw new HttpError(404, `no failure ${id}`);
-      return results(await similar(failure, { fixes: c.fixes, embedder }));
+      return results(await similar(failure, { fixes: c.fixes, embedder, eligible: eligible(failure) }));
     },
     async prove({ workflowId, fix: kind }) {
       const fix = proposeFix(workflowId, kind);

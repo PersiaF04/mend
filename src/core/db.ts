@@ -99,10 +99,18 @@ export const FIXES_SEARCH_INDEX: SearchIndexDescription = {
         summary: { type: "string" },
         kind: { type: "token" },
         workflowId: { type: "token" },
+        // The memory eligibility pre-filter (#707), the same one $vectorSearch applies.
+        workspaceId: { type: "token" },
+        vendor: { type: "token" },
+        approved: { type: "boolean" },
+        rolledBack: { type: "boolean" },
       },
     },
   },
 };
+
+/** Only an approved, not rolled back fix of the same workspace and vendor may be reused (#707): filter fields in both indexes. */
+export const MEMORY_FILTER_PATHS = ["workspaceId", "vendor", "approved", "rolledBack"] as const;
 
 /** Vector Search over the fix memory: voyage-3.5 embeddings, 1024 dims, cosine. */
 export const VECTOR_DIMENSIONS = 1024;
@@ -114,6 +122,7 @@ export const FIXES_VECTOR_INDEX: SearchIndexDescription = {
       { type: "vector", path: "embedding", numDimensions: VECTOR_DIMENSIONS, similarity: "cosine" },
       { type: "filter", path: "kind" },
       { type: "filter", path: "workflowId" },
+      ...MEMORY_FILTER_PATHS.map((path) => ({ type: "filter", path })),
     ],
   },
 };
@@ -135,9 +144,14 @@ export async function ensureIndexes(db: Db): Promise<{ search: boolean; reason?:
   await ensureProductIndexes(db); // workspaces, members, clients, audit…: ready before the first request
   try {
     const fixes = db.collection(COLLECTIONS.fixes);
-    const have = new Set((await fixes.listSearchIndexes().toArray()).map((i) => i.name));
+    const have = new Map((await fixes.listSearchIndexes().toArray()).map((i) => [i.name as string, i]));
     const missing = [FIXES_SEARCH_INDEX, FIXES_VECTOR_INDEX].filter((i) => !have.has(i.name!));
     if (missing.length) await fixes.createSearchIndexes(missing);
+    // An index from before the eligibility filter (#707) is rebuilt in place; Atlas serves the old one meanwhile.
+    for (const i of [FIXES_SEARCH_INDEX, FIXES_VECTOR_INDEX]) {
+      const def = (have.get(i.name!) as { latestDefinition?: unknown } | undefined)?.latestDefinition;
+      if (def && !JSON.stringify(def).includes('"rolledBack"')) await fixes.updateSearchIndex(i.name!, i.definition);
+    }
     return { search: true };
   } catch (err) {
     return { search: false, reason: (err as Error).message };
