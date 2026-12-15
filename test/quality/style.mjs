@@ -37,7 +37,7 @@ export const styleChecks = [
         seen[f] = (seen[f] || 0) + 1;
       }
       const main = Object.entries(seen).sort((a, b) => b[1] - a[1])[0];
-      if (main && !/^Onest/.test(main[0])) notes.push('body type is "' + main[0] + '", want Onest');
+      if (main && !/^Instrument Sans/.test(main[0])) notes.push('body type is "' + main[0] + '", want Instrument Sans');
       const logo = document.querySelector('a[aria-label="Mend home"], a.logo, .logo');
       if (logo && !logo.querySelector("svg")) notes.push("the logo lost its stitch mark");
       return notes; })()`);

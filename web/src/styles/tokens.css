@@ -2,42 +2,43 @@
    colours, sizes or rounds comes from these vars; the stylelint token rule
    refuses raw colour/size/radius values. */
 :root {
-  --ground: oklch(29% 0.07 262); --surface: oklch(34% 0.072 262); --sunk: oklch(25% 0.06 262); --scrim: oklch(25% 0.06 262 / .6);
-  --ink: oklch(97% 0.01 250); --ink-2: oklch(85% 0.03 255); --rule: oklch(47% 0.06 262);
-  --thread: oklch(85% 0.15 82); --on-thread: oklch(24% 0.06 262);
-  --torn: oklch(74% 0.15 25); --held: oklch(83% 0.14 152);
-  --torn-bg: oklch(74% 0.15 25 / .28); --held-bg: oklch(83% 0.14 152 / .35);
-  --torn-edge: oklch(55% 0.17 25); --held-edge: oklch(52% 0.13 152);
-  --warn: oklch(80% 0.14 75); --warn-bg: oklch(80% 0.14 75 / .25); --warn-edge: oklch(58% 0.13 75);
-  --sky: oklch(80% 0.11 235); --sky-bg: oklch(80% 0.11 235 / .25); --sky-edge: oklch(60% 0.10 235);
-  --paper-tint: oklch(88% 0.03 255);
-  --paper: oklch(98.5% 0.004 250); --paper-ink: oklch(22% 0.03 262); --paper-ink-2: oklch(42% 0.02 262);
-  --focus: oklch(90% 0.12 82);
+  --ground: oklch(16% 0.008 250); --surface: oklch(20% 0.008 250); --sunk: oklch(12.5% 0.008 250); --scrim: oklch(12% 0.008 250 / .6);
+  --ink: oklch(97% 0.005 250); --ink-2: oklch(72% 0.01 250); --rule: oklch(29% 0.008 250);
+  --thread: oklch(85% 0.15 82); --on-thread: oklch(22% 0.02 250);
+  --torn: oklch(66% 0.2 25); --held: oklch(72% 0.17 150);
+  --torn-bg: oklch(66% 0.2 25 / .18); --held-bg: oklch(72% 0.17 150 / .18);
+  --torn-edge: oklch(58% 0.18 25); --held-edge: oklch(60% 0.15 150);
+  --warn: oklch(72% 0.15 75); --warn-bg: oklch(72% 0.15 75 / .18); --warn-edge: oklch(58% 0.13 75);
+  --sky: oklch(70% 0.13 235); --sky-bg: oklch(70% 0.13 235 / .18); --sky-edge: oklch(56% 0.11 235);
+  --paper-tint: oklch(92% 0.012 250);
+  --paper: oklch(98.5% 0.004 250); --paper-ink: oklch(20% 0.008 250); --paper-ink-2: oklch(38% 0.008 250);
+  --focus: oklch(85% 0.12 82);
   /* platform marks (#603) — each brand said once, never reused for meaning */
   --pf-n8n: oklch(72% 0.19 15); --pf-make: oklch(66% 0.24 300); --pf-zapier: oklch(72% 0.19 50);
-  --r1: 4px; --r2: 6px; --r3: 8px;
+  --r1: 2px; --r2: 4px; --r3: 6px;
   /* type scale — the sizes the design uses, as tokens (the stylelint rule
      only allows these in font-size) */
   --fs-xs: 14px; --fs-sm: 16px; --fs-md: 18px; --fs-lg: 20px;
   --fs-hero: 92px;
   --fs-2xl: 24px; --fs-3xl: 32px; --fs-4xl: 48px; --fs-5xl: 56px;
   --dur-press: 140ms; --dur-hover: 160ms; --dur-land: 420ms; --dur-pulse: 900ms; --dur-morph: 600ms; --ease-out: cubic-bezier(.2, .8, .2, 1);
-  --sans: "Onest Variable", "Onest Variable fallback", system-ui, sans-serif;
-  --mono: "JetBrains Mono", "JetBrains Mono fallback", ui-monospace, Consolas, monospace;
+  --dur-route: 180ms; --dur-row: 200ms; --dur-count: 300ms;
+  --sans: "Instrument Sans Variable", "Instrument Sans Variable fallback", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", "IBM Plex Mono fallback", ui-monospace, Consolas, monospace;
 }
 
 /* #469 — the light scheme: same tokens, re-valued. Pages never carry raw
    colours, so flipping data-theme re-skins everything at once. */
 [data-theme="light"] {
-  --ground: oklch(96% 0.012 255); --surface: oklch(99.5% 0.004 250); --sunk: oklch(92.5% 0.015 255); --scrim: oklch(25% 0.06 262 / .45);
-  --ink: oklch(24% 0.06 262); --ink-2: oklch(42% 0.03 262); --rule: oklch(84% 0.02 255);
-  --thread: oklch(78% 0.15 82); --on-thread: oklch(24% 0.06 262);
-  --torn: oklch(58% 0.16 25); --held: oklch(48% 0.13 152);
-  --torn-bg: oklch(74% 0.15 25 / .16); --held-bg: oklch(83% 0.14 152 / .28);
-  --torn-edge: oklch(52% 0.17 25); --held-edge: oklch(42% 0.12 152);
-  --warn: oklch(55% 0.12 75); --warn-bg: oklch(80% 0.14 75 / .3); --warn-edge: oklch(48% 0.12 75);
-  --sky: oklch(52% 0.10 235); --sky-bg: oklch(80% 0.11 235 / .3); --sky-edge: oklch(45% 0.10 235);
-  --paper-tint: oklch(90% 0.02 255);
-  --paper: oklch(99.5% 0.004 250); --paper-ink: oklch(22% 0.03 262); --paper-ink-2: oklch(42% 0.02 262);
-  --focus: oklch(55% 0.14 82);
+  --ground: oklch(97% 0.005 250); --surface: oklch(100% 0 0); --sunk: oklch(93% 0.008 250); --scrim: oklch(12% 0.008 250 / .45);
+  --ink: oklch(20% 0.008 250); --ink-2: oklch(38% 0.01 250); --rule: oklch(87% 0.005 250);
+  --thread: oklch(78% 0.15 82); --on-thread: oklch(22% 0.02 250);
+  --torn: oklch(48% 0.18 25); --held: oklch(44% 0.14 150);
+  --torn-bg: oklch(66% 0.2 25 / .14); --held-bg: oklch(72% 0.17 150 / .2);
+  --torn-edge: oklch(44% 0.16 25); --held-edge: oklch(40% 0.13 150);
+  --warn: oklch(48% 0.14 75); --warn-bg: oklch(72% 0.15 75 / .25); --warn-edge: oklch(44% 0.12 75);
+  --sky: oklch(46% 0.12 235); --sky-bg: oklch(70% 0.13 235 / .25); --sky-edge: oklch(42% 0.11 235);
+  --paper-tint: oklch(93% 0.01 250);
+  --paper: oklch(99.5% 0.004 250); --paper-ink: oklch(20% 0.008 250); --paper-ink-2: oklch(38% 0.008 250);
+  --focus: oklch(50% 0.15 82);
 }
