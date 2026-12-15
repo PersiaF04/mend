@@ -1,0 +1,121 @@
+/* /stage — the projector screen: story left, live Atlas rail right (#690). */
+.page {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 32px;
+  padding: 40px 48px;
+  background: var(--ground);
+  color: var(--ink);
+}
+.story {
+  display: grid;
+  gap: 24px;
+  align-content: start;
+}
+.h1 {
+  margin: 0;
+  font: 700 var(--fs-3xl)/1.15 var(--sans);
+}
+.beat {
+  display: grid;
+  gap: 20px;
+}
+.rail {
+  align-self: stretch;
+  min-height: 0;
+  overflow: hidden auto;
+}
+
+/* The Slack card — the message the client sees, good or garbled. */
+.msgCard {
+  display: grid;
+  gap: 8px;
+  padding: 20px 24px;
+  background: var(--surface);
+  border-radius: var(--r3);
+}
+.msgLabel {
+  margin: 0;
+  color: var(--ink-2);
+  font: 500 var(--fs-xs)/1.4 var(--sans);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.msgText {
+  margin: 0;
+  font: 500 var(--fs-lg)/1.4 var(--sans);
+}
+.msgText b { font-weight: 700; }
+.msgBad { color: var(--torn); }
+.msgGood { color: var(--held); }
+
+/* Beat 2 — every dashboard still says it worked. */
+.saysOk {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font: 600 var(--fs-lg)/1.4 var(--sans);
+  color: var(--held);
+}
+
+/* Beat 5 — one line and the code the stage phone scans. */
+.approve {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 24px;
+  align-items: center;
+  padding: 24px;
+  background: var(--surface);
+  border-radius: var(--r3);
+}
+.approveText {
+  margin: 0;
+  font: 700 var(--fs-2xl)/1.2 var(--sans);
+}
+.approveSub {
+  margin: 8px 0 0;
+  color: var(--ink-2);
+  font: 400 var(--fs-sm)/1.5 var(--sans);
+}
+.qr { width: 160px; height: auto; display: block; }
+
+/* Beat 7 — the memory closer: real seconds, first vs repeat. */
+.watch {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+.watchCell {
+  padding: 20px 24px;
+  background: var(--surface);
+  border-radius: var(--r3);
+}
+.watchCell dt {
+  margin: 0 0 6px;
+  color: var(--ink-2);
+  font: 500 var(--fs-xs)/1.4 var(--sans);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.watchCell dd {
+  margin: 0;
+  font: 700 var(--fs-4xl)/1 var(--mono);
+}
+.waiting {
+  color: var(--ink-2);
+  font: 400 var(--fs-md)/1.5 var(--sans);
+}
+
+@media (max-width: 900px) {
+  .page {
+    grid-template-columns: 1fr;
+    padding: 24px 20px;
+    gap: 24px;
+  }
+  .h1 { font-size: var(--fs-2xl); }
+  .approve { grid-template-columns: 1fr; }
+  .qr { width: 200px; }
+  .rail { max-height: 40dvh; }
+}
