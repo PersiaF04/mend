@@ -44,6 +44,8 @@ export interface MemoryQuery {
   vectorSearch: { index: string; path: string; numCandidates: number; limit: number; filter: Document | null } | null;
   /** Each aggregate exactly as run, by name: `rankFusion`, or `lexical` and `semantic`. */
   pipelines: Record<string, Document[]>;
+  /** The candidate the eligibility pre-filter kept out, when one was asked for (#707). */
+  excluded?: Excluded | null;
 }
 
 const VECTOR = `<voyage query vector, ${VECTOR_DIMENSIONS} dims>`;
@@ -67,6 +69,7 @@ export interface SimilarResult {
   method: "rankFusion" | "app-rrf" | "text-only";
   note: string;
   hits: SimilarHit[];
+  excluded?: Excluded | null;
 }
 
 const HIDE = ["embedding"];
@@ -110,22 +113,50 @@ export function newestOnTies(hits: SimilarHit[], weights: Weights = DEFAULT_WEIG
     });
 }
 
-export async function similar(
-  failure: Pick<Failure, "message" | "fieldPath" | "vendor">,
-  deps: { fixes: FixStore; embedder: Embedder; limit?: number; weights?: Weights; eligible?: Eligibility },
-): Promise<SimilarResult> {
+/** A past fix the pre-filter kept out, with why (#707): the UI greys it out to show the filter working. */
+export interface Excluded { fixId: string; workflowId?: string; summary?: string; workspaceId?: string; vendor?: string; reason: string }
+
+type SimilarDeps = { fixes: FixStore; embedder: Embedder; limit?: number; weights?: Weights; eligible?: Eligibility };
+
+/** The Atlas Search half of the query: the failure's text, its exact tokens boosted. */
+function lexicalFor(failure: Pick<Failure, "message" | "fieldPath" | "vendor">, limit: number): LexicalQuery {
+  const text = failureQuery(failure);
+  const tokens = [...new Set([...(failure.fieldPath ? [failure.fieldPath] : []), ...exactTokens(text)])];
+  return { index: FIXES_SEARCH_INDEX.name!, text, textPaths: ["searchText", "summary"], tokens, tokenPaths: ["searchText"], limit };
+}
+
+/** One ineligible candidate: the best unfiltered text hit the pre-filter rejects, else any ineligible fix. Never throws. */
+export async function findExcluded(failure: Pick<Failure, "message" | "fieldPath" | "vendor">, fixes: FixStore, e: Eligibility): Promise<Excluded | null> {
+  const hide = { $project: Object.fromEntries(HIDE.map((f) => [f, 0])) };
+  const pick = (docs: Document[]) => docs.map((d) => [d, ineligible(d, e)] as const).find(([, why]) => why);
+  try {
+    const found = pick(await fixes.aggregate([...lexicalPipeline(lexicalFor(failure, 5)), hide]).toArray())
+      ?? pick(await fixes.aggregate([{ $match: { $nor: [eligibleMql(e)] } }, { $limit: 1 }, hide]).toArray());
+    if (!found) return null;
+    const [d, reason] = found as [Fix, string];
+    return { fixId: d._id, workflowId: d.workflowId, summary: d.summary, ...(d.workspaceId && { workspaceId: d.workspaceId }), ...(d.vendor && { vendor: d.vendor }), reason };
+  } catch {
+    return null;
+  }
+}
+
+/** The memory lookup; with `eligible`, also one excluded candidate, kept on the result and the recorded query (#707). */
+export async function similar(failure: Pick<Failure, "message" | "fieldPath" | "vendor">, deps: SimilarDeps): Promise<SimilarResult> {
+  if (!deps.eligible) return hybrid(failure, deps);
+  const [res, excluded] = await Promise.all([hybrid(failure, deps), findExcluded(failure, deps.fixes, deps.eligible)]);
+  for (const h of res.hits) if (h.query) h.query.excluded = excluded;
+  return { ...res, excluded };
+}
+
+async function hybrid(failure: Pick<Failure, "message" | "fieldPath" | "vendor">, deps: SimilarDeps): Promise<SimilarResult> {
   const limit = deps.limit ?? 5;
   const e = deps.eligible;
   let late = false;
   const fixes = guarded(deps.fixes, e, () => (late = true));
   const said = (note: string) => (late ? `${note} The index is still taking the eligibility fields, so ineligible fixes were dropped after the search.` : note);
   const weights = deps.weights ?? DEFAULT_WEIGHTS;
-  const text = failureQuery(failure);
-  const tokens = [...new Set([...(failure.fieldPath ? [failure.fieldPath] : []), ...exactTokens(text)])];
-  const lexical: LexicalQuery = {
-    index: FIXES_SEARCH_INDEX.name!, text, textPaths: ["searchText", "summary"], tokens, tokenPaths: ["searchText"], limit: limit * 2,
-    ...(e && { filter: eligibleSearch(e) }),
-  };
+  const lexical: LexicalQuery = { ...lexicalFor(failure, limit * 2), ...(e && { filter: eligibleSearch(e) }) };
+  const { text } = lexical;
   // Voyage down or slow must not break the memory step on stage: exact tokens still find the fix.
   const vector = await deps.embedder.embed([text], "query").then(([v]) => v, (err: unknown) => err as Error);
   if (!Array.isArray(vector)) {

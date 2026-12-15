@@ -54,7 +54,7 @@ export async function wire(db: Db, opts: WireOptions) {
   // The flywheel: an approved fix becomes searchable for the next break, stamped with what the pre-filter checks.
   const remember = async (fix: Fix) =>
     rememberFix({
-      ...fix, workspaceId: fix.workspaceId ?? DEMO_WORKSPACE_ID, approved: true, rolledBack: false,
+      ...fix, workspaceId: fix.workspaceId ?? DEMO_WORKSPACE_ID, approved: true, rolledBack: false, memory: "procedural",
       vendor: fix.vendor ?? (fix.changeId ? (await c.vendorChanges.findOne({ _id: fix.changeId }))?.vendor : undefined),
     }, { fixes: c.fixes, embedder, timeoutMs: 10_000 }).then(
       () => {},

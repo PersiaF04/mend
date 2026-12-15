@@ -42,6 +42,7 @@ export function liveChange(now = new Date()): VendorChange {
     replacements: [{ from: "renewal.customer_name", to: "renewal.customer.display_name" }],
     sourceUrl: "https://github.com/PersiaF04/mend/blob/main/docs/live-demo.md",
     publishedAt: now,
+    memory: "semantic",
   };
 }
 

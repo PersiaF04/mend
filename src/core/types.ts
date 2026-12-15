@@ -62,6 +62,10 @@ export const RunSchema = z.object({
 });
 export type Run = z.infer<typeof RunSchema>;
 
+/** Agent-memory kinds (#707): episodic (a break, its payload and runs), semantic (a learned rename), procedural (an approved patch and its proof), state (an incident's status). */
+export const MemoryKindSchema = z.enum(["episodic", "semantic", "procedural", "state"]);
+export type MemoryKind = z.infer<typeof MemoryKindSchema>;
+
 /** A vendor API change, e.g. Stripe 2025-03-31.basil removing invoice.subscription. */
 export const VendorChangeSchema = z.object({
   _id: id,
@@ -74,6 +78,7 @@ export const VendorChangeSchema = z.object({
   replacements: z.array(z.object({ from: z.string(), to: z.string(), note: z.string().optional() })).default([]),
   sourceUrl: z.url(),
   publishedAt: when,
+  memory: MemoryKindSchema.optional(), // "semantic"
 });
 export type VendorChange = z.infer<typeof VendorChangeSchema>;
 
@@ -117,6 +122,7 @@ export const FailureSchema = z.object({
   vendor: z.string().optional(),
   changeId: id.optional(),
   occurredAt: when,
+  memory: MemoryKindSchema.optional(), // "episodic"
   embedding: z.array(z.number()).optional(), // 1024-dim voyage-3.5
 });
 export type Failure = z.infer<typeof FailureSchema>;
@@ -161,6 +167,7 @@ export const FixSchema = z.object({
   vendor: z.string().optional(),
   approved: z.boolean().optional(),
   rolledBack: z.boolean().optional(),
+  memory: MemoryKindSchema.optional(), // "procedural"
 });
 export type Fix = z.infer<typeof FixSchema>;
 

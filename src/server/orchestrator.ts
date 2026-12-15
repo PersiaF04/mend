@@ -61,9 +61,9 @@ export function memoryIncidents(): IncidentIndex {
 }
 
 export function mongoIncidents(db: Db): IncidentIndex {
-  const col = db.collection<{ _id: string; threadId: string; proofId?: string; workspaceId?: string; at: Date }>(COLLECTIONS.incidents);
+  const col = db.collection<{ _id: string; threadId: string; proofId?: string; workspaceId?: string; memory?: "state"; at: Date }>(COLLECTIONS.incidents);
   return {
-    put: async ({ changeId, ...ref }) => void (await col.replaceOne({ _id: changeId }, { ...ref, at: new Date() }, { upsert: true })),
+    put: async ({ changeId, ...ref }) => void (await col.replaceOne({ _id: changeId }, { ...ref, memory: "state", at: new Date() }, { upsert: true })),
     threadOf: async (changeId) => (await col.findOne({ _id: changeId }))?.threadId,
     changeForProof: async (proofId) => (await col.findOne({ proofId }, { sort: { at: -1 } }))?._id,
   };
