@@ -4,7 +4,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background-color: color-mix(in oklch, var(--sunk) 60%, transparent);
+  background-color: var(--scrim);
 }
 .card {
   display: grid;

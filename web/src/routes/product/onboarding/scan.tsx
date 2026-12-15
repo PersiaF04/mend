@@ -12,6 +12,21 @@ const SCAN = {
     "7 workflows will break",
     "Pinpointing the first breakage",
   ],
+  total: 42,
+  names: [
+    "send-invoice",
+    "crm-sync",
+    "payment-failed",
+    "weekly-report",
+    "slack-notify",
+    "lead-capture",
+    "refund-watch",
+    "dunning-retry",
+    "month-end-close",
+    "receipt-mailer",
+    "quota-watch",
+    "audit-trail",
+  ],
   alert: {
     client: "Acme Corp",
     workflow: "Send invoice",
@@ -21,8 +36,11 @@ const SCAN = {
   },
 } as const;
 
-/** Roughly a few seconds for the whole sequence. */
-const PHASE_MS = 600;
+/** Twelve beats of 150ms — the whole scan lands in about two seconds. */
+const TICK_MS = 150;
+const STEPS = 12;
+/** Steps at which each phase ticks over to done. */
+const PHASE_DONE = [4, 8, STEPS];
 
 const prefersReducedMotion = () =>
   typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -30,14 +48,15 @@ const prefersReducedMotion = () =>
 export function FirstScan() {
   const navigate = useNavigate();
   // Reduced motion: no timed auto-advance — every phase and the alert show at once.
-  const [done, setDone] = useState(() => (prefersReducedMotion() ? SCAN.phases.length : 0));
-  const finished = done >= SCAN.phases.length;
+  const [step, setStep] = useState(() => (prefersReducedMotion() ? STEPS : 0));
+  const finished = step >= STEPS;
+  const checked = Math.min(SCAN.total, Math.floor((step / STEPS) * SCAN.total));
 
   useEffect(() => {
-    if (done >= SCAN.phases.length) return;
-    const timer = setTimeout(() => setDone(done + 1), PHASE_MS);
+    if (step >= STEPS) return;
+    const timer = setTimeout(() => setStep(step + 1), TICK_MS);
     return () => clearTimeout(timer);
-  }, [done]);
+  }, [step]);
 
   return (
     <section className={styles.page} aria-labelledby="scan-title">
@@ -45,18 +64,36 @@ export function FirstScan() {
       <h1 id="scan-title" className={styles.title}>
         First scan
       </h1>
+
+      <div className={styles.progress} role="progressbar" aria-valuenow={checked} aria-valuemin={0} aria-valuemax={SCAN.total}>
+        <div className={styles.progressFill} style={{ width: `${(checked / SCAN.total) * 100}%` }} />
+      </div>
+      <p className={styles.count}>
+        {checked} of {SCAN.total} workflows checked
+      </p>
+
       <ol className={styles.phases} aria-live="polite" aria-busy={!finished}>
         {SCAN.phases.map((text, i) => {
-          const complete = i < done;
+          const complete = step >= PHASE_DONE[i];
+          const active = !complete && (i === 0 || step >= PHASE_DONE[i - 1]);
           return (
-            <li key={text} className={complete ? styles.phaseDone : styles.phase}>
-              <span className={styles.dot} aria-hidden="true" />
+            <li key={text} className={complete ? styles.phaseDone : active ? styles.phaseActive : styles.phase}>
+              <span className={complete ? styles.dot : active ? styles.dotLive : styles.dot} aria-hidden="true" />
               <span className={styles.phaseText}>{text}</span>
-              <span className={styles.sr}>{complete ? "done" : "pending"}</span>
+              <span className={styles.sr}>{complete ? "done" : active ? "in progress" : "pending"}</span>
             </li>
           );
         })}
       </ol>
+
+      <ul className={styles.log} aria-hidden="true">
+        {SCAN.names.slice(0, step).map((name) => (
+          <li key={name} className={name === "payment-failed" ? styles.logHit : styles.logRow}>
+            {name} {name === "payment-failed" ? "— will break" : "· ok"}
+          </li>
+        ))}
+      </ul>
+
       {finished && (
         <div className={styles.alert}>
           <p className={styles.alertKicker}>First alert</p>

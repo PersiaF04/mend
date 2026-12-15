@@ -1,12 +1,35 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { demoProof } from "../../fixtures/demo.ts";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import type { Proof } from "@core/types";
+import { demoImpacts, demoProof } from "../../fixtures/demo.ts";
 import { apiPost } from "../../lib/api.ts";
-import { useApi } from "../../lib/useApi.ts";
+import { useImpacts, useProof } from "../../lib/hooks.ts";
+
+/**
+ * The proof on screen (#640): `?proof=<id>` reads a stored one; otherwise, signed in,
+ * Mend proves the structural fix for the first impacted workflow on its recorded runs.
+ * The fixture shows only while loading or when the API is unreachable.
+ */
+function useBreakProof(): Proof {
+  const [params] = useSearchParams();
+  const stored = useProof(params.get("proof") ?? undefined, null);
+  const { data: impacts, state } = useImpacts(demoImpacts);
+  const workflowId = !params.get("proof") && state === "live" ? impacts[0]?.workflowId : undefined;
+  const [proved, setProved] = useState<Proof | null>(null);
+  useEffect(() => {
+    if (!workflowId) return;
+    let alive = true;
+    apiPost<Proof>("/api/proofs", { workflowId, fix: "structural" }).then((p) => alive && setProved(p), () => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [workflowId]);
+  return stored.data ?? proved ?? demoProof;
+}
 import styles from "./Break.module.css";
 
 export function Break() {
-  const { data: proof } = useApi(`/api/proofs/${demoProof._id}`, demoProof);
+  const proof = useBreakProof();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const approve = async () => {

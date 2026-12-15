@@ -26,6 +26,7 @@
 }
 
 .phase,
+.phaseActive,
 .phaseDone {
   display: flex;
   align-items: baseline;
@@ -125,4 +126,63 @@
   .cta {
     transition: none;
   }
+}
+
+/* Live-scan additions for the #604 rebuild. */
+.progress {
+  margin-top: 24px;
+  height: 8px;
+  border-radius: var(--pill);
+  background: var(--rule);
+  overflow: hidden;
+}
+.progressFill {
+  height: 100%;
+  background: var(--thread);
+  transition: width 140ms linear;
+}
+.count {
+  margin-top: 8px;
+  font: 600 var(--fs-xs)/1.4 var(--mono);
+  color: var(--ink-2);
+}
+
+.phaseActive {
+  color: var(--ink);
+}
+
+.dotLive {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--pill);
+  background: var(--thread);
+  flex: none;
+  align-self: center;
+  animation: scanpulse 600ms ease-in-out infinite alternate;
+}
+@keyframes scanpulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.5); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dotLive {
+    animation: none;
+  }
+  .progressFill {
+    transition: none;
+  }
+}
+
+.log {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 12px 16px;
+  background: var(--surface);
+  border-radius: var(--r2);
+  font: 400 var(--fs-xs)/1.8 var(--mono);
+  color: var(--ink-2);
+  min-height: 40px;
+}
+.logHit {
+  color: var(--torn);
 }

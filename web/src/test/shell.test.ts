@@ -8,10 +8,13 @@ import { describe, expect, it } from "vitest";
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
 
 describe("app shell", () => {
-  it("gives the nav its own wrapping row on a phone", () => {
-    const phone = read("../App.module.css").split("@media (max-width: 900px)")[1] ?? "";
-    expect(phone).toMatch(/\.bar\s*{[^}]*flex-wrap:\s*wrap/);
-    expect(phone).toMatch(/\.nav\s*{[^}]*width:\s*100%/);
+  it("swaps the inline nav for a fixed bottom tab bar on a phone", () => {
+    const phone = read("../components/shell/shell.module.css").split("@media (max-width: 900px)")[1] ?? "";
+    expect(phone).toMatch(/\.nav\s*{[^}]*display:\s*none/);
+    expect(phone).toMatch(/\.bottomnav\s*{[^}]*display:\s*flex[^}]*position:\s*fixed/s);
+    // Content stays clear of the fixed bar.
+    const appPhone = read("../App.module.css").split("@media (max-width: 900px)")[1] ?? "";
+    expect(appPhone).toMatch(/\.wrap\s*{[^}]*padding:\s*16px 16px 96px/);
   });
 
   it("resets the body margin and paints the ground behind everything", () => {
@@ -20,6 +23,6 @@ describe("app shell", () => {
   });
 
   it("loads Onest and JetBrains Mono like design/", () => {
-    expect(read("../../app.html")).toContain("family=Onest:wght@400;600;800&family=JetBrains+Mono");
+    expect(read("../../index.html")).toContain("family=Onest:wght@400;600;800&family=JetBrains+Mono");
   });
 });

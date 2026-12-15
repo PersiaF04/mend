@@ -1,7 +1,7 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background-color: color-mix(in oklch, var(--sunk) 60%, transparent);
+  background-color: var(--scrim);
 }
 .sheet {
   position: fixed;
@@ -13,7 +13,7 @@
   padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
   background-color: var(--surface);
   border-top: 1px solid var(--rule);
-  border-radius: var(--r3) var(--r3) 0 0;
+  border-top-left-radius: var(--r3); border-top-right-radius: var(--r3);
   animation: rise var(--dur-hover) var(--ease-out);
 }
 .handle {

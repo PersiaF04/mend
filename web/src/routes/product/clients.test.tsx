@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { ReactElement } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ClientList, Clients } from "./clients.tsx";
 
 afterEach(cleanup); // vitest globals are off, so RTL's auto-cleanup doesn't run
@@ -12,7 +12,7 @@ describe("clients", () => {
   it("lists the fixture clients with their workflow counts", () => {
     at(<Clients />);
     for (const name of ["Acme Gym", "Bloom Dental", "Kite SaaS"]) expect(screen.getByText(name)).toBeInTheDocument();
-    expect(screen.getAllByText("3 workflows · 1 at risk")).toHaveLength(3);
+    expect(screen.getAllByText(/1 automation broke — the other 2 ran fine/)).toHaveLength(3);
   });
 
   it("shows the empty state when the fixture list is filtered empty", () => {
@@ -26,12 +26,31 @@ describe("clients", () => {
     fireEvent.click(screen.getByRole("link", { name: /Acme Gym/ }));
     expect(screen.getByRole("heading", { name: "Acme Gym" })).toBeInTheDocument();
     expect(screen.getByText(/sam@acmegym\.co/)).toBeInTheDocument();
-    expect(screen.getByText("Send invoice")).toBeInTheDocument();
+    expect(screen.getByText("Sends the invoice when a job is marked done")).toBeInTheDocument();
   });
 
-  it("flags the at-risk workflow on the detail view", () => {
+  it("shows the broken message and the fix on the detail view", () => {
     at(<Clients />, "/clients?id=cl-acme");
-    expect(screen.getByText("Will break on the Stripe change")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "View report preview" })).toBeInTheDocument();
+    expect(screen.getByText(/Invoice total:/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See the fix" })).toBeInTheDocument();
+    expect(screen.getByText("90-day reliability")).toBeInTheDocument();
+  });
+});
+
+describe("clients on the API (#640)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("lists the workspace's clients and automations, flags the impacted one, no Example data", async () => {
+    const body: Record<string, unknown> = {
+      "/api/clients": [{ _id: "cl-pine", workspaceId: "ws-northlight", name: "Pine Yoga", createdAt: "2026-01-01" }],
+      "/api/workflows": [{ _id: "wf-pine-1", client: "Pine Yoga", name: "Class reminder", platform: "zapier" }],
+      "/api/impacts": [{ _id: "im-1", workflowId: "wf-pine-1" }],
+    };
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(body[url]))));
+    at(<Clients />);
+    expect(await screen.findByText("Pine Yoga")).toBeInTheDocument();
+    expect(await screen.findByText("Needs fixing")).toBeInTheDocument();
+    expect(screen.queryByText("Acme Gym")).toBeNull();
+    expect(screen.queryByText("Example data")).toBeNull();
   });
 });
