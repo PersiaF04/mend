@@ -7,11 +7,13 @@ import { Connections } from "./routes/product/connections.tsx";
 import { ConnectionDetail } from "./routes/product/connections/detail.tsx";
 import { InviteAccept } from "./routes/product/InviteAccept.tsx";
 import { AddClient } from "./routes/product/onboarding/client.tsx";
+import { ConnectPlatform } from "./routes/product/onboarding/connect.tsx";
 import { CreateWorkspace } from "./routes/product/onboarding/workspace.tsx";
 import { FirstScan } from "./routes/product/onboarding/scan.tsx";
 import { DangerZone } from "./routes/product/settings/danger.tsx";
 import { Profile } from "./routes/product/Profile.tsx";
 import { InviteLink } from "./routes/product/settings/invite.tsx";
+import { Members } from "./routes/product/settings/members.tsx";
 import { Notifications } from "./routes/product/settings/notifications.tsx";
 import { ApprovalPolicy } from "./routes/product/settings/policy.tsx";
 import { SignIn } from "./routes/product/sign-in.tsx";
@@ -46,13 +48,13 @@ const productRoutes = [
   { path: "/connections/:id", name: "Connection detail", element: <ConnectionDetail /> },
   { path: "/invite/:token", name: "Join workspace", element: <InviteAccept /> },
   { path: "/onboarding/client", name: "Add a client", element: <AddClient /> },
-  { path: "/onboarding/connect", name: "Connect a platform", element: <Placeholder name="Connect a platform" /> },
+  { path: "/onboarding/connect", name: "Connect a platform", element: <ConnectPlatform /> },
   { path: "/onboarding/scan", name: "First scan", element: <FirstScan /> },
   { path: "/onboarding/workspace", name: "Create workspace", element: <CreateWorkspace /> },
   { path: "/profile", name: "Profile", element: <Profile /> },
   { path: "/settings/danger", name: "Danger zone", element: <DangerZone /> },
   { path: "/settings/invite", name: "Invite link", element: <InviteLink /> },
-  { path: "/settings/members", name: "Members", element: <Placeholder name="Members" /> },
+  { path: "/settings/members", name: "Members", element: <Members /> },
   { path: "/settings/notifications", name: "Notifications", element: <Notifications /> },
   { path: "/settings/policy", name: "Approval policy", element: <ApprovalPolicy /> },
   { path: "/sign-in", name: "Sign in", element: <SignIn /> },
