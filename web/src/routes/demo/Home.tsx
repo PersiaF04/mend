@@ -45,7 +45,9 @@ export function Home() {
   // the same frames drive the landing/morph below.
   const { events, state: stream } = useEvents(50, () => (reload(), reloadWatch()));
   const { landed, settled } = useMemo(() => livePipeline(events), [events]);
-  const example = state === "fixture" || impactState === "fixture" || watchState === "fixture" || watch.seeded === true;
+  const example = state === "fixture" || impactState === "fixture";
+  // "Example data" sits next to the numbers themselves whenever they aren't live.
+  const watchExample = watchState === "fixture" || watch.seeded === true;
   const byId = useMemo(() => new Map(impacts.map((i) => [i.workflowId, i])), [impacts]);
 
   const card = (id: string, isFixed: boolean): Card => {
@@ -126,6 +128,7 @@ export function Home() {
             <b>{watch.runsCheckedToday}</b> {watch.runsCheckedToday === 1 ? "run" : "runs"} checked today ·{" "}
             <b>{watch.outputsCheckedToday}</b> {watch.outputsCheckedToday === 1 ? "output" : "outputs"} checked ·{" "}
             <b className={watch.wrongToday === 0 ? styles.ok : styles.neg}>{watch.wrongToday} wrong</b>
+            {watchExample ? <span className="ex">Example data</span> : null}
           </p>
           <p className={styles.watchWhen}>Last checked {checked}</p>
         </div>
