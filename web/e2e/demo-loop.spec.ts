@@ -33,6 +33,11 @@ test("the stage loop: tap → bad run → proof → approve → patch published"
     expect(regBody.registered, JSON.stringify(regBody)).toBe(`wf-live-demo-n8n-${WF}`);
 
     const stage = await ctx.newPage();
+    // What the projector's own 15s poll actually receives (diagnosis for #780):
+    const statusBodies: string[] = [];
+    stage.on("response", (r) => {
+      if (r.url().includes("/api/stage/status")) void r.text().then((t) => statusBodies.push(t.slice(0, 300))).catch(() => undefined);
+    });
     const phone = await ctx.newPage();
     await stage.goto(`${APP}/stage`);
     await phone.goto(`${APP}/stage/break?token=${ADMIN}`);
@@ -109,7 +114,7 @@ test("the stage loop: tap → bad run → proof → approve → patch published"
         .catch(() => null);
       if (!status?.patchPublished) await sleep(1500);
     }
-    expect(status?.patchPublished, `stage status: ${JSON.stringify(status)}`).toBe(true);
+    expect(status?.patchPublished, `stage status: ${JSON.stringify(status)} | page polls: ${statusBodies.join(" | ")}`).toBe(true);
     // The hero names only the first undone step: assert each marker's done state.
     // Verified rides the second approvals write over SSE (instant); the patch
     // marker waits on the projector's own 15s status poll, so it needs a cycle.
