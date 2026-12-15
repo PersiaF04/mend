@@ -9,7 +9,7 @@ import type { Db } from "mongodb";
 import { N8nRest } from "../adapters/n8n.ts";
 import { COLLECTIONS, collections } from "../core/db.ts";
 import { STAGE_TIMINGS } from "../obs/stages.ts";
-import type { Approval, StageTimings } from "../core/types.ts";
+import type { Approval, Investigation, StageInvestigation, StageTimings } from "../core/types.ts";
 import { caller } from "./caller.ts";
 import { workspaceScope } from "./scope.ts";
 import { liveChange } from "./vendor.ts";
@@ -28,6 +28,8 @@ export interface StageStatus {
   error?: string;
   /** First fix (a person approved) vs second (from memory), from server timestamps (#798). */
   stageTimings?: StageTimings;
+  /** AutoCua's latest finding for the live change's breaks (#951); null until one is stored. */
+  investigation?: StageInvestigation | null;
 }
 
 type Node = { type?: string; parameters?: Record<string, unknown> };
@@ -160,6 +162,38 @@ export function cachedStageTimings(db: Db, ws?: string, now = Date.now()): Promi
   return value;
 }
 
+/** The projector's shape of a stored Investigation (#951). */
+export function toStageInvestigation(inv: Pick<Investigation, "answer" | "sourceUrl" | "quote" | "via" | "foundAt"> | null | undefined): StageInvestigation | null {
+  if (!inv) return null;
+  return { answer: inv.answer, sourceUrl: inv.sourceUrl, ...(inv.quote && { quote: inv.quote }), via: inv.via, foundAt: new Date(inv.foundAt).toISOString() };
+}
+
+/** The newest investigation of the live change's recent failures, in one round trip. Reuses the caller's db. */
+export async function latestInvestigation(db: Db, ws?: string, changeId = liveChange()._id): Promise<StageInvestigation | null> {
+  const [hit] = await collections(db).failures.aggregate<{ inv: Investigation }>([
+    { $match: { changeId, ...workspaceScope(ws) } },
+    { $sort: { occurredAt: -1 } },
+    { $limit: 50 },
+    { $lookup: { from: COLLECTIONS.investigations, localField: "_id", foreignField: "failureId", pipeline: [{ $sort: { foundAt: -1 } }, { $limit: 1 }], as: "inv" } },
+    { $unwind: "$inv" },
+    { $sort: { "inv.foundAt": -1 } },
+    { $limit: 1 },
+    { $project: { _id: 0, inv: 1 } },
+  ]).toArray();
+  return toStageInvestigation(hit?.inv);
+}
+
+const invCache = new Map<string, { at: number; value: Promise<StageInvestigation | null> }>();
+/** latestInvestigation, shared for 3 s per workspace like the timings: the projector polls. */
+export function cachedInvestigation(db: Db, ws?: string, now = Date.now()): Promise<StageInvestigation | null> {
+  const key = ws ?? "*";
+  const hit = invCache.get(key);
+  if (hit && now - hit.at < TIMINGS_MS) return hit.value;
+  const value = latestInvestigation(db, ws).catch(() => null);
+  invCache.set(key, { at: now, value });
+  return value;
+}
+
 export function stageRoutes(deps: { db: Db; env?: NodeJS.ProcessEnv; n8n?: Pick<N8nRest, "getWorkflow" | "lastExecutionAt"> }) {
   const env = deps.env ?? process.env;
   return async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
@@ -171,13 +205,14 @@ export function stageRoutes(deps: { db: Db; env?: NodeJS.ProcessEnv; n8n?: Pick<
     const who = caller(req, env.MEND_TRIGGER_TOKEN || undefined, env);
     if (!who) return reply(401, { error: "sign in first" }), true;
     const ws = who.kind === "session" ? who.ws : undefined;
-    // Every 200 carries stageTimings, even when n8n is unset or unreachable (#798).
+    // Every 200 carries stageTimings and investigation, even when n8n is unset or unreachable (#798, #951).
     // The live workflow the vendor reset registered, in the caller's workspace (#291), read alongside the timings.
-    const [timings, wf] = await Promise.all([
+    const [timings, investigation, wf] = await Promise.all([
       cachedStageTimings(deps.db, ws),
+      cachedInvestigation(deps.db, ws),
       collections(deps.db).workflows.findOne({ platform: "n8n", _id: { $regex: "^wf-live-demo-n8n-" }, ...workspaceScope(ws) }, { projection: { externalId: 1 } }),
     ]);
-    const send = (status: number, body: StageStatus) => reply(status, { ...body, stageTimings: timings });
+    const send = (status: number, body: StageStatus) => reply(status, { ...body, stageTimings: timings, investigation });
     if (!wf?.externalId) return send(200, empty("no live n8n workflow registered; reset the vendor with n8nWorkflowId")), true;
     const baseUrl = env.N8N_API_URL || env.N8N_URL;
     const n8n = deps.n8n ?? (baseUrl && env.N8N_API_KEY ? new N8nRest({ baseUrl, apiKey: env.N8N_API_KEY }) : undefined);

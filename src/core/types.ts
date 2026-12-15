@@ -146,6 +146,10 @@ export const InvestigationSchema = z.object({
 });
 export type Investigation = z.infer<typeof InvestigationSchema>;
 
+/** `investigation` on GET /api/stage/status (#951): AutoCua's latest finding for the live change's breaks, as JSON. */
+export const StageInvestigationSchema = InvestigationSchema.pick({ answer: true, sourceUrl: true, quote: true, via: true }).extend({ foundAt: z.string().describe("ISO 8601 date-time") });
+export type StageInvestigation = z.infer<typeof StageInvestigationSchema>;
+
 /** One node edit: the expression or code that reads the field, before and after. */
 export const PatchSchema = z.object({ node: z.string(), before: z.string(), after: z.string() });
 export type Patch = z.infer<typeof PatchSchema>;
