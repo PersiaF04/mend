@@ -56,6 +56,15 @@ describe("useApi", () => {
 import { useWorkflows } from "./hooks.ts";
 import { toSignIn } from "./useApi.ts";
 
+describe("wrong-shape bodies", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("an object fixture wants its keys", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}")));
+    const view = renderHook(() => useApi("/api/approvals", { approvals: [1] }));
+    await waitFor(() => expect(view.result.current).toMatchObject({ data: { approvals: [1] }, state: "fixture" }));
+  });
+});
+
 describe("session-aware hooks (#456)", () => {
   afterEach(() => vi.unstubAllGlobals());
 

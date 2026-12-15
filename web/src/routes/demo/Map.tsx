@@ -1,14 +1,16 @@
 import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { demoImpacts, demoWorkflows } from "../../fixtures/demo.ts";
-import { useApi } from "../../lib/useApi.ts";
+import { useImpacts, useWorkflows } from "../../lib/hooks.ts";
+import { useLive } from "../../lib/useEvents.ts";
 import styles from "./Map.module.css";
 
 const PLATFORMS = ["n8n", "make", "zapier"] as const;
 
 export function Map() {
-  const { data: workflows } = useApi("/api/workflows", demoWorkflows);
-  const { data: impacts } = useApi("/api/impacts", demoImpacts);
+  const { data: workflows } = useWorkflows(demoWorkflows);
+  const { data: impacts, reload } = useImpacts(demoImpacts);
+  useLive(reload);
   const hits = new Set(impacts.map((i) => i.workflowId));
   const clients = [...new Set(workflows.map((w) => w.client))];
 
