@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes, useLocation } from "react-router-dom";
 import { BottomNav, TopBar } from "./components/shell/Shell.tsx";
 import { RouteMeta } from "./lib/meta.tsx";
 import { Activity } from "./routes/product/activity.tsx";
@@ -75,14 +75,15 @@ const productRoutes = [
 ];
 
 export function App() {
+  const stage = useLocation().pathname === "/stage";
   return (
     <div className={styles.app}>
       <a className={styles.skip} href="#main">
         Skip to content
       </a>
       <RouteMeta />
-      <TopBar />
-      <main id="main" className={styles.wrap}>
+      {!stage && <TopBar />}
+      <main id="main" className={stage ? styles.wrapStage : styles.wrap}>
         <ErrorBoundary>
         <Routes>
           {demoRoutes.map((r) => (
@@ -96,7 +97,7 @@ export function App() {
         </ErrorBoundary>
       </main>
       {/* Demo pages whose own action bar pins to the viewport bottom — the tab bar would cover them. */}
-      <BottomNav exclude={["/break", "/map", "/stage", "/stage/break", "/stage/qr"]} />
+      {!stage && <BottomNav exclude={["/break", "/map", "/stage", "/stage/break", "/stage/qr"]} />}
     </div>
   );
 }

@@ -43,13 +43,11 @@ export function FlowCanvas({ nodes, failEdge, note }: { nodes: FlowNode[]; failE
           </Fragment>
         ))}
       </div>
-      <p className={`${styles.status} ${applied ? styles.fixed : ""}`}>
-        {applied ? (
-          <><b>Fixed</b> — it sends the right details again.</>
-        ) : (
-          <>{note ?? "This is where the details went missing."}{state === "live" ? "" : " (reconnecting)"}</>
-        )}
-      </p>
+      {applied ? (
+        <p className={`${styles.status} ${styles.fixed}`}><b>Fixed</b> — it sends the right details again.</p>
+      ) : (note ?? "This is where the details went missing.") ? (
+        <p className={styles.status}>{note ?? "This is where the details went missing."}{state === "live" ? "" : " (reconnecting)"}</p>
+      ) : null}
     </div>
   );
 }

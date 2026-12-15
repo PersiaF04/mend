@@ -1,10 +1,11 @@
 /* /stage — the projector screen: story left, live Atlas rail right (#690). */
 .page {
+  position: relative;
   min-height: 100dvh;
   display: grid;
   grid-template-columns: 2fr 1fr;
   gap: 32px;
-  padding: 40px 48px;
+  padding: 32px 40px;
   background: var(--ground);
   color: var(--ink);
 }
@@ -108,7 +109,17 @@
   font: 400 var(--fs-md)/1.5 var(--sans);
 }
 
+@media (min-width: 1200px) {
+  .h1 { font-size: var(--fs-4xl); }
+  .msgText { font-size: var(--fs-2xl); }
+  .saysOk { font-size: var(--fs-2xl); }
+  .approveText { font-size: var(--fs-3xl); }
+  .watchCell dd { font-size: var(--fs-5xl); }
+}
+
 @media (max-width: 900px) {
+  .strip { flex-wrap: wrap; }
+  .step, .stepOn { flex: 1 1 40%; }
   .page {
     grid-template-columns: 1fr;
     padding: 24px 20px;
@@ -124,7 +135,7 @@
 .strip {
   grid-column: 1 / -1;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 8px;
   margin: 0;
   padding: 0;
@@ -134,8 +145,9 @@
 .stepOn {
   display: grid;
   gap: 2px;
+  flex: 1 1 0;
   min-width: 0;
-  padding: 10px 14px;
+  padding: 8px 10px;
   background: var(--surface);
   border-radius: var(--r2);
   color: var(--ink-2);
@@ -148,7 +160,7 @@
 }
 .step span,
 .stepOn span {
-  font: 400 var(--fs-xs)/1.4 var(--mono);
+  font: 600 var(--fs-sm)/1.3 var(--sans);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -159,3 +171,15 @@
   background: var(--held-bg);
 }
 .stepOn b { color: var(--held); }
+
+/* Tiny mark — the only chrome on the projector screen. */
+.mark {
+  position: absolute;
+  top: 14px;
+  right: 20px;
+  margin: 0;
+  color: var(--ink-2);
+  font: 600 var(--fs-xs)/1 var(--sans);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
