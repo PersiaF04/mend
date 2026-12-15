@@ -60,6 +60,13 @@ test("shipped change → parked incident → approve by proof id → approval re
     assert.deepEqual(steps.map((e) => e.step).sort(), ["auto-applied", "matched", "proving"]);
     const auto = await db.collection("approvals").findOne({ _id: autofix.approvalId as never });
     assert.deepEqual([auto?.by, auto?.channel, Boolean(auto?.appliedAt)], ["mend", "auto", true]);
+    // The safety gate (#729), every check real: on the SSE autofix doc and on GET /api/incidents/:id.
+    const applied = steps.find((e) => e.step === "auto-applied");
+    assert.deepEqual([applied?.autoApply, applied?.blockedBy, applied?.gate], [true, [], {
+      sameVendor: true, sameFieldSignature: true, priorFixApprovedBy: "e2e", priorFixApprovedAt: applied?.gate.priorFixApprovedAt, proofOnThisWorkflow: "50/50", undoReady: true,
+    }]);
+    const parked = (await wired.services.incident!(BASIL._id)) as { gate?: unknown; autoApply?: boolean; autofix?: { step: string } };
+    assert.deepEqual([parked.gate, parked.autoApply, parked.autofix?.step], [applied?.gate, true, "auto-applied"]);
     assert.equal(await db.collection("audit_events").countDocuments({ "detail.text": autofix.line }), 1);
   } finally {
     await wired.close();

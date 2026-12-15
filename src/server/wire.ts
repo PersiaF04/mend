@@ -23,6 +23,7 @@ import { similar, toMatches, type Embedder, type SimilarResult } from "../memory
 import type { Logger } from "./log.ts";
 import { createOrchestrator, mongoIncidents, stagePorts } from "./orchestrator.ts";
 import { inputsFrom, proposeFix, proveFix } from "./proofs.ts";
+import { incidentGate } from "./autofix.ts";
 import { secondBreak } from "./second.ts";
 import { HttpError, type Services } from "./routes.ts";
 import { DEMO_WORKSPACE_ID } from "../product/demo.ts";
@@ -169,7 +170,8 @@ export async function wire(db: Db, opts: WireOptions) {
     async demoReset() {
       return resetDemo(db, embedder);
     },
-    incident: (changeId) => orchestrator.incident(changeId),
+    // The auto-fix safety gate rides on the incident (#729): `gate`, `autoApply`, `blockedBy`.
+    incident: async (changeId, ws) => ({ ...((await orchestrator.incident(changeId)) as object), ...(await incidentGate(db, changeId, ws)) }),
     decide: (changeId, decision) => orchestrator.decide(changeId, decision),
     // Phone approve with a signed link (#299). Closed (501) until MEND_PHONE_LINK_KEY is set.
     ...(env.MEND_PHONE_LINK_KEY && {

@@ -31,7 +31,7 @@ export interface Services {
   /** Stage kit (#351): restore the demo workspace to the pre-show state. */
   demoReset?(): Promise<unknown>;
   /** The orchestrator: an incident's state, and a person's decision on it. */
-  incident?(changeId: string): Promise<unknown>;
+  incident?(changeId: string, ws?: string): Promise<unknown>;
   decide?(changeId: string, decision: Decision): Promise<unknown>;
   /** Lane 5: Slack's interactivity request, verified by its signing secret (reads the raw body). */
   slackInteractions?(req: IncomingMessage, res: ServerResponse): Promise<void>;
@@ -49,7 +49,7 @@ const str = (body: Record<string, unknown>, key: string): string => {
 /** A signed-in person is recorded by their login; only a token-holding script may name `by` (#204). */
 const by = (login: string | null, b: Record<string, unknown>): string => login ?? (typeof b.by === "string" && b.by ? b.by : "in-app");
 
-export function serviceRoutes(s: Services, h: { send: Send; readJson(req: IncomingMessage): Promise<unknown>; guard(req: IncomingMessage): string | null }): Route[] {
+export function serviceRoutes(s: Services, h: { send: Send; readJson(req: IncomingMessage): Promise<unknown>; guard(req: IncomingMessage): string | null; ws?(req: IncomingMessage): string | undefined }): Route[] {
   const need = <K extends keyof Services>(k: K): NonNullable<Services[K]> => {
     const fn = s[k];
     if (!fn) throw new HttpError(501, `${k} is not wired yet`);
@@ -87,7 +87,7 @@ export function serviceRoutes(s: Services, h: { send: Send; readJson(req: Incomi
       h.send(res, 200, await need("demoReset")());
     }],
     ["POST", /^\/api\/slack\/interactions$/, async (req, res) => need("slackInteractions")(req, res)],
-    ["GET", /^\/api\/incidents\/([\w.-]+)$/, async (_q, res, id) => h.send(res, 200, await need("incident")(id))],
+    ["GET", /^\/api\/incidents\/([\w.-]+)$/, async (req, res, id) => h.send(res, 200, await need("incident")(id, h.ws?.(req)))],
     ["POST", /^\/api\/incidents\/([\w.-]+)\/decision$/, async (req, res, id) => {
       const login = h.guard(req);
       const b = await body(req);
