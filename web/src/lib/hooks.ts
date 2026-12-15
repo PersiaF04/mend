@@ -31,5 +31,5 @@ export const useIncident = (incidentId: string | undefined, fixture: Incident | 
 export const useSearch = (text: string) => useApi<{ results: unknown[] }>(text ? q("/api/search", { q: text }) : null, { results: [] });
 export const useClients = (fixture: Client[]) => useApi("/api/clients", fixture);
 export const useClient = (clientId: string | undefined, fixture: Client | null) => useApi(id("/api/clients", clientId), fixture);
-export const useConnections = (fixture: ConnectionView[], clientId?: string) => useApi(q("/api/connections", { clientId }), fixture);
+export const useConnections = <T extends Pick<ConnectionView, "_id"> = ConnectionView>(fixture: T[], clientId?: string) => useApi(q("/api/connections", { clientId }), fixture);
 export const useAudit = (fixture: AuditEvent[]) => useApi<AuditPage>("/api/audit", { events: fixture, nextCursor: null });

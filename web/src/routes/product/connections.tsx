@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { Connection } from "@core/types";
 import { apiPost } from "../../lib/api.ts";
-import { useApi } from "../../lib/useApi.ts";
+import { useConnections } from "../../lib/hooks.ts";
 import styles from "./connections.module.css";
 
 /** The fields this list renders — a subset of what GET /api/connections returns. */
@@ -33,7 +33,7 @@ const statusText: Record<Row["status"], string> = {
 };
 
 export function Connections() {
-  const { data, state } = useApi<Row[]>("/api/connections", fixtureRows);
+  const { data, state } = useConnections<Row>(fixtureRows);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [testing, setTesting] = useState<string | null>(null);
   const list = rows ?? data;
