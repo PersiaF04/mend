@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useTheme } from "../../lib/theme.ts";
+import { CommandPalette } from "../palette/CommandPalette.tsx";
 import styles from "./shell.module.css";
 
 /**
@@ -136,6 +137,7 @@ export function TopBar() {
           </NavLink>
         ))}
       </nav>
+      <CommandPalette />
       <Menu
         aria="Account menu"
         className={styles.user}
