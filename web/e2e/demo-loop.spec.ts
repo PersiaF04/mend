@@ -58,8 +58,8 @@ test("the stage loop: tap → bad run → proof → approve → patch published"
       workflow: { id: WF, name: "Renewal alerts" },
       node: "Compose alert",
       items: [{
-        input: { renewal: { customer: { display_name: "Acme Gym" }, amount: "$1,200.00", due: "2026-12-31" } },
-        output: { message: "Renewal due: undefined · $1,200.00 · 2026-12-31" },
+        input: { object: "renewal", customer: { display_name: "Acme Gym" }, amount: "$1,200.00", due: "2026-12-31" },
+        output: { text: "Renewal due: undefined · $1,200.00 · 2026-12-31" },
       }],
     });
     const ts = String(Math.floor(Date.now() / 1000));
