@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { eventsUrl } from "../../lib/api.ts";
+import { apiBase, eventsUrl } from "../../lib/api.ts";
 import styles from "./StageBreak.module.css";
 
 type State = "ready" | "sending" | "done" | "error";
@@ -53,7 +53,7 @@ export function StageBreak() {
   useEffect(() => {
     let dead = false;
     const poll = () =>
-      fetch("/api/stage/status", { credentials: "same-origin" })
+      fetch(`${apiBase()}/api/stage/status`, { credentials: "include" })
         .then((r) => (r.ok ? r.json() : null))
         .then((s) => !dead && setNextRunAt(s?.nextRunAt ?? null))
         .catch(() => !dead && setNextRunAt(null));
@@ -66,8 +66,9 @@ export function StageBreak() {
   const flip = async (version: "v1" | "v2") => {
     setState("sending");
     const by = name.trim().slice(0, 24);
-    const r = await fetch("/api/vendor/admin", {
+    const r = await fetch(`${apiBase()}/api/vendor/admin`, {
       method: "POST",
+      credentials: "include",
       headers: { "content-type": "application/json", "x-vendor-admin-token": token },
       body: JSON.stringify(by ? { version, by } : { version }),
     }).catch(() => null);
