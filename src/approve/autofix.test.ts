@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Failure, Fix, Proof } from "../core/types.ts";
-import { autoFix, type AutoFixDeps, type AutoFixEvent } from "./autofix.ts";
+import { autoFix, type AutoFixDeps, type AutoFixEvent, type Candidate } from "./autofix.ts";
 import { historyOf } from "./autofix-policy.ts";
 
 const at = new Date("2026-12-15T21:30:00Z");
@@ -22,11 +22,11 @@ const proofOf = (fix: Fix, n: number, failed = 0): Proof => ({
   passed: n - failed, failed, verdict: failed ? "red" : "green",
 });
 
-function world(o: { score?: number; failed?: number; rolledBack?: string[]; candidates?: Fix[]; vendor?: string } = {}) {
+function world(o: { score?: number; failed?: number; rolledBack?: string[]; candidates?: Fix[]; vendor?: string; memory?: Candidate["memory"] } = {}) {
   const [events, applied, audits, notes]: [AutoFixEvent[], Fix[], string[], string[]] = [[], [], [], []];
   const deps: AutoFixDeps = {
     settings: { enabled: true, threshold: 0.85 },
-    candidates: async () => (o.candidates ?? [past("fix-1")]).map((fix) => ({ fix, score: o.score ?? 0.93 })),
+    candidates: async () => (o.candidates ?? [past("fix-1")]).map((fix) => ({ fix, score: o.score ?? 0.93, ...(o.memory && { memory: o.memory }) })),
     history: async (id) => historyOf([{ decision: "approved", ...(o.rolledBack?.includes(id) && { rolledBackAt: at }) }]),
     gateFacts: async () => ({ fixVendor: "stripe", failureVendor: o.vendor ?? "stripe", personApproval: { by: "Persia", at } }),
     prove: async (fix) => proofOf(fix, 50, o.failed),
@@ -98,4 +98,13 @@ test("with the policy off nothing is matched, emitted or applied", async () => {
   w.deps.settings = { enabled: false, threshold: 0.85 };
   assert.equal((await autoFix(failure, w.deps)).status, "needs-person");
   assert.equal(w.events.length + w.applied.length, 0);
+});
+
+test("the memory query's method and measured ms ride every event after the match; unmeasured stays absent (#798)", async () => {
+  const w = world({ memory: { method: "rankFusion", queryMs: 182 } });
+  await autoFix(failure, w.deps);
+  assert.deepEqual(w.events.map((e) => [e.step, e.method, e.queryMs]), [["matched", "rankFusion", 182], ["proving", "rankFusion", 182], ["auto-applied", "rankFusion", 182]]);
+  const bare = world();
+  await autoFix(failure, bare.deps);
+  assert.ok(bare.events.every((e) => !("queryMs" in e) && !("method" in e)), "no stopwatch guess when similar() was not timed");
 });
