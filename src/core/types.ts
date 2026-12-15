@@ -404,3 +404,42 @@ export const StatsOverviewSchema = z.object({
   series: z.array(SeriesPointSchema), // 90 days, densified: one point per day
 });
 export type StatsOverview = z.infer<typeof StatsOverviewSchema>;
+
+/** One past break of a client's workflow, as the client detail page lists it. */
+export const ReliabilityIncidentSchema = z.object({
+  vendor: z.string(),
+  change: z.string(), // the vendor change's title
+  workflow: z.string(), // the workflow's name (its id when the workflow is gone)
+  platform: PlatformSchema,
+  detectedAt: when,
+  minutesToProvenFix: z.number().int().nonnegative(),
+  caughtBeforeCustomers: z.boolean(),
+  failedRuns: z.number().int().nonnegative(),
+  fixedBy: id,
+  approvedBy: id,
+});
+export type ReliabilityIncident = z.infer<typeof ReliabilityIncidentSchema>;
+
+/** GET /api/clients/:id/reliability: one client's 90 days and its recent breaks, newest first. */
+export const ClientReliabilitySchema = z.object({
+  clientId: id,
+  uptime90d: z.number().min(0).max(1),
+  runs90d: z.number().int().nonnegative(),
+  series: z.array(SeriesPointSchema),
+  incidents: z.array(ReliabilityIncidentSchema),
+});
+export type ClientReliability = z.infer<typeof ClientReliabilitySchema>;
+
+/** GET /api/vendors/upcoming: dated vendor deadlines ahead, and how many of the workspace's workflows use that vendor. */
+export const UpcomingVendorChangeSchema = z.object({
+  vendor: z.string(),
+  changeId: id,
+  deadline: z.string(), // YYYY-MM-DD
+  daysLeft: z.number().int().nonnegative(),
+  source: z.string(),
+  precision: z.literal("month").optional(),
+  approx: z.boolean().optional(),
+  workflowsUsingVendor: z.number().int().nonnegative(),
+});
+export const UpcomingVendorChangesSchema = z.object({ withinDays: z.number().int().positive(), changes: z.array(UpcomingVendorChangeSchema) });
+export type UpcomingVendorChanges = z.infer<typeof UpcomingVendorChangesSchema>;
