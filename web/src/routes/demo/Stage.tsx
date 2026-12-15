@@ -18,7 +18,7 @@ const LAST_GOOD = "Acme Gym · $1,200.00";
  * memory closer, timed in real seconds from event arrivals — never a timer. */
 type AtlasTick = { coll: string; op: string; at: number };
 
-interface RunStatus { intervalSec?: number; lastExecutionAt?: string; nextRunAt?: string }
+interface RunStatus { intervalSec?: number; lastExecutionAt?: string; nextRunAt?: string; patchPublished?: boolean }
 
 export function Stage() {
   const [log, setLog] = useState<{ e: StageEvent; at: number }[]>([]);
@@ -30,11 +30,17 @@ export function Stage() {
 
   // Atlas writes (incidents/fixes are not stage frames) — patch-published and
   // verified light up only when the write actually lands.
+  const [breakEvt, setBreakEvt] = useState<{ name: string; at: number } | null>(null);
   useEffect(() => {
     const src = new EventSource(eventsUrl(), { withCredentials: true } as EventSourceInit);
     src.addEventListener("atlas", (ev) => {
       const f = JSON.parse((ev as MessageEvent).data) as { coll: string; op: string };
       setAtlas((a) => [...a, { coll: f.coll, op: f.op, at: Date.now() }].slice(-100));
+    });
+    // #706 engine: the judge pressed "Break it live" — carries their name.
+    src.addEventListener("break", (ev) => {
+      const d = JSON.parse((ev as MessageEvent).data) as { name?: string; judge?: string; by?: string };
+      setBreakEvt({ name: d.name ?? d.judge ?? d.by ?? "the judge", at: Date.now() });
     });
     return () => src.close();
   }, []);
@@ -60,6 +66,7 @@ export function Stage() {
       fetch("/api/demo/reset", { method: "POST" }).catch(() => undefined);
       setLog([]);
       setAtlas([]);
+      setBreakEvt(null);
       setStatus(null);
       setResetKey((n) => n + 1);
     };
@@ -68,7 +75,6 @@ export function Stage() {
   }, []);
 
   const flagged = log.filter((l) => l.e.stage === "flagged");
-  const incident = atlas.find((a) => a.coll === "incidents");
   const proved = log.find((l) => l.e.stage === "proved");
   const approveds = log.filter((l) => l.e.stage === "approved" && (l.e.doc as Approval)?.decision === "approved");
   const broken = flagged.length > 0 && !approveds.length;
@@ -85,10 +91,9 @@ export function Stage() {
     { label: "Post renewal alert", sub: "Slack #renewals" },
   ];
   const proof = proved?.e.doc as Proof | undefined;
-  const impactDoc = flagged[0]?.e.doc as { node?: string; fieldPath?: string; client?: string } | undefined;
-  const breakAt = Math.min(flagged[0]?.at ?? Infinity, incident?.at ?? Infinity);
-  const breakName = impactDoc?.node ?? impactDoc?.fieldPath ?? "the renewal alerts";
-  const patchPublished = approveds[0] ? atlas.find((a) => a.coll === "fixes" && a.op !== "insert" && a.at > approveds[0].at) : undefined;
+  // lane O's status.patchPublished is the n8n read-back; a saved fixes write is only "Fix saved".
+  const fixSaved = approveds[0] ? atlas.find((a) => a.coll === "fixes" && a.op !== "insert" && a.at > approveds[0].at) : undefined;
+  const patchConfirmed = status?.patchPublished ?? false;
   const verified = approveds[0]
     ? approveds.length > 1 || atlas.some((a) => a.coll === "incidents" && a.op !== "insert" && a.at > approveds[0].at)
     : false;
@@ -110,12 +115,12 @@ export function Stage() {
       <ol className={styles.strip} aria-label="Where the demo is">
         {([
           ["LIVE", state === "live", state === "live" ? "events connected" : "connecting…"],
-          ["Break confirmed", breakAt !== Infinity, breakAt !== Infinity ? `${breakName} · ${new Date(breakAt).toLocaleTimeString("en-GB")}` : "waiting"],
+          ["Break confirmed", !!breakEvt, breakEvt ? `${breakEvt.name} · ${new Date(breakEvt.at).toLocaleTimeString("en-GB")}` : "waiting"],
           ["Next run", nextIn !== undefined, nextIn !== undefined ? fmt(nextIn) : lastRun ? `Polling every 15s · last run ${lastRun}` : "Polling every 15s"],
           ["Bad message seen", flagged.length > 0, flagged.length ? "posted to Slack" : "waiting"],
           ["Proof", !!proof, proof ? `${proof.passed}/${proof.runs.length}` : "waiting"],
           ["Awaiting approval", !!proof, fixed ? "approved" : proof ? "waiting for your tap" : "waiting"],
-          ["Patch published", !!patchPublished, patchPublished ? "live in n8n" : "waiting"],
+          [status?.patchPublished !== undefined ? "Patch published" : "Fix saved", status?.patchPublished !== undefined ? patchConfirmed : !!fixSaved, patchConfirmed ? "live in n8n" : fixSaved ? "saved by Mend" : "waiting"],
           ["Verified", verified, verified ? "fresh run clean" : "waiting"],
         ] as const).map(([label, on, detail]) => (
           <li key={label} className={on ? styles.stepOn : styles.step} data-on={on || undefined}>

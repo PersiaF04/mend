@@ -17,7 +17,7 @@ describe("Stage", () => {
     expect(screen.getByText(/Waiting for the next run/)).toBeInTheDocument();
     expect(screen.queryByText(/Approve on your phone/)).not.toBeInTheDocument();
     // the milestone strip reads waiting until real events land
-    for (const l of ["LIVE", "Break confirmed", "Next run", "Proof", "Patch published", "Verified"])
+    for (const l of ["LIVE", "Break confirmed", "Next run", "Proof", "Fix saved", "Verified"])
       expect(screen.getByText(l)).toBeInTheDocument();
     expect(screen.getByText(/Polling every 15s/)).toBeInTheDocument();
   });
