@@ -28,6 +28,7 @@ import { Home } from "./routes/demo/Home.tsx";
 import { Map } from "./routes/demo/Map.tsx";
 import { Report } from "./routes/demo/Report.tsx";
 import { Ship } from "./routes/demo/Ship.tsx";
+import { StageBreak } from "./routes/demo/StageBreak.tsx";
 import styles from "./App.module.css";
 
 /** Demo pages — devin ports the raw web/*.html versions into these slots. */
@@ -40,6 +41,7 @@ const demoRoutes = [
   { path: "/map", name: "Blast radius", element: <Map /> },
   { path: "/report", name: "Client report", element: <Report /> },
   { path: "/ship", name: "Ship the change", element: <Ship /> },
+  { path: "/stage/break", name: "Break it live", element: <StageBreak /> },
 ];
 
 /**
@@ -88,7 +90,7 @@ export function App() {
         </ErrorBoundary>
       </main>
       {/* Demo pages whose own action bar pins to the viewport bottom — the tab bar would cover them. */}
-      <BottomNav exclude={["/break", "/map"]} />
+      <BottomNav exclude={["/break", "/map", "/stage/break", "/stage/qr"]} />
     </div>
   );
 }
