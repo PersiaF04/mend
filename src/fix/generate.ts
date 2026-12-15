@@ -2,6 +2,7 @@ import { FixSchema, type Failure, type Fix, type Patch, type VendorChange, type 
 import { timeoutMs } from "../core/timeouts.ts";
 import { rewriteDefinition, type FixKind } from "./rewrite.ts";
 import { memoryContext } from "../memory/similar.ts";
+import { shapeOnly } from "../memory/shape.ts";
 
 /** The slice of the Anthropic SDK client this module calls; injected so tests never hit the network. */
 export interface ClaudePort {
@@ -54,7 +55,8 @@ export async function generateFix(input: GenerateInput, opts: GenerateOptions = 
 
   const fix = FixSchema.parse({
     _id: `fix-${workflow._id}-${change._id}-${kind}`, workflowId: workflow._id, failureId: input.failure?._id, changeId: change._id, kind, summary,
-    searchText: [input.failure?.message, change.vendor, change.version, ...change.replacements.flatMap((r) => [r.from, r.to])].filter(Boolean).join(" "),
+    // The shape of the break only (#729): the live n8n failure quotes the run's output, so its values become placeholders.
+    searchText: shapeOnly([input.failure?.message, change.vendor, change.version, ...change.replacements.flatMap((r) => [r.from, r.to])].filter(Boolean).join(" ")),
     patches, patchedDefinition: definition, createdAt: (opts.now ?? (() => new Date()))(),
   });
   cache.set(key, fix);
