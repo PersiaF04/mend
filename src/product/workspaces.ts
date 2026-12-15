@@ -1,7 +1,7 @@
 /** Workspaces and members (#149). Every query is scoped by the session's workspaceId. */
 import { MongoServerError } from "mongodb";
 import { z } from "zod";
-import { RoleSchema, WorkspaceSchema, type Member } from "../core/types.ts";
+import { CreateWorkspaceRequestSchema, RoleSchema, WorkspaceSchema, type Member } from "../core/types.ts";
 import type { Ctx, Route } from "./route.ts";
 import { issueSession, requireSession, sessionSecret } from "../auth/session.ts";
 import { recordAudit } from "./audit.ts";
@@ -10,7 +10,6 @@ import { cleanupRemovedMember } from "./lifecycle/members.ts";
 import { DEMO_USER } from "./demo.ts";
 import { HttpError, sendJson } from "./http.ts";
 
-const CreateBody = z.object({ name: z.string().trim().min(1).max(80), slug: WorkspaceSchema.shape.slug.optional() });
 const SwitchBody = z.object({ workspaceId: z.string().min(1) });
 const RoleBody = z.object({ role: RoleSchema });
 
@@ -38,7 +37,7 @@ export const workspaceRoutes: Route[] = [
     /^\/api\/workspaces$/,
     async (ctx) => {
       const s = realUser(ctx);
-      const body = await ctx.body(CreateBody);
+      const body = await ctx.body(CreateWorkspaceRequestSchema);
       const { workspaces, members } = productCollections(ctx.db);
       const ws = WorkspaceSchema.parse({ _id: newId("ws"), name: body.name, slug: body.slug ?? slugify(body.name), createdAt: ctx.now() });
       try {

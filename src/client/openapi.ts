@@ -6,10 +6,13 @@ import { z, type ZodType } from "zod";
 import {
   ApprovalSchema,
   ClientReliabilitySchema,
+  CreateWorkspaceRequestSchema,
+  CreateWorkspaceResponseSchema,
   FailureSchema,
   FixSchema,
   ImpactSchema,
   ProofSchema,
+  RemoveSampleResponseSchema,
   StatsOverviewSchema,
   UpcomingVendorChangesSchema,
   VendorChangeSchema,
@@ -56,6 +59,9 @@ const SCHEMAS: Record<string, ZodType> = {
   ClientReliability: ClientReliabilitySchema,
   ClientReport: ReportModelSchema,
   UpcomingVendorChanges: UpcomingVendorChangesSchema,
+  CreateWorkspaceRequest: CreateWorkspaceRequestSchema,
+  CreateWorkspaceResponse: CreateWorkspaceResponseSchema,
+  RemoveSampleResponse: RemoveSampleResponseSchema,
   ProductError: z.object({ error: z.object({ code: z.string(), message: z.string() }) }),
 };
 
