@@ -106,22 +106,32 @@ export function EvidenceTimeline({ events: given }: { events?: StageEvent[] }) {
     <ol className={styles.track} aria-label="Mend's evidence, as it happens">
       {rows.map((r) => (
         <li key={r.id} className={`${styles.row} ${styles[r.state]} ${fresh.has(r.id) ? styles.fresh : ""}`}>
-          <button
-            className={styles.head}
-            type="button"
-            aria-expanded={r.doc ? open.has(r.id) : undefined}
-            aria-disabled={!r.doc || undefined}
-            onClick={() => r.doc && toggle(r.id)}
-          >
-            <span className={styles.label}>{r.label}</span>
-            {r.meta && <span className={styles.stopwatch}>{r.meta}</span>}
-            {r.time && <time className={styles.time}>{r.time}</time>}
-            {r.doc && <span className={styles.caret} aria-hidden="true">▾</span>}
-          </button>
-          {r.doc && open.has(r.id) && <pre className={styles.raw}>{JSON.stringify(r.doc, null, 2)}</pre>}
+          {r.doc ? (
+            <button
+              className={styles.head}
+              type="button"
+              aria-expanded={open.has(r.id)}
+              onClick={() => toggle(r.id)}
+            >
+              <span className={styles.label}>{r.label}</span>
+              {r.meta && <span className={styles.stopwatch}>{r.meta}</span>}
+              {r.time && <time className={styles.time}>{r.time}</time>}
+              <span className={styles.caret} aria-hidden="true">▾</span>
+            </button>
+          ) : (
+            <span className={styles.head}>
+              <span className={styles.label}>{r.label}</span>
+              {r.time && <time className={styles.time}>{r.time}</time>}
+            </span>
+          )}
+          {r.doc !== undefined && open.has(r.id) && <pre className={styles.raw}>{JSON.stringify(r.doc, null, 2)}</pre>}
         </li>
       ))}
-      {rows.length === 0 && <li className={`${styles.row} ${styles.pending}`}><span className={styles.label}>Waiting for the first event…</span></li>}
+      {rows.length === 0 && (
+        <li className={`${styles.row} ${styles.pending}`}>
+          <span className={styles.head}><span className={styles.label}>Waiting for the first event…</span></span>
+        </li>
+      )}
     </ol>
   );
 }
