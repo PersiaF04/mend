@@ -64,7 +64,7 @@ test("typed client calls GET/POST routes, sends bearer auth, and surfaces MendCl
 
     const unauthed = createClient({ baseUrl: srv.baseUrl });
     await assert.rejects(() => unauthed.shipChangeById("chg-basil"), (e: unknown) => e instanceof MendClientError && e.status === 401);
-    await assert.rejects(() => authed.failure("missing"), (e: unknown) => e instanceof MendClientError && e.status === 404);
+    await assert.rejects(() => authed.failure("missing"), (e: unknown) => e instanceof MendClientError && e.status === 404 && e.message === "nothing with that id here");
   } finally {
     await srv.close();
   }

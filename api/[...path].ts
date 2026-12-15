@@ -6,6 +6,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createApi } from "../src/server/api.ts";
 import { shipOnVercel } from "../src/server/jobs.ts";
+import { errorBody } from "../src/server/errors.ts";
 import { jsonLog as log } from "../src/server/log.ts";
 import { db } from "./_lib/mongo.ts";
 
@@ -31,8 +32,13 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     app ??= build().catch((err: unknown) => ((app = undefined), Promise.reject(err)));
     return await (await app)(req, res);
   } catch (err) {
+    // Startup failed (usually Atlas unreachable): liveness stays up, everything else is a clean 503 (#858).
+    // The driver's text goes to the log, not the response.
     const live = req.url.startsWith("/healthz");
-    res.writeHead(live ? 200 : 503, { "content-type": "application/json" });
-    res.end(JSON.stringify(live ? { ok: true } : { ok: false, error: (err as Error).message }));
+    if (!live) log("error", "startup failed", { path: req.url, error: (err as Error).message });
+    if (res.headersSent) return void res.end();
+    res.writeHead(live ? 200 : 503, { "content-type": "application/json", "cache-control": "no-store" });
+    const down = req.url.startsWith("/readyz") ? { ok: false, error: "database unreachable" } : errorBody(503, "Mend can't reach its database right now; try again in a moment");
+    res.end(JSON.stringify(live ? { ok: true } : down));
   }
 }

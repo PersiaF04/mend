@@ -21,6 +21,7 @@ import { ingestRunReport, N8nRunReport } from "../ingest/webhooks/silent.ts";
 import { mongoNonceStore, SIGNATURE_HEADER, verifyWebhook, type NonceStore } from "../ingest/webhooks/verify.ts";
 import type { VendorChange } from "../core/types.ts";
 import type { Logger } from "./log.ts";
+import { asApiError } from "./errors.ts";
 
 export const N8N_WEBHOOK_PATH = "/api/ingest/n8n";
 export const SECRET_HEADER = "x-mend-webhook-secret";
@@ -53,7 +54,7 @@ const sameSecret = (given: string, expected: string) => {
 
 function send(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { "content-type": "application/json" });
-  res.end(JSON.stringify(body));
+  res.end(JSON.stringify(asApiError(status, body))); // errors as { error: code, message } (#858)
 }
 
 async function readRaw(req: IncomingMessage): Promise<string> {

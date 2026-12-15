@@ -122,3 +122,22 @@ test("createApi rate limits demo sign-in and the n8n webhook with 429 + Retry-Af
     }
   }
 });
+
+test("#858: a throw from a route served before the app is a JSON 500, logged with its stack", async () => {
+  const broken = new Proxy({}, { get: () => () => { throw new Error("connect ECONNREFUSED 10.0.0.7:27017"); } });
+  const bad = { collection: () => broken, databaseName: "mend" } as unknown as Db;
+  const logged: Array<[string, Record<string, unknown>]> = [];
+  const { handler } = await createApi(bad, { log: (_l, msg, f) => void logged.push([msg, f ?? {}]), env: { MEND_METRICS_TOKEN: "m", MEND_RATELIMIT: "0" }, wire: fakeWire });
+  const server = createServer(handler);
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/metrics`, { headers: { authorization: "Bearer m" } });
+    assert.equal(res.status, 500);
+    assert.deepEqual(await res.json(), { error: "internal", message: "something went wrong on our side; try again in a moment" });
+    const [, fields] = logged.find(([msg]) => msg === "unhandled")!;
+    assert.match(String(fields.stack), /ECONNREFUSED/, "the driver's text is logged, never sent");
+  } finally {
+    server.closeAllConnections();
+    await new Promise((r) => server.close(r));
+  }
+});
