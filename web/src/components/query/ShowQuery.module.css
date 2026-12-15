@@ -82,7 +82,7 @@
   font: 600 var(--fs-xs)/1 var(--sans);
   color: var(--ink-2);
   border: 1px solid var(--rule);
-  border-radius: 999px;
+  border-radius: var(--r3);
   padding: 6px 10px;
 }
 .lists {
