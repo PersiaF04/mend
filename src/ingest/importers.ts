@@ -48,7 +48,8 @@ export async function upsertWorkflows(db: Db, wfs: Workflow[]): Promise<Workflow
   const { workflows } = collections(db);
   const out: Workflow[] = [];
   for (const wf of wfs) {
-    const existing = await workflows.findOne({ platform: wf.platform, externalId: wf.externalId });
+    // Two agencies' platform ids can collide, so a workflow that knows its workspace matches only there (#291).
+    const existing = await workflows.findOne({ ...(wf.workspaceId && { workspaceId: wf.workspaceId }), platform: wf.platform, externalId: wf.externalId });
     const { _id, ...fields } = { ...wf, _id: existing?._id ?? wf._id, version: existing?.version ?? wf.version };
     await workflows.updateOne({ _id }, { $set: fields }, { upsert: true });
     out.push({ _id, ...fields });

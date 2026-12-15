@@ -21,13 +21,14 @@ export interface IngestResult {
 export async function ingestN8nFailures(
   n8n: Pick<N8nAdapter, "listExecutions">,
   db: Db,
-  opts: { workflowId?: string; limit?: number } = {},
+  /** `workspaceId`: the caller's workspace, when it knows one; the lookup is then scoped to it (#291). */
+  opts: { workflowId?: string; limit?: number; workspaceId?: string } = {},
 ): Promise<IngestResult> {
   const { workflows, runs, failures } = collections(db);
   const result: IngestResult = { newRuns: 0, failures: [], unknownWorkflow: [] };
   const execs = await n8n.listExecutions({ status: "error", limit: opts.limit ?? 20, ...(opts.workflowId ? { workflowId: opts.workflowId } : {}) });
   for (const exec of execs) {
-    const wf = await workflows.findOne({ platform: "n8n", externalId: exec.workflowId });
+    const wf = await workflows.findOne({ ...(opts.workspaceId && { workspaceId: opts.workspaceId }), platform: "n8n", externalId: exec.workflowId });
     if (!wf) {
       if (!result.unknownWorkflow.includes(exec.workflowId)) result.unknownWorkflow.push(exec.workflowId);
       continue;
