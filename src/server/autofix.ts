@@ -5,7 +5,7 @@
  */
 import type { Db } from "mongodb";
 import { platformAppliers } from "../approve/appliers.ts";
-import { autoFix, type AutoFixDeps, type Candidate } from "../approve/autofix.ts";
+import { autoFix, type AutoFixDeps, type Candidate, type MemoryTiming } from "../approve/autofix.ts";
 import { historyOf, loadAutoFix } from "../approve/autofix-policy.ts";
 import { makeApprover } from "../approve/approve.ts";
 import { collections } from "../core/db.ts";
@@ -24,14 +24,17 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** Atlas Vector Search's cosine score, (1 + cos) / 2, of the break against each remembered fix; best first. */
 export async function scoredMatches(failure: Failure, deps: { db: Db; embedder: Embedder }): Promise<Candidate[]> {
   const c = collections(deps.db);
-  const { hits } = await similar(failure, { fixes: c.fixes, embedder: deps.embedder });
+  // The memory query's own wall time, measured here on the server (#798): the stage shows it, never an estimate.
+  const t0 = performance.now();
+  const { hits, method } = await similar(failure, { fixes: c.fixes, embedder: deps.embedder });
+  const memory: MemoryTiming = { method, queryMs: Math.round(performance.now() - t0) };
   if (!hits.length) return [];
   const [query] = await deps.embedder.embed([failureQuery(failure)], "query").catch(() => [undefined]);
   const stored = await c.fixes.find({ _id: { $in: hits.map((h) => h.fix._id) } }, { projection: { embedding: 1 } }).toArray();
   const vectors = new Map(stored.map((f) => [f._id, f.embedding]));
   return hits.map((h) => {
     const v = vectors.get(h.fix._id);
-    return { fix: h.fix, score: query && v ? (1 + cosine(query, v)) / 2 : 0 };
+    return { fix: h.fix, score: query && v ? (1 + cosine(query, v)) / 2 : 0, memory };
   }).sort((a, b) => b.score - a.score);
 }
 

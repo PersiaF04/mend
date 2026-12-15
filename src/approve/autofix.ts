@@ -29,12 +29,18 @@ export interface AutoFixEvent {
   gate?: AutofixGate;
   autoApply?: boolean;
   blockedBy?: (keyof AutofixGate)[];
+  /** How the memory query fused, and its measured wall time (#798); absent when not measured. */
+  method?: MemoryTiming["method"];
+  queryMs?: number;
   message: string;
   at: Date;
 }
 
-/** `score`: similarity in [0, 1], Atlas Vector Search's cosine score. */
-export interface Candidate { fix: Fix; score: number }
+/** The similar() call that found a candidate (#798): its fusion method and measured wall time in ms. */
+export interface MemoryTiming { method: "rankFusion" | "app-rrf" | "text-only"; queryMs?: number }
+
+/** `score`: similarity in [0, 1], Atlas Vector Search's cosine score. `memory`: the query that found it, when measured. */
+export interface Candidate { fix: Fix; score: number; memory?: MemoryTiming }
 
 export interface AutoFixDeps {
   settings: AutoFixSettings;
@@ -95,7 +101,7 @@ export async function autoFix(failure: Failure, deps: AutoFixDeps): Promise<Auto
     await emit("needs-person", `A person decides: ${reason}.`, { reason, ...(top && { matchedFixId: top.fix._id, score: top.score }) });
     return { status: "needs-person", reason, ...(top && { score: top.score }) };
   }
-  const { score } = chosen, matched = { matchedFixId: chosen.fix._id, score };
+  const { score } = chosen, matched = { matchedFixId: chosen.fix._id, score, ...chosen.memory };
   await emit("matched", `Seen this before: matches fix #${chosen.fix._id} (score ${score.toFixed(2)}).`, matched);
   const fix = retarget(chosen.fix, failure, now());
   await emit("proving", `Proving the fix on ${failure.client}'s past runs.`, { ...matched, fixId: fix._id });
