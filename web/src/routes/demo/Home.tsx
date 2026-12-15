@@ -4,6 +4,7 @@ import type { Approval, Impact, Workflow } from "@core/types";
 import { demoImpacts, demoWatch, demoWorkflows } from "../../fixtures/demo.ts";
 import { useImpacts, useMe, useWatchSummary, useWorkflows } from "../../lib/hooks.ts";
 import { useEvents, type StageEvent } from "../../lib/useEvents.ts";
+import { relativeTime } from "../../lib/time.ts";
 import styles from "./Home.module.css";
 
 const plural = (n: number, word: string) =>
@@ -92,8 +93,10 @@ export function Home() {
   }, []);
   // The watch summary's lastCheckedAt is the baseline; SSE frames keep it ticking fresher.
   const checkedAt = Math.max(lastEvent.current ?? 0, Date.parse(watch.lastCheckedAt) || 0);
-  const checked = checkedAt === 0 ? "just now" : `${Math.max(0, Math.round((now - checkedAt) / 1000))}s ago`;
+  const checked = checkedAt === 0 ? "just now" : relativeTime(checkedAt, now);
 
+  // Chips only render when the run carries real message text (#723, lane P fills outputText).
+  const runs = watch.recent.filter((r) => r.outputText != null).slice(0, 5);
   const shown = morphing ?? (open.length ? card(open[0], false) : null);
   const brokeMore = open.length - 1;
   // The "ran fine" count excludes the one that needs you — and only shows while
@@ -135,14 +138,14 @@ export function Home() {
       </div>
 
       <div className={styles.cols}>
-        {watch.recent.length > 0 && (
+        {runs.length > 0 && (
           <section className={styles.recent} aria-labelledby="rec-t">
             <h2 className={styles.section} id="rec-t">Recent activity</h2>
             <ul className={styles.recentList}>
-              {watch.recent.slice(0, 5).map((r) => (
+              {runs.map((r) => (
                 <li key={`${r.workflow}-${r.at}`} className={`${styles.run} ${r.ok ? "" : styles.runBad}`}>
                   <span className={styles.runText}>{r.outputText}</span>
-                  <span className={styles.runMeta}>{r.workflow} · {r.client}</span>
+                  <span className={styles.runMeta}>{r.workflow} · {r.client} · {relativeTime(r.at, now)}</span>
                   <span className={styles.runOk}>{r.ok ? "output checked ✓" : "wrong ✗"}</span>
                 </li>
               ))}
