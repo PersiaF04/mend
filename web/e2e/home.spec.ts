@@ -74,9 +74,11 @@ test.describe("home — live events (#633)", () => {
     await page.route("**/api/**", (route) =>
       route.fulfill({ status: 200, contentType: "application/json", body: "{}" }),
     );
+    // Settling the landed workflow itself: the morph holds under the pinned clock,
+    // and the durable outcome is the next need leading after it clears.
     const frames = [
       ["flagged", { stage: "flagged", collection: "impacts", doc: { workflowId: "wf-bronte-zapier", client: "Brontë Bakery", node: "Order ping", detectedAt: "2026-12-15T12:00:00Z" } }],
-      ["proved", { stage: "proved", collection: "matches", doc: { fixId: "fix-live-1", workflowId: "wf-acme-n8n" } }],
+      ["proved", { stage: "proved", collection: "matches", doc: { fixId: "fix-live-1", workflowId: "wf-bronte-zapier" } }],
       ["approved", { stage: "approved", collection: "approvals", doc: { fixId: "fix-live-1", decision: "approved" } }],
     ];
     const sse = frames.map(([ev, d]) => `event: ${ev}\ndata: ${JSON.stringify(d)}\n\n`).join("");
@@ -91,15 +93,18 @@ test.describe("home — live events (#633)", () => {
       }),
     );
 
+    // The pinned clock freezes the 1600ms morph beat so it's assertable, not a race.
+    await page.clock.install();
     await page.goto("/");
 
     // The landed break leads the card.
     await expect(page.getByRole("heading", { name: /Order pings needs you/ })).toBeVisible({ timeout: 10000 });
-    // Approve morphs the card's message to the fixed output.
-    await expect(page.getByText("Acme Ltd", { exact: true })).toBeVisible({ timeout: 10000 });
-    // After the morph beat the settled card clears and the still-broken Order pings leads again.
-    await expect(page.getByRole("heading", { name: "Order pings", exact: true })).toBeVisible({ timeout: 10000 });
+    // Approve morphs the card's message to the fixed output (the landed impact's client).
+    await expect(page.getByText("Brontë Bakery", { exact: true })).toBeVisible({ timeout: 10000 });
+    // Advancing past the morph beat clears the settled card; the next need leads.
+    await page.clock.tick(2000);
+    await expect(page.getByRole("heading", { name: "Send invoice", exact: true })).toBeVisible({ timeout: 10000 });
     // The live line ticks off real events.
-    await expect(page.getByText(/checked (just now|\d+s ago)/)).toBeVisible();
+    await expect(page.getByText(/Last checked (just now|\d+s ago)/)).toBeVisible();
   });
 });
