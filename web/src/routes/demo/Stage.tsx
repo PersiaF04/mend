@@ -133,7 +133,7 @@ export function Stage() {
         <div className={styles.beat}>
           <div className={styles.msgCard}>
             <p className={styles.msgLabel}>
-              {broken ? "What the client just got" : fixed ? "What the client gets now" : "Last good message"}
+              {broken ? "What the client just got" : fixed ? "What the client gets now" : <>Last good message <span className="ex">Example data</span></>}
             </p>
             <p className={styles.msgText}>
               Renewal due: {broken ? <b className={styles.msgBad}>undefined</b> : <b className={styles.msgGood}>Acme Gym</b>} · $1,200.00
