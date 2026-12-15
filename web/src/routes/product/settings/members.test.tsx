@@ -16,8 +16,10 @@ describe("settings members page", () => {
   it("renders all three members with a role select each", () => {
     page();
     for (const name of ["Persia Lewis", "June Park", "Tom Reyes"])
-      expect(screen.getByText(name)).toBeInTheDocument();
+      expect(screen.getAllByText(name).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByRole("combobox")).toHaveLength(3);
+    // approvers rail lists owner + engineer only
+    expect(screen.getByRole("heading", { name: "Who can approve fixes" })).toBeInTheDocument();
   });
 
   it("links the settings sub-nav to members, invite and danger", () => {

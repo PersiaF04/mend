@@ -13,7 +13,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+async function request<T>(method: "GET" | "POST" | "PATCH", path: string, body?: unknown): Promise<T> {
   const res = await fetch(`${apiBase()}${path}`, {
     method,
     // The session cookie rides along, also when ?api= points at another origin (#456).
@@ -27,6 +27,7 @@ async function request<T>(method: "GET" | "POST", path: string, body?: unknown):
 
 export const apiGet = <T>(path: string) => request<T>("GET", path);
 export const apiPost = <T>(path: string, body: unknown) => request<T>("POST", path, body);
+export const apiPatch = <T>(path: string, body: unknown) => request<T>("PATCH", path, body);
 export const eventsUrl = () => `${apiBase()}/api/events`;
 
 /** Resolve to the API result, or to the fixture when the API is unreachable. */

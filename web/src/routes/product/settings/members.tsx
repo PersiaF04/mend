@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import type { Member, Role } from "@core/types";
+import { apiPatch, apiPost } from "../../../lib/api.ts";
+import { useApi } from "../../../lib/useApi.ts";
 import styles from "./members.module.css";
 
 const settingsNav = [
@@ -10,6 +12,7 @@ const settingsNav = [
 ];
 
 const ROLES: Role[] = ["owner", "engineer", "viewer"];
+const APPROVERS: Role[] = ["owner", "engineer"];
 
 /** What each role can do, in plain words under the select. */
 const ROLE_CAPTION: Record<Role, string> = {
@@ -18,8 +21,8 @@ const ROLE_CAPTION: Record<Role, string> = {
   viewer: "Viewer — read only",
 };
 
-// TODO: replace with GET /api/members once the lane P route is wired up.
-const initialMembers: Member[] = [
+// Fixture members shown until GET /api/members answers (or if it's unreachable).
+const fixtureMembers: Member[] = [
   {
     _id: "m-persia",
     workspaceId: "ws-northlight",
@@ -36,7 +39,7 @@ const initialMembers: Member[] = [
     login: "junepark",
     name: "June Park",
     role: "engineer",
-    joinedAt: new Date("2025-11-12T09:00:00Z"),
+    joinedAt: new Date("2025-12-02T09:00:00Z"),
   },
   {
     _id: "m-tom",
@@ -49,19 +52,40 @@ const initialMembers: Member[] = [
   },
 ];
 
-/** Settings → Members: who is in the workspace and what each role can do. */
+/** Settings → Members: who is in the workspace, who can approve fixes, and the invite link. */
 export function Members() {
-  const [members, setMembers] = useState(initialMembers);
+  const { data, state } = useApi<Member[]>("/api/members", fixtureMembers);
+  const [members, setMembers] = useState<Member[] | null>(null);
+  const list = members ?? data;
+  const approvers = list.filter((m) => APPROVERS.includes(m.role));
+  const [inviteUrl, setInviteUrl] = useState<string | null>(null);
+  const [inviteErr, setInviteErr] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const changeRole = (id: string, role: Role) => {
-    // TODO: wire PATCH /api/members/:id — local state only until then.
-    setMembers((list) => list.map((m) => (m._id === id ? { ...m, role } : m)));
+    setMembers((prev) => (prev ?? list).map((m) => (m._id === id ? { ...m, role } : m)));
+    if (state === "live") void apiPatch(`/api/members/${id}`, { role }).catch(() => undefined);
   };
+
+  async function createInvite() {
+    setCreating(true);
+    setInviteErr(null);
+    try {
+      const r = await apiPost<{ token: string; path: string }>("/api/invites", {});
+      setInviteUrl(`${window.location.origin}/invite/${encodeURIComponent(r.token)}`);
+    } catch {
+      setInviteErr("Couldn't create a link — the invite page can mint one instead.");
+    } finally {
+      setCreating(false);
+    }
+  }
 
   return (
     <section className={styles.page}>
       <h1 className={styles.title}>Members</h1>
       <p className={styles.lede}>Who is in this workspace and who can approve fixes.</p>
+      {state !== "live" ? <p className={styles.note}>Example data — your members appear here once the API is reachable.</p> : null}
 
       <nav className={styles.subnav} aria-label="Settings">
         {settingsNav.map((item) => (
@@ -75,33 +99,80 @@ export function Members() {
         ))}
       </nav>
 
-      <ul className={styles.list}>
-        {members.map((member) => (
-          <li key={member._id} className={styles.row}>
-            <div className={styles.who}>
-              <div>
-                <p className={styles.name}>{member.name ?? member.login}</p>
-                <p className={styles.login}>{member.login}</p>
+      <div className={styles.cols}>
+        <ul className={styles.list}>
+          {list.map((member) => (
+            <li key={member._id} className={styles.row}>
+              <div className={styles.who}>
+                <div>
+                  <p className={styles.name}>{member.name ?? member.login}</p>
+                  <p className={styles.login}>{member.login}</p>
+                </div>
+                <select
+                  className={styles.select}
+                  aria-label={`Role for ${member.name ?? member.login}`}
+                  value={member.role}
+                  disabled={member.role === "owner"}
+                  onChange={(e) => changeRole(member._id, e.target.value as Role)}
+                >
+                  {ROLES.map((role) => (
+                    <option key={role} value={role}>
+                      {role}
+                    </option>
+                  ))}
+                </select>
               </div>
-              <select
-                className={styles.select}
-                aria-label={`Role for ${member.name ?? member.login}`}
-                value={member.role}
-                disabled={member.role === "owner"}
-                onChange={(e) => changeRole(member._id, e.target.value as Role)}
+              <p className={styles.caption}>{ROLE_CAPTION[member.role]}</p>
+              {member.role === "owner" && <p className={styles.lock}>{"The owner can't be changed"}</p>}
+            </li>
+          ))}
+        </ul>
+
+        <aside className={styles.rail} aria-label="Approvals and invites">
+          <h2 className={styles.railTitle}>Who can approve fixes</h2>
+          <ul className={styles.approvers}>
+            {approvers.map((m) => (
+              <li key={m._id}>
+                <strong>{m.name ?? m.login}</strong>
+                <span className={styles.railRole}> — {m.role}</span>
+              </li>
+            ))}
+          </ul>
+          <p className={styles.railNote}>Owners and engineers can approve and apply fixes.</p>
+
+          <h2 className={styles.railTitle}>Invite link</h2>
+          {inviteUrl ? (
+            <div className={styles.inviteRow}>
+              <input
+                className={styles.inviteField}
+                type="text"
+                readOnly
+                value={inviteUrl}
+                aria-label="Invite link"
+                onFocus={(e) => e.currentTarget.select()}
+              />
+              <button
+                type="button"
+                className={styles.copy}
+                onClick={() => { void navigator.clipboard.writeText(inviteUrl); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
               >
-                {ROLES.map((role) => (
-                  <option key={role} value={role}>
-                    {role}
-                  </option>
-                ))}
-              </select>
+                {copied ? "Copied" : "Copy"}
+              </button>
             </div>
-            <p className={styles.caption}>{ROLE_CAPTION[member.role]}</p>
-            {member.role === "owner" && <p className={styles.lock}>{"The owner can't be changed"}</p>}
-          </li>
-        ))}
-      </ul>
+          ) : (
+            <button type="button" className={styles.copy} disabled={creating} onClick={() => void createInvite()}>
+              {creating ? "Creating…" : "Create invite link"}
+            </button>
+          )}
+          {inviteErr ? (
+            <p className={styles.railNote}>
+              {inviteErr} <Link to="/settings/invite">Open the invite page</Link>
+            </p>
+          ) : (
+            <p className={styles.railNote}>Anyone with the link joins as an engineer. It expires in 7 days.</p>
+          )}
+        </aside>
+      </div>
     </section>
   );
 }
