@@ -26,16 +26,14 @@ async function gotoApp(page: Page, path: string) {
  * placeholder today and on the real page after merge.
  */
 test.describe("product flow", () => {
-  // /sign-in is still a Placeholder on main; the real page is PR #262 (#171).
-  // Drop fixme once it merges — assertions below match devin/prod-signin.
-  test.fixme("sign-in offers the demo workspace and GitHub auth", async ({ page }) => {
+  test("sign-in offers the demo workspace and GitHub auth", async ({ page }) => {
     await gotoApp(page, "/sign-in");
     // h1 is visually hidden on the real page — assert text, not visibility.
     await expect(page.getByRole("heading", { name: "Sign in" })).toHaveText("Sign in");
     await expect(page.getByRole("heading", { name: /vendor change will break/ })).toBeVisible();
     await expect(page.getByRole("link", { name: "Sign in with GitHub" })).toHaveAttribute(
       "href",
-      "/api/auth/github",
+      "/api/auth/github/start",
     );
     await page.getByRole("button", { name: "Try the demo workspace" }).click();
     await expect(page).toHaveURL(/\/onboarding\/workspace$/);
@@ -55,9 +53,7 @@ test.describe("product flow", () => {
     await expect(page.getByRole("heading", { name: "Add a client" })).toBeVisible();
   });
 
-  // /clients is still a Placeholder on main; the real list is PR #267 (#177).
-  // Drop fixme once it merges — assertions match devin/prod-clients fixtures.
-  test.fixme("clients lists seeded clients and opens a detail", async ({ page }) => {
+  test("clients lists seeded clients and opens a detail", async ({ page }) => {
     await gotoApp(page, "/clients");
     await expect(page.getByRole("heading", { name: "Clients" })).toBeVisible();
     for (const name of ["Acme Gym", "Bloom Dental", "Kite SaaS"])
@@ -65,7 +61,8 @@ test.describe("product flow", () => {
     await page.getByRole("link", { name: /Acme Gym/ }).click();
     await expect(page).toHaveURL(/\/clients\?id=cl-acme$/);
     await expect(page.getByRole("heading", { name: "Acme Gym" })).toBeVisible();
-    await expect(page.getByText("Will break on the Stripe change").first()).toBeVisible();
+    await expect(page.getByText(/Needs fixing/).first()).toBeVisible();
+    await expect(page.getByText(/Stripe renamed invoice\.subscription/).first()).toBeVisible();
     await page.getByRole("link", { name: "← All clients" }).click();
     await expect(page).toHaveURL(/\/clients$/);
   });
