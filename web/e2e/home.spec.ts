@@ -56,3 +56,50 @@ test.describe("home — round 5 (#602)", () => {
     await shoot(page, 1440, 900, "home-1440.png");
   });
 });
+
+/** #633 — drive the live home with a real SSE stream instead of mocks. */
+test.describe("home — live events (#633)", () => {
+  test("a flagged break lands, approve morphs it fixed", async ({ page }) => {
+    // Route order matters: register the app-shell rewrite + api catch-all first,
+    // then the SSE route and the signed-in user (last match wins).
+    await page.route("**/*", async (route) => {
+      const req = route.request();
+      const { pathname } = new URL(req.url());
+      if (req.isNavigationRequest() && !pathname.startsWith("/api/") && !pathname.endsWith(".html")) {
+        await route.fulfill({ response: await route.fetch({ url: `${BASE_URL}/app.html` }) });
+        return;
+      }
+      await route.fallback();
+    });
+    await page.route("**/api/**", (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: "{}" }),
+    );
+    const frames = [
+      ["flagged", { stage: "flagged", collection: "impacts", doc: { workflowId: "wf-bronte-zapier", client: "Brontë Bakery", node: "Order ping", detectedAt: "2026-12-15T12:00:00Z" } }],
+      ["proved", { stage: "proved", collection: "matches", doc: { fixId: "fix-live-1", workflowId: "wf-acme-n8n" } }],
+      ["approved", { stage: "approved", collection: "approvals", doc: { fixId: "fix-live-1", decision: "approved" } }],
+    ];
+    const sse = frames.map(([ev, d]) => `event: ${ev}\ndata: ${JSON.stringify(d)}\n\n`).join("");
+    await page.route("**/api/events", (route) =>
+      route.fulfill({ status: 200, contentType: "text/event-stream", body: sse }),
+    );
+    await page.route("**/api/me", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ user: { login: "Persia" }, workspace: { name: "Mend" }, workspaces: [{ _id: "ws-mend", name: "Mend" }] }),
+      }),
+    );
+
+    await page.goto("/");
+
+    // The landed break leads the card.
+    await expect(page.getByRole("heading", { name: /Order pings needs you/ })).toBeVisible({ timeout: 10000 });
+    // Approve morphs the card's message to the fixed output.
+    await expect(page.getByText("Acme Ltd")).toBeVisible({ timeout: 10000 });
+    // After the morph beat the workflow settles back into the healthy list.
+    await expect(page.locator("li").filter({ hasText: "Send invoice" })).toBeVisible({ timeout: 10000 });
+    // The live line ticks off real events.
+    await expect(page.getByText(/checked (just now|\d+s ago)/)).toBeVisible();
+  });
+});
