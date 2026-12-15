@@ -6,7 +6,7 @@
 import type { ChangeStream, ChangeStreamDocument, Db, Document } from "mongodb";
 import { COLLECTIONS } from "../core/db.ts";
 import { VendorChangeSchema, type VendorChange } from "../core/types.ts";
-import type { EventHub, Stage } from "./sse.ts";
+import { STAGE_EVENT_KINDS, type EventHub, type Stage, type StageEventKind } from "./sse.ts";
 
 /** Which collection's writes announce which stage. `matches` is the memory lane's similar() hits. */
 export const STAGE_BY_COLLECTION: Record<string, Stage> = {
@@ -15,6 +15,13 @@ export const STAGE_BY_COLLECTION: Record<string, Stage> = {
   [COLLECTIONS.proofs]: "proved",
   [COLLECTIONS.approvals]: "approved",
 };
+
+/** The SSE event a write announces: its pipeline stage, or a stage_events document's `kind`. */
+export function stageOf(collection: string, doc: unknown): Stage | StageEventKind | undefined {
+  if (collection !== COLLECTIONS.stageEvents) return STAGE_BY_COLLECTION[collection];
+  const kind = (doc as { kind?: unknown } | null | undefined)?.kind;
+  return STAGE_EVENT_KINDS.find((k) => k === kind);
+}
 
 export interface StreamDeps {
   hub: Pick<EventHub, "publish">;
@@ -34,7 +41,7 @@ export async function route(ev: ChangeStreamDocument<Document>, deps: StreamDeps
     await deps.onChange(change);
     return;
   }
-  const stage = STAGE_BY_COLLECTION[collection];
+  const stage = stageOf(collection, ev.fullDocument);
   if (stage) deps.hub.publish({ stage, collection, doc: ev.fullDocument });
 }
 
@@ -54,7 +61,7 @@ export function failureContext(ev: ChangeStreamDocument<Document>, err: Error): 
 
 /** One database-level stream over the watched collections. Close it to stop. */
 export function watchStages(db: Db, deps: StreamDeps): ChangeStream {
-  const watched = [COLLECTIONS.vendorChanges, ...Object.keys(STAGE_BY_COLLECTION)];
+  const watched = [COLLECTIONS.vendorChanges, COLLECTIONS.stageEvents, ...Object.keys(STAGE_BY_COLLECTION)];
   const stream = db.watch(
     [{ $match: { "ns.coll": { $in: watched }, operationType: { $in: ["insert", "update", "replace"] } } }],
     { fullDocument: "updateLookup" },
