@@ -13,3 +13,8 @@
 .rowMeta { font-size: var(--fs-xs); color: var(--ink-2); }
 .risk { font-size: var(--fs-xs); font-weight: 700; color: var(--torn); margin-left: 10px; }
 .empty { margin-top: 24px; color: var(--ink-2); }
+.needThread { margin-top: 16px; }
+/* #809 — the 8/4 product split from 1024px: the working list left, the rail right. */
+@media (min-width: 1024px) {
+  .split { display: grid; grid-template-columns: 2fr 1fr; gap: 40px; align-items: start; }
+}
