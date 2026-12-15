@@ -20,6 +20,14 @@
 .card :global(.msg) {
   margin-bottom: 20px;
 }
+/* ProofReplay mounts as the div right after the .msg card — the replay frame
+   reads as its own card at every width (#890). */
+.card :global(.msg) + div {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--r3);
+  padding: 16px;
+}
 .proof {
   font-size: var(--fs-md);
 }
@@ -50,6 +58,15 @@
 @media (min-width: 1100px) {
   .h1 {
     font-size: var(--fs-4xl);
+  }
+}
+@media (max-width: 390px) {
+  /* "Approve — checking the proof first" wraps to a second line instead of
+     squeezing; the buttons keep their full-width stacked layout (#890). */
+  .actions :global(.btn) {
+    padding: 12px 16px;
+    line-height: 1.25;
+    text-align: center;
   }
 }
 
