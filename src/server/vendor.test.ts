@@ -57,6 +57,30 @@ test("the demo vendor serves v1 until the admin switches it to v2, which records
   }
 });
 
+test("GET /api/vendor/changelog is public: v2 shows scheduled until the switch, released after (#949)", async () => {
+  const s = await serve({ MEND_VENDOR_ADMIN_TOKEN: "adm1n" });
+  try {
+    const cl = async () => (await (await fetch(`${s.base}/api/vendor/changelog`)).json()) as { vendor: string; entries: Array<Record<string, unknown>> };
+    const before = await cl();
+    assert.equal(before.entries.length, 3, "v2, an unrelated entry and v1 — newest first");
+    assert.deepEqual(before.entries.map((e) => e.version), ["v2", "v1.1", "v1"]);
+    assert.equal(before.entries[0]!.status, "scheduled");
+    assert.equal(before.entries[0]!.date, null);
+    assert.equal(before.entries[0]!.removed, "renewal.customer_name", "the AutoCua contract: both field paths travel in the entry");
+    assert.equal(before.entries[0]!.replacement, "renewal.customer.display_name");
+
+    assert.equal((await s.admin({ version: "v2" }, "adm1n")).status, 200);
+    const after = await cl();
+    assert.equal(after.entries[0]!.status, "released");
+    assert.ok(after.entries[0]!.date, "released entries carry the registration date");
+
+    assert.equal((await s.admin({ version: "v1" }, "adm1n")).status, 200, "a rehearsal reset puts v2 back on the schedule");
+    assert.equal((await cl()).entries[0]!.status, "scheduled");
+  } finally {
+    await s.close();
+  }
+});
+
 test("the admin toggle needs its token and is closed when none is set", async () => {
   const closed = await serve({});
   try {
