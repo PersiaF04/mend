@@ -21,7 +21,8 @@
     "changelog": "node src/release/cli.ts",
     "mcp": "node src/mcp/main.ts",
     "demo:check": "node scripts/demo-check.ts",
-    "vendors:diff": "node src/vendors/diff/cli.ts"
+    "vendors:diff": "node src/vendors/diff/cli.ts",
+    "bench:queries": "node scripts/bench-queries.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
