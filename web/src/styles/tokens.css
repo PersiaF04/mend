@@ -11,6 +11,8 @@
   --paper-tint: oklch(88% 0.03 255);
   --paper: oklch(98.5% 0.004 250); --paper-ink: oklch(22% 0.03 262); --paper-ink-2: oklch(42% 0.02 262);
   --focus: oklch(90% 0.12 82);
+  /* platform marks (#603) — each brand said once, never reused for meaning */
+  --pf-n8n: oklch(72% 0.19 15); --pf-make: oklch(66% 0.24 300); --pf-zapier: oklch(72% 0.19 50);
   --r1: 4px; --r2: 6px; --r3: 8px;
   /* type scale — the sizes the design uses, as tokens (the stylelint rule
      only allows these in font-size) */
