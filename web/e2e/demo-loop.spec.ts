@@ -17,7 +17,7 @@ const WF = "e2e-stage-wf";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 test("the stage loop: tap → bad run → proof → approve → patch published", async ({ browser }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   const n8n = await startFakeN8n();
   const ctx = await browser.newContext();
   try {
@@ -33,9 +33,18 @@ test("the stage loop: tap → bad run → proof → approve → patch published"
     expect(regBody.registered, JSON.stringify(regBody)).toBe(`wf-live-demo-n8n-${WF}`);
 
     const stage = await ctx.newPage();
+    // What the projector's own 15s poll actually receives (diagnosis for #780):
+    const statusBodies: string[] = [];
+    stage.on("response", (r) => {
+      if (r.url().includes("/api/stage/status")) void r.text().then((t) => statusBodies.push(t.slice(0, 300))).catch(() => undefined);
+    });
     const phone = await ctx.newPage();
     await stage.goto(`${APP}/stage`);
     await phone.goto(`${APP}/stage/break?token=${ADMIN}`);
+    // The projector is the screen the room watches: keep it the foreground tab —
+    // Chrome throttles a backgrounded page's 15s status poll to ~1/minute, which
+    // would hold "Patch published" back long after n8n's read-back went true.
+    await stage.bringToFront();
     const hero = stage.getByRole("heading", { name: /Step \d of 8/ });
     await expect(hero).toBeVisible({ timeout: 30_000 });
     // The hub publishes only to already-attached SSE clients — no replay. Wait
@@ -51,6 +60,10 @@ test("the stage loop: tap → bad run → proof → approve → patch published"
     // later steps light up (the broke-it line itself scrolls away at step 3).
     await expect(phone.getByRole("heading", { name: "Field renamed." })).toBeVisible({ timeout: 10_000 });
     await expect(stage.getByRole("listitem", { name: /Break confirmed · Ava/ })).toBeVisible({ timeout: 20_000 });
+    // The phone's part is done — close it so the projector is the only (and
+    // therefore active) tab: Chrome slows a backgrounded page's 15s status
+    // poll, which is what the Patch-published marker waits on.
+    await phone.close();
 
     // The workflow's next run posts its report, signed like the Sign node does.
     const body = JSON.stringify({
@@ -97,7 +110,34 @@ test("the stage loop: tap → bad run → proof → approve → patch published"
     // The patch must actually land on n8n, then the projector verifies the live nodes.
     for (let i = 0; i < 40 && !n8n.wasPatched(); i++) await sleep(1000);
     expect(n8n.wasPatched(), "patched definition PUT to n8n").toBeTruthy();
-    await expect(hero).toContainText("Verified", { timeout: 60_000 });
+    // Patch-published is n8n's own read-back, not the PUT's answer — poll the same
+    // status the projector does so a failed read-back names itself in the failure.
+    let status: { patchPublished?: boolean | null; error?: string } | null = null;
+    for (let i = 0; i < 40 && !status?.patchPublished; i++) {
+      // Poll exactly as the projector does — the demo session cookie, no token —
+      // so a scoped-out workflow or a route error shows up in the failure text.
+      status = await ctx.request
+        .get(`${APP}/api/stage/status`)
+        .then((r) => (r.ok() ? r.json() : null))
+        .catch(() => null);
+      if (!status?.patchPublished) await sleep(1500);
+    }
+    expect(status?.patchPublished, `stage status: ${JSON.stringify(status)} | page polls: ${statusBodies.join(" | ")}`).toBe(true);
+    // The hero names only the first undone step: assert each marker's done state.
+    // Verified rides the second approvals write over SSE (instant); the patch
+    // marker waits on the projector's own 15s status poll, so it needs a cycle.
+    await expect(stage.getByRole("listitem", { name: /8\. Verified — done/ })).toBeVisible({ timeout: 30_000 });
+    // The page's own poll, run in-page: if this reads true but the marker stays
+    // "now", the gap is the page's 15s cadence, not the read-back.
+    const inPage = await stage.evaluate(async () => {
+      const r = await fetch("/api/stage/status", { credentials: "same-origin" });
+      return { status: r.status, body: await r.text() };
+    });
+    await expect(
+      stage.getByRole("listitem", { name: /7\. .+ — done/ }),
+      `spec poll: ${JSON.stringify(status)} || in-page: ${JSON.stringify(inPage)} || page polls: ${statusBodies.join(" || ")}`,
+    ).toBeVisible({ timeout: 60_000 });
+    await expect(hero).toContainText("Verified", { timeout: 30_000 });
   } finally {
     n8n.close();
     await ctx.close();
