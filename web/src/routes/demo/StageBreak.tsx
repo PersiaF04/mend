@@ -34,7 +34,7 @@ export function StageBreak() {
       <section className={styles.page}>
         <h1 className={styles.done}>Field renamed ✓</h1>
         <p className={styles.fieldsDone}><code>customer_name</code> → <code>customer.display_name</code></p>
-        <button type="button" className={styles.reset} disabled={state === "sending"} onClick={() => flip("v1")}>
+        <button type="button" className={styles.reset} onClick={() => flip("v1")}>
           Put it back — rename undone
         </button>
       </section>
