@@ -43,3 +43,26 @@ test.describe("round-5 bar (#603)", () => {
     });
   }
 });
+
+test.describe("blast radius (#634)", () => {
+  test("/map rolls the break to the fixes at desktop", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await gotoApp(page, "/map");
+    await expect(page.getByText(/Stripe removes invoice.subscription/)).toBeVisible();
+    await expect(page.locator("[class*='edges'] path").first()).toBeAttached();
+    // fixture replay flags then fixes every hit — the roll completes in ~10s
+    await expect(page.getByText("Will break").first()).toBeVisible({ timeout: 8000 });
+    await expect(page.getByText("Fixed").first()).toBeVisible({ timeout: 20000 });
+    await expect(page.locator(".btn.primary")).toHaveCount(1);
+    await page.screenshot({ path: "test-results/634-map-1440.png", fullPage: true });
+  });
+
+  test("/map stacks at 390px", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoApp(page, "/map");
+    await expect(page.getByText(/Stripe removes invoice.subscription/)).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow, "horizontal scroll at 390px").toBeLessThanOrEqual(0);
+    await page.screenshot({ path: "test-results/634-map-390.png", fullPage: true });
+  });
+});
