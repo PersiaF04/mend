@@ -68,3 +68,22 @@ test("n8n being unreachable is a 502 without the cause in the response", async (
     await s.close();
   }
 });
+
+test("#372: each stored failure is handed to the break alert after the 202", async () => {
+  const told: string[] = [];
+  const hook = n8nWebhook({
+    db: {} as Db, env: { N8N_WEBHOOK_SECRET: "wh-s3cret" }, log: () => {},
+    ingest: async () => ({ newRuns: 1, failures: [{ _id: "failure-n8n-6214" } as never], unknownWorkflow: [] }),
+    onFailure: (id) => void told.push(id),
+  });
+  const server = createServer(async (req, res) => void ((await hook(req, res)) || res.writeHead(418).end()));
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/ingest/n8n`, { method: "POST", headers: { [SECRET_HEADER]: "wh-s3cret" }, body: JSON.stringify(BODY) });
+    assert.equal(res.status, 202);
+    assert.deepEqual(told, ["failure-n8n-6214"]);
+  } finally {
+    server.closeAllConnections();
+    await new Promise((r) => server.close(r));
+  }
+});
