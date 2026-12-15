@@ -7,11 +7,12 @@ import type { EventHub } from "./sse.ts";
 
 /** What the HTTP layer reads and writes; Mongo-backed in production, in-memory in tests. */
 export interface ApiStore {
-  workflows(): Promise<unknown[]>;
+  /** Reads take the caller's workspace (#291); undefined (the trigger token) reads every workspace. */
+  workflows(ws?: string): Promise<unknown[]>;
   /** Impacts, optionally for one change (`GET /api/impacts?changeId=`). */
-  impacts(filter?: { changeId?: string }): Promise<unknown[]>;
-  failure(id: string): Promise<unknown | null>;
-  proof(id: string): Promise<unknown | null>;
+  impacts(filter?: { changeId?: string; ws?: string }): Promise<unknown[]>;
+  failure(id: string, ws?: string): Promise<unknown | null>;
+  proof(id: string, ws?: string): Promise<unknown | null>;
   /** Records a vendor change; the change stream on `vendor_changes` does the rest. */
   shipChange(body: unknown): Promise<{ id: string }>;
   /** Throws when the database is unreachable; backs /readyz. */
@@ -63,10 +64,15 @@ export function createHandler(opts: AppOptions) {
     if (!who) throw new HttpError(401, "sign in first");
     return who.kind === "session" ? who.login : null;
   };
+  /** The session's workspace, or undefined for the trigger token (#291). */
+  const ws = (req: IncomingMessage): string | undefined => {
+    const who = caller(req, opts.triggerToken, opts.env);
+    return who?.kind === "session" ? who.ws : undefined;
+  };
   const PUBLIC = /^\/(healthz|readyz|api\/version|api\/slack\/interactions)$/;
 
   const routes: Route[] = [
-    ["GET", /^\/api\/workflows$/, async (_q, res) => send(res, 200, await store.workflows())],
+    ["GET", /^\/api\/workflows$/, async (req, res) => send(res, 200, await store.workflows(ws(req)))],
     ["GET", /^\/healthz$/, async (_q, res) => send(res, 200, { ok: true })],
     [
       "GET",
@@ -87,11 +93,12 @@ export function createHandler(opts: AppOptions) {
       /^\/api\/impacts$/,
       async (req, res) => {
         const changeId = new URL(req.url ?? "/", "http://mend").searchParams.get("changeId") ?? undefined;
-        send(res, 200, await store.impacts(changeId ? { changeId } : {}));
+        const scope = ws(req);
+        send(res, 200, await store.impacts({ ...(changeId ? { changeId } : {}), ...(scope ? { ws: scope } : {}) }));
       },
     ],
-    ["GET", /^\/api\/failures\/([\w-]+)$/, async (_q, res, id) => found(res, await store.failure(id))],
-    ["GET", /^\/api\/proofs\/([\w-]+)$/, async (_q, res, id) => found(res, await store.proof(id))],
+    ["GET", /^\/api\/failures\/([\w-]+)$/, async (req, res, id) => found(res, await store.failure(id, ws(req)))],
+    ["GET", /^\/api\/proofs\/([\w-]+)$/, async (req, res, id) => found(res, await store.proof(id, ws(req)))],
     ["GET", /^\/api\/events$/, async (_q, res) => hub.attach(res)],
     [
       "POST",
