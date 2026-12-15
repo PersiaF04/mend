@@ -52,3 +52,9 @@
     font-size: var(--fs-4xl);
   }
 }
+
+/* Approve stays dimmed until the replay lights it (#635). */
+.actions :global(.btn:disabled) {
+  opacity: 0.45;
+  cursor: default;
+}
