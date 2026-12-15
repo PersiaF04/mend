@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { allowedOrigin, caller, hasToken } from "./caller.ts";
 import { versionInfo } from "../version.ts";
@@ -133,11 +134,15 @@ export function createHandler(opts: AppOptions) {
       res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
     }
     if (req.method === "OPTIONS") return void res.writeHead(204).end();
+    // One id per request, in every log line and on the response, so a 500 is one grep away (#163).
+    const sent = req.headers["x-request-id"];
+    const reqId = (typeof sent === "string" && /^[\w.:-]{1,128}$/.test(sent) && sent) || randomUUID();
+    res.setHeader("x-request-id", reqId);
     const path = new URL(req.url ?? "/", "http://mend").pathname;
     const started = Date.now();
     res.on("finish", () => {
       if (path === "/healthz" || path === "/api/events") return;
-      log(res.statusCode >= 500 ? "error" : "info", "request", { method: req.method, path, status: res.statusCode, ms: Date.now() - started });
+      log(res.statusCode >= 500 ? "error" : "info", "request", { reqId, method: req.method, path, status: res.statusCode, ms: Date.now() - started });
     });
     if (opts.limit && (await opts.limit(req, res))) return;
     if (opts.product && (await opts.product(req, res))) return;
@@ -153,8 +158,8 @@ export function createHandler(opts: AppOptions) {
         if ((err as Error).name === "AlreadyDecided") return send(res, 409, { error: (err as Error).message });
         const bad = err instanceof SyntaxError || (err as Error).name === "ZodError" || (err as Error).message === "body too large";
         if (bad) return send(res, 400, { error: (err as Error).message });
-        log("error", "unhandled", { method: req.method, path, error: (err as Error).message });
-        return send(res, 500, { error: "something went wrong" });
+        log("error", "unhandled", { reqId, method: req.method, path, error: (err as Error).message, stack: (err as Error).stack });
+        return send(res, 500, { error: "something went wrong", reqId });
       }
     }
     send(res, 404, { error: "no such route" });
