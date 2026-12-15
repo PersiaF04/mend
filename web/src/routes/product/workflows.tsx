@@ -1,12 +1,14 @@
 import { Link, useSearchParams } from "react-router-dom";
 import type { Platform, Workflow } from "@core/types";
+import { useImpacts, useWorkflows } from "../../lib/hooks.ts";
+import { useLive } from "../../lib/useEvents.ts";
 import { PLATFORM } from "./clients.tsx";
 import listStyles from "./clients.module.css";
 import styles from "./workflows.module.css";
 
 const PLATFORMS: readonly Platform[] = ["n8n", "make", "zapier"];
 
-// TODO: wire GET /api/workflows — the product API (#149) has no workflow route yet.
+// Fixture, shown only when the API is unreachable; WorkflowsPage reads GET /api/workflows (#640).
 export const WORKFLOWS: Workflow[] = [
   { _id: "wf-acme-n8n-send-invoice", platform: "n8n", externalId: "3uYBw1cQ", client: "Acme Gym", name: "Send invoice", version: 1, vendors: ["stripe"], fieldPaths: [], nodes: [] },
   { _id: "wf-acme-make-renewal-reminder", platform: "make", externalId: "mk-1001", client: "Acme Gym", name: "Renewal reminder", version: 1, vendors: ["stripe"], fieldPaths: [], nodes: [] },
@@ -18,7 +20,7 @@ export const WORKFLOWS: Workflow[] = [
   { _id: "wf-kite-zapier-churn-survey", platform: "zapier", externalId: "zp-4003", client: "Kite SaaS", name: "Churn survey", version: 1, vendors: [], fieldPaths: [], nodes: [] },
 ];
 
-// TODO: wire GET /api/impacts — a workflow is at risk while an open impact names it.
+// Fixture; live, a workflow is at risk while an impact names it (WorkflowsPage).
 const AT_RISK: ReadonlySet<string> = new Set(["wf-acme-n8n-send-invoice", "wf-bloom-n8n-plan-invoice-to-xero", "wf-kite-make-mrr-to-google-sheets"]);
 
 /** What each automation does, in the client's words (#603). */
@@ -81,7 +83,7 @@ function Row({ w, risky, first }: { w: Workflow; risky: boolean; first: boolean 
 }
 
 /** Workflow list — platform, client and at-risk filters live in the URL so a filtered view is shareable. */
-export function Workflows({ workflows = WORKFLOWS, atRisk = AT_RISK }: { workflows?: Workflow[]; atRisk?: ReadonlySet<string> }) {
+export function Workflows({ workflows = WORKFLOWS, atRisk = AT_RISK, example = true }: { workflows?: Workflow[]; atRisk?: ReadonlySet<string>; example?: boolean }) {
   const [params, setParams] = useSearchParams();
   const platform = params.get("platform") ?? "";
   const client = params.get("client") ?? "";
@@ -105,7 +107,7 @@ export function Workflows({ workflows = WORKFLOWS, atRisk = AT_RISK }: { workflo
     <section>
       <h1 className={styles.title}>Workflows</h1>
       <p className={styles.lede}>
-        The automations Mend watches for the team. <span className={listStyles.ex}>Example data</span>
+        The automations Mend watches for the team.{example ? <> <span className={listStyles.ex}>Example data</span></> : null}
       </p>
       <div className={styles.filters}>
         <label className={styles.filter}>
@@ -151,4 +153,13 @@ export function Workflows({ workflows = WORKFLOWS, atRisk = AT_RISK }: { workflo
       )}
     </section>
   );
+}
+
+/** The /workflows route: the workspace's workflows and impacts, live over /api/events (#640). */
+export function WorkflowsPage() {
+  const { data: workflows, state } = useWorkflows(WORKFLOWS);
+  const { data: impacts, state: impactState, reload } = useImpacts([]);
+  useLive(reload);
+  const atRisk = impactState === "live" ? new Set(impacts.map((i) => i.workflowId)) : AT_RISK;
+  return <Workflows workflows={workflows} atRisk={atRisk} example={state === "fixture"} />;
 }

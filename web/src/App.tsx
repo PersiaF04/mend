@@ -19,7 +19,7 @@ import { Members } from "./routes/product/settings/members.tsx";
 import { Notifications } from "./routes/product/settings/notifications.tsx";
 import { ApprovalPolicy } from "./routes/product/settings/policy.tsx";
 import { SignIn } from "./routes/product/sign-in.tsx";
-import { Workflows } from "./routes/product/workflows.tsx";
+import { WorkflowsPage } from "./routes/product/workflows.tsx";
 import { Approve } from "./routes/demo/Approve.tsx";
 import { Approvals } from "./routes/demo/Approvals.tsx";
 import { Break } from "./routes/demo/Break.tsx";
@@ -68,7 +68,7 @@ const productRoutes = [
   { path: "/settings/notifications", name: "Notifications", element: <Notifications /> },
   { path: "/settings/policy", name: "Approval policy", element: <ApprovalPolicy /> },
   { path: "/sign-in", name: "Sign in", element: <SignIn /> },
-  { path: "/workflows", name: "Workflows", element: <Workflows /> },
+  { path: "/workflows", name: "Workflows", element: <WorkflowsPage /> },
 ];
 
 export function App() {
