@@ -31,10 +31,13 @@ describe("StageClocks", () => {
     expect(screen.queryByText(/vector \+ text/)).not.toBeInTheDocument();
   });
 
-  it("appends the measured query ms only when present", () => {
-    const { rerender } = render(<StageClocks timings={base} checkedAt={null} />);
+  it("appends the measured query ms when present", () => {
+    render(<StageClocks timings={base} checkedAt={null} />);
     expect(screen.getByText(/fix #fix-42 · 83 ms/)).toBeInTheDocument();
-    rerender(<StageClocks timings={{ ...base, second: { ...base.second!, queryMs: undefined } }} checkedAt={null} />);
+  });
+
+  it("omits the query ms when the engine didn't measure it", () => {
+    render(<StageClocks timings={{ ...base, second: { ...base.second!, queryMs: undefined } }} checkedAt={null} />);
     expect(screen.getByText(/fix #fix-42$/)).toBeInTheDocument();
     expect(screen.queryByText(/ ms$/)).not.toBeInTheDocument();
   });
