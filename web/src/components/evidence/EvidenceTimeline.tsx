@@ -47,10 +47,11 @@ function buildRows(events: StageEvent[], arrived: Map<string, number>): Row[] {
     if (e.stage === "matched") {
       const m = e.doc as Match;
       const score = m.score !== undefined ? ` · score ${m.score.toFixed(2)}` : "";
+      const took = m.workflowId ? elapsed(flagged.get(m.workflowId), at) : undefined;
       rows.push({
         id: `m-${m._id}`, state: "done",
         label: `Matched past fix${score}`,
-        meta: elapsed(flagged.get(m.workflowId!), at) && `matched in ${elapsed(flagged.get(m.workflowId!), at)}`,
+        meta: took ? `matched in ${took}` : undefined,
         doc: e.doc,
       });
     }
@@ -96,7 +97,8 @@ export function EvidenceTimeline({ events: given }: { events?: StageEvent[] }) {
   const toggle = (id: string) =>
     setOpen((prev) => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
 
