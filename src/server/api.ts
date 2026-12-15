@@ -11,6 +11,7 @@ import type { VendorChange } from "../core/types.ts";
 import { monitorDb, withServerTiming } from "../obs/timing.ts";
 import { createHandler } from "./app.ts";
 import { n8nWebhook } from "./ingest.ts";
+import { metricsRoutes, recordRequests } from "./metrics.ts";
 import type { Logger } from "./log.ts";
 import { createLimiter, mongoCounter, type CounterStore } from "./ratelimit/index.ts";
 import { productRouter } from "./routes/product.ts";
@@ -65,8 +66,12 @@ export async function createApi(db: Db, opts: ApiOptions) {
   // Mend's demo vendor (#637) is public like any vendor API; its admin toggle has its own token.
   const vendor = vendorRoutes({ db, env });
   const stage = stageRoutes({ db, env });
+  const metrics = metricsRoutes({ db, env });
+  const recordRequest = recordRequests({ db, env });
   monitorDb(db.client);
   const handler = withServerTiming(async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
+    recordRequest(req, res);
+    if (await metrics(req, res)) return;
     // The n8n webhook is served before the app, so ingest is limited here; the app limits everything else.
     if (req.url?.startsWith("/api/ingest") && (await limit(req, res))) return void opts.log("warn", "rate limited", { path: req.url });
     if (!(await webhook(req, res)) && !(await vendor(req, res)) && !(await stage(req, res))) await app(req, res);
