@@ -1,7 +1,8 @@
 import { Component, type ReactNode } from "react";
-import { ErrorState } from "./product/ErrorState.tsx";
+import { Link } from "react-router-dom";
+import styles from "./ErrorBoundary.module.css";
 
-/** Route-level crash catcher: shows a plain-words 500 with a retry that resets the tree. */
+/** Route-level crash catcher: shows a plain-words dead end with a way back. */
 export class ErrorBoundary extends Component<
   { children: ReactNode },
   { error: Error | null }
@@ -18,14 +19,28 @@ export class ErrorBoundary extends Component<
 
   private reset = () => this.setState({ error: null });
 
+  private reload = () => window.location.reload();
+
   override render() {
     if (this.state.error) {
       return (
-        <ErrorState
-          title="Something went wrong"
-          detail="This screen crashed. Try again — if it keeps happening, that's on us, not you."
-          onRetry={this.reset}
-        />
+        <section className={styles.state} role="alert">
+          <h2 className={styles.title}>Something broke</h2>
+          <p className={styles.hint}>
+            This screen crashed. Reloading usually fixes it — if it keeps happening, that's on us, not you.
+          </p>
+          <div className={styles.actions}>
+            <button type="button" className={styles.reload} onClick={this.reload}>
+              Reload the page
+            </button>
+            <button type="button" className={styles.retry} onClick={this.reset}>
+              Try again
+            </button>
+            <Link className={styles.home} to="/">
+              Back to home
+            </Link>
+          </div>
+        </section>
       );
     }
     return this.props.children;

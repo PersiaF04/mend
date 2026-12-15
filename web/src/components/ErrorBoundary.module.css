@@ -1,0 +1,93 @@
+/* Dead-end screen for a crashed route — same grammar as the 404: plain words,
+   one clear way forward, a quiet way home. */
+
+.state {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 64px 24px;
+  text-align: center;
+  border-top: 3px solid var(--torn);
+}
+
+.title {
+  font: 600 var(--fs-xl)/1.25 var(--sans);
+  color: var(--ink);
+}
+
+.hint {
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+  max-width: 44ch;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px 16px;
+  margin-top: 8px;
+}
+
+/* the main way out — the thread-filled primary from design/mend.css */
+.reload {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 14px 28px;
+  font: 600 var(--fs-md)/1 var(--sans);
+  color: var(--on-thread);
+  background: var(--thread);
+  border: 0;
+  border-radius: var(--r2);
+  cursor: pointer;
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    background var(--dur-hover);
+}
+.reload:hover {
+  background: var(--focus);
+}
+.reload:active {
+  transform: scale(0.97);
+}
+
+/* the softer fix: re-render the crashed tree without a full reload */
+.retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 14px 28px;
+  font: 600 var(--fs-md)/1 var(--sans);
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: var(--r2);
+  cursor: pointer;
+  box-shadow: inset 0 0 0 2px var(--rule);
+  transition:
+    box-shadow var(--dur-hover),
+    transform var(--dur-press) var(--ease-out);
+}
+.retry:hover {
+  box-shadow: inset 0 0 0 2px var(--ink-2);
+}
+.retry:active {
+  transform: scale(0.97);
+}
+
+/* a quiet way home — the textlink from design/mend.css */
+.home {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font: 600 var(--fs-sm) var(--sans);
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--thread);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
