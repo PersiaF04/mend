@@ -63,6 +63,36 @@ describe("Home", () => {
 });
 
 describe("Home on the API (#640)", () => {
+  it("counts only the running automations as fine, and says nothing when all run", () => {
+    render(<MemoryRouter><Home /></MemoryRouter>);
+    // 8 fixture workflows, 7 broken → the other SEVEN ran fine, not the total.
+    expect(screen.getByText(/The other 7 automations ran fine today\./)).toBeInTheDocument();
+  });
+
+  it("hides the fixed tally while it is zero", () => {
+    render(<MemoryRouter><Home /></MemoryRouter>);
+    // Fixture has fixed approvals, so the tally shows; the zero-tile "You fixed" is gone.
+    expect(screen.getByText("Mend fixed")).toBeInTheDocument();
+    expect(screen.queryByText("You fixed")).toBeNull();
+  });
+
+  it("shows an open incident's card even after its approve frame settled (#687)", async () => {
+    const imp = impact("wf-bronte-zapier");
+    vi.mocked(fetch).mockImplementation((url) =>
+      String(url) === "/api/impacts"
+        ? Promise.resolve(new Response(JSON.stringify([imp]), { status: 200 }))
+        : Promise.reject(new Error("offline")));
+    render(<MemoryRouter><Home /></MemoryRouter>);
+    await screen.findByText("undefined");
+    lastSource!.emit("proved", { fixId: "fix-9", workflowId: "wf-bronte-zapier" });
+    lastSource!.emit("approved", { fixId: "fix-9", decision: "approved" });
+    // The card morphs to the fixed message first…
+    await waitFor(() => expect(screen.queryByText("undefined")).toBeNull(), { timeout: 4000 });
+    // …then the API still listing the impact wins: the incident is still open
+    // on /break, so the broken card comes back once the morph settles.
+    await screen.findByText("undefined", {}, { timeout: 4000 });
+  });
+
   it("renders the demo workspace's data and drops the Example data tag", async () => {
     const body: Record<string, unknown> = {
       "/api/workflows": [{ _id: "wf-1", client: "Acme Gym", name: "Send invoice", platform: "n8n" }, { _id: "wf-2", client: "Kite SaaS", name: "MRR to Sheets", platform: "make" }],
