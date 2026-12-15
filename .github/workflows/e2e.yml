@@ -89,6 +89,15 @@ jobs:
         run: npx playwright test
         env:
           CI: "true"
+      # The React app specs (web/e2e) run on the Vite dev server via the workspace install.
+      - if: steps.web.outputs.ready
+        run: npm ci
+        working-directory: .
+      - if: steps.web.outputs.ready
+        run: npx playwright test
+        working-directory: web
+        env:
+          CI: "true"
       - uses: actions/upload-artifact@v4
         if: always() && steps.web.outputs.ready
         with:
@@ -96,4 +105,6 @@ jobs:
           path: |
             test/e2e/web/screenshots/
             test/e2e/web/playwright-report/
+            web/test-results/
+            web/playwright-report/
           if-no-files-found: ignore
