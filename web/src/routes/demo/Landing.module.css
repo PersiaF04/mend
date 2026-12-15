@@ -47,3 +47,92 @@
     font-size: var(--fs-4xl);
   }
 }
+
+/* #737 — three before→after proof rows; the counter animates only while the replay runs. */
+.rows {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-size: var(--fs-xs);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity var(--dur-land, 400ms) var(--ease-out, ease), transform var(--dur-land, 400ms) var(--ease-out, ease);
+}
+.row.in {
+  opacity: 1;
+  transform: none;
+}
+.date {
+  color: var(--ink-2);
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+.flip {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-family: var(--mono);
+}
+.before {
+  color: var(--ink-2);
+  text-decoration: line-through;
+  white-space: nowrap;
+}
+.arrow {
+  color: var(--ink-2);
+}
+.now {
+  color: var(--held);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.count {
+  margin: 14px 0 14px;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.count b {
+  color: var(--ink);
+  font-family: var(--mono);
+}
+.details {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+.details :global(.textlink) {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+@media (max-width: 520px) {
+  .flip {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .arrow {
+    display: none;
+  }
+  .now {
+    white-space: normal;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .row {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
