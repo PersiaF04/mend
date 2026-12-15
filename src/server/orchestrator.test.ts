@@ -42,3 +42,18 @@ test("a parked incident is found and decided by another instance (#514)", async 
   assert.equal((await b.incident(BASIL._id)).status, "waiting_for_approval");
   assert.equal((await b.decide(BASIL._id, { decision: "approved", by: "persia", channel: "app" })).status, "applied");
 });
+
+test("the incident thread carries its workspace when every impact shares one (#485)", async () => {
+  const threads: string[] = [];
+  const agent = { startIncident: async (_c: string, threadId = "") => (threads.push(threadId), { threadId, status: "waiting_for_approval" }), resume: async () => ({ threadId: "t", status: "x" }), getState: async () => ({ threadId: "t", status: "x" }) };
+  const incidents = memoryIncidents();
+  const put = incidents.put;
+  const refs: Array<{ workspaceId?: string }> = [];
+  incidents.put = async (ref) => (refs.push(ref), put(ref));
+  const impacts = matchImpacts(BASIL, WORKFLOWS);
+  await createOrchestrator({ analyze: async () => impacts.map((i) => ({ ...i, workspaceId: "ws_a" })), agent, incidents }).onChange(BASIL);
+  await createOrchestrator({ analyze: async () => impacts.map((i, n) => ({ ...i, workspaceId: n ? "ws_a" : "ws_b" })), agent, incidents }).onChange(BASIL);
+  assert.ok(threads[0]!.startsWith(`ws:ws_a/incident-${BASIL._id}-`), threads[0]);
+  assert.ok(threads[1]!.startsWith(`incident-${BASIL._id}-`), "shared across workspaces: untagged");
+  assert.deepEqual(refs.map((r) => r.workspaceId), ["ws_a", undefined]);
+});
