@@ -22,6 +22,7 @@ Go to Project → Settings → Environment Variables and add these for Productio
 | `ANTHROPIC_API_KEY` | optional; without it, fixes come from the rule-based drafts |
 | `MEND_TRIGGER_TOKEN` | protects shipping a change, approvals and the demo routes |
 | `N8N_WEBHOOK_SECRET` | the n8n Error Trigger sends it in a header |
+| `MEND_PHONE_LINK_KEY` | optional; signs the phone-approve links `POST /api/approvals/phone` accepts (unset: closed) |
 
 Generate each of the two tokens with `openssl rand -hex 32` and keep a copy in your password manager. Then redeploy (Deployments → ⋯ → Redeploy) so the functions pick them up.
 

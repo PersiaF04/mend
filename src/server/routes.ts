@@ -22,7 +22,9 @@ export interface Services {
   /** Lane 4: replay recorded runs through a naive or structural fix. */
   prove?(input: { workflowId: string; fix: "naive" | "structural" }): Promise<unknown>;
   /** Lane 5: approve a proof; returns the approval (with `fixId`). */
-  approve?(input: { proofId: string; by: string }): Promise<unknown>;
+  approve?(input: { proofId: string; by: string; channel?: "app" | "phone" }): Promise<unknown>;
+  /** #299: approve from a phone with a signed, single-use link instead of a session (phone.ts). */
+  phoneApprove?(input: { link: string; by: string }): Promise<unknown>;
   approvals?(): Promise<unknown[]>;
   /** Lane 7: inject the second, similar break; returns its failure id. */
   secondBreak?(): Promise<{ failureId: string }>;
@@ -70,6 +72,11 @@ export function serviceRoutes(s: Services, h: { send: Send; readJson(req: Incomi
       const login = h.guard(req);
       const b = await body(req);
       h.send(res, 201, await need("approve")({ proofId: str(b, "proofId"), by: by(login, b) }));
+    }],
+    ["POST", /^\/api\/approvals\/phone$/, async (req, res) => {
+      const b = await body(req); // public: the signed link is the credential
+      const who = typeof b.by === "string" && b.by ? b.by.slice(0, 64) : "phone";
+      h.send(res, 201, await need("phoneApprove")({ link: str(b, "link"), by: who }));
     }],
     ["GET", /^\/api\/approvals$/, async (_q, res) => h.send(res, 200, { approvals: await need("approvals")() })],
     ["POST", /^\/api\/demo\/second-break$/, async (req, res) => (h.guard(req), h.send(res, 202, await need("secondBreak")()))],

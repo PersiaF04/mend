@@ -63,7 +63,7 @@ export function createHandler(opts: AppOptions) {
     if (!who) throw new HttpError(401, "sign in first");
     return who.kind === "session" ? who.login : null;
   };
-  const PUBLIC = /^\/(healthz|readyz|api\/version|api\/slack\/interactions)$/;
+  const PUBLIC = /^\/(healthz|readyz|api\/version|api\/slack\/interactions|api\/approvals\/phone)$/;
 
   const routes: Route[] = [
     ["GET", /^\/api\/workflows$/, async (_q, res) => send(res, 200, await store.workflows())],
