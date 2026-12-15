@@ -22,12 +22,13 @@ const proofOf = (fix: Fix, n: number, failed = 0): Proof => ({
   passed: n - failed, failed, verdict: failed ? "red" : "green",
 });
 
-function world(o: { score?: number; failed?: number; rolledBack?: string[]; candidates?: Fix[] } = {}) {
+function world(o: { score?: number; failed?: number; rolledBack?: string[]; candidates?: Fix[]; vendor?: string } = {}) {
   const [events, applied, audits, notes]: [AutoFixEvent[], Fix[], string[], string[]] = [[], [], [], []];
   const deps: AutoFixDeps = {
     settings: { enabled: true, threshold: 0.85 },
     candidates: async () => (o.candidates ?? [past("fix-1")]).map((fix) => ({ fix, score: o.score ?? 0.93 })),
     history: async (id) => historyOf([{ decision: "approved", ...(o.rolledBack?.includes(id) && { rolledBackAt: at }) }]),
+    gateFacts: async () => ({ fixVendor: "stripe", failureVendor: o.vendor ?? "stripe", personApproval: { by: "Persia", at } }),
     prove: async (fix) => proofOf(fix, 50, o.failed),
     apply: async (fix) => (applied.push(fix), { approvalId: "ap-auto", ok: true }),
     audit: async (line) => void audits.push(line),
@@ -49,6 +50,19 @@ test("a close match to an approved fix, 50/50 proven, is applied with no one tap
   assert.match(w.notes[0]!, /^Mend fixed Bloom Dental · Map invoice to deal on its own/);
   const done = w.events[2]!;
   assert.deepEqual([done.message, done.approvalId, done.proof, done.workspaceId], ["Seen this before. Fixed, here's the proof.", "ap-auto", { proofId: "proof-fix-1@wf-bloom", passed: 50, total: 50 }, "ws-northlight"]);
+  assert.deepEqual([done.gate, done.autoApply, done.blockedBy], [{
+    sameVendor: true, sameFieldSignature: true, priorFixApprovedBy: "Persia", priorFixApprovedAt: at.toISOString(), proofOnThisWorkflow: "50/50", undoReady: true,
+  }, true, []]);
+});
+
+test("any closed gate check (#729) means no auto-apply: a person decides, with the gate on the event", async () => {
+  const w = world({ vendor: "hubspot" });
+  const out = await autoFix(failure, w.deps);
+  assert.equal(out.status, "needs-person");
+  assert.match(out.reason, /safety gate is closed \(sameVendor\)/);
+  const last = w.events.at(-1)!;
+  assert.deepEqual([last.step, last.gate?.sameVendor, last.autoApply, last.blockedBy], ["needs-person", false, false, ["sameVendor"]]);
+  assert.equal(w.applied.length + w.audits.length, 0);
 });
 
 test("a below-threshold match asks a person and applies nothing", async () => {
@@ -64,6 +78,7 @@ test("an incomplete proof (49/50) asks a person and applies nothing", async () =
   assert.equal((await autoFix(failure, w.deps)).status, "needs-person");
   assert.deepEqual(w.events.map((e) => e.step), ["matched", "proving", "needs-person"]);
   assert.deepEqual(w.events[2]!.proof, { proofId: "proof-fix-1@wf-bloom", passed: 49, total: 50 });
+  assert.deepEqual([w.events[2]!.gate?.proofOnThisWorkflow, w.events[2]!.blockedBy], ["49/50", ["proofOnThisWorkflow"]]);
   assert.equal(w.applied.length + w.audits.length, 0);
 });
 

@@ -16,6 +16,7 @@ import { postToSlack } from "../notify/slack/post.ts";
 import { tryRecordAudit } from "../product/audit.ts";
 import { DEMO_WORKSPACE_ID } from "../product/demo.ts";
 import { inputsFrom, proveFix } from "./proofs.ts";
+import { workspaceScope } from "./scope.ts";
 
 const cosine = (a: number[], b: number[]) => a.reduce((s, x, i) => s + x * (b[i] ?? 0), 0) / (Math.hypot(...a) * Math.hypot(...b) || 1);
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -61,6 +62,14 @@ export async function atlasAutoFix(failure: Failure, opts: { db: Db; embedder: E
       const root = fixId.split("@")[0]!;
       return historyOf(await c.approvals.find({ $or: [{ fixId: root }, { fixId: { $regex: `^${escape(root)}@` } }] }).toArray());
     },
+    async gateFacts(matched, f) {
+      const vendorOf = async (d: { vendor?: string; changeId?: string }) => d.vendor ?? (d.changeId ? (await c.vendorChanges.findOne({ _id: d.changeId }))?.vendor : undefined);
+      const person = await c.approvals.find({ fixId: matched._id.split("@")[0]!, decision: "approved", by: { $ne: "mend" }, channel: { $ne: "auto" } }).sort({ decidedAt: -1 }).limit(1).next();
+      return {
+        fixVendor: await vendorOf(matched), failureVendor: await vendorOf(f),
+        personApproval: person ? { by: person.by, at: person.decidedAt } : null,
+      };
+    },
     async prove(fix) {
       const { total: _t, red: _r, ...proof } = proveFix(fix, inputsFrom(await c.runs.find({ workflowId: fix.workflowId }).sort({ startedAt: 1 }).toArray()));
       await c.proofs.replaceOne({ _id: proof._id }, proof, { upsert: true }); // → "proved" over SSE
@@ -91,6 +100,14 @@ export async function atlasAutoFix(failure: Failure, opts: { db: Db; embedder: E
     },
     emit: async ({ _id, ...e }) => void (await c.autofixEvents.replaceOne({ _id }, e, { upsert: true })),
   };
+}
+
+/** The latest safety gate for an incident (#729), scoped to the caller's workspace (#291); {} until there is one. */
+export async function incidentGate(db: Db, changeId: string, ws?: string) {
+  const e = await collections(db).autofixEvents.find({ changeId, gate: { $exists: true }, ...workspaceScope(ws) }).sort({ at: -1 }).limit(1).next();
+  if (!e) return {};
+  const decision = { gate: e.gate, autoApply: e.autoApply, blockedBy: e.blockedBy };
+  return { ...decision, autofix: { step: e.step, failureId: e.failureId, approvalId: e.approvalId, ...decision } };
 }
 
 /** Runs the policy for one stored failure; never throws, so a break is still recorded for a person. */

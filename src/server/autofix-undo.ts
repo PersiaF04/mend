@@ -29,10 +29,13 @@ export const autoFixUndoRoutes: Route[] = [
       const undone = applied.every((r) => r.ok);
       if (undone) {
         const failure = fix.failureId ? await c.failures.findOne({ _id: fix.failureId }) : null;
+        // The gate stays on screen after an undo (#729), with undo spent: the fix can't be auto-applied again.
+        const prior = (await c.autofixEvents.findOne({ _id: `autofix-${fix.failureId}-auto-applied` })) as Partial<AutoFixEvent> | null;
+        const gated = prior?.gate && { changeId: prior.changeId, gate: { ...prior.gate, undoReady: false }, autoApply: false, blockedBy: ["undoReady" as const] };
         const event: Omit<AutoFixEvent, "_id"> = {
           ...(fix.workspaceId && { workspaceId: fix.workspaceId }), step: "undone", failureId: fix.failureId ?? "", workflowId: fix.workflowId,
           client: failure?.client ?? "", fixId: fix._id, matchedFixId: fix._id.split("@")[0], approvalId: approval._id,
-          threshold: (await loadAutoFix(ctx.db, session.ws)).threshold, message: "Undone. Mend won't reuse this fix on its own again.", at: ctx.now(),
+          threshold: (await loadAutoFix(ctx.db, session.ws)).threshold, message: "Undone. Mend won't reuse this fix on its own again.", at: ctx.now(), ...gated,
         };
         await c.autofixEvents.replaceOne({ _id: `autofix-${fix.failureId}-undone` }, event, { upsert: true });
         await recordAudit(ctx.db, { workspaceId: session.ws, actor: session.uid, action: "update", target: { type: "fix", id: fix._id }, detail: { text: `Undid Mend's auto-fix ${fix._id}`, approvalId: approval._id, rolledBack: true } });

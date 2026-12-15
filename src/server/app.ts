@@ -119,7 +119,7 @@ export function createHandler(opts: AppOptions) {
         send(res, 202, await store.shipChange({ _id: id }));
       },
     ],
-    ...serviceRoutes(opts.services ?? {}, { send, readJson, guard }),
+    ...serviceRoutes(opts.services ?? {}, { send, readJson, guard, ws }),
   ];
 
   return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
