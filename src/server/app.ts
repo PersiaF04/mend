@@ -71,7 +71,7 @@ export function createHandler(opts: AppOptions) {
     const who = caller(req, opts.triggerToken, opts.env);
     return who?.kind === "session" ? who.ws : undefined;
   };
-  const PUBLIC = /^\/(healthz|readyz|api\/version|api\/slack\/interactions)$/;
+  const PUBLIC = /^\/(healthz|readyz|api\/version|api\/slack\/interactions|api\/approvals\/phone)$/;
 
   const routes: Route[] = [
     ["GET", /^\/api\/workflows$/, async (req, res) => send(res, 200, await store.workflows(ws(req)))],
