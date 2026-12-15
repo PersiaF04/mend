@@ -70,4 +70,12 @@ describe("clients on the API (#640)", () => {
     expect(screen.queryByText("Acme Gym")).toBeNull();
     expect(screen.queryByText("Example data")).toBeNull();
   });
+  it("never mixes example clients with a live empty workflow list (bare names, Arya's clip)", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string) =>
+      url === "/api/clients" ? new Response("{}", { status: 500 }) : new Response("[]")));
+    at(<Clients />);
+    expect(await screen.findByText("Example data")).toBeInTheDocument();
+    expect(await screen.findByText("Acme Gym")).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem").length).toBeGreaterThan(3);
+  });
 });
