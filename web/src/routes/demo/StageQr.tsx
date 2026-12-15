@@ -19,6 +19,7 @@ export function StageQr() {
   return (
     <section className={styles.page}>
       <h1 className={styles.h1}>Scan to break it live</h1>
+      <p className={styles.lede}>Any phone camera works — no app to install.</p>
       {matrix ? (
         <svg className={styles.code} viewBox={`-4 -4 ${matrix.length + 8} ${matrix.length + 8}`} role="img" aria-label={`QR code for ${link}`}>
           <rect x="-4" y="-4" width={matrix.length + 8} height={matrix.length + 8} fill="var(--paper)" />
@@ -27,7 +28,7 @@ export function StageQr() {
       ) : (
         <p className={styles.err}>This slide needs its token — open /stage/qr?token=…</p>
       )}
-      <p className={styles.link}>{window.location.host}/stage/break</p>
+      <p className={styles.link}>or open {window.location.host}/stage/break</p>
     </section>
   );
 }
