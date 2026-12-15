@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useTheme } from "../../lib/theme.ts";
+import { apiBase } from "../../lib/api.ts";
 import { CommandPalette } from "../palette/CommandPalette.tsx";
 import styles from "./shell.module.css";
 
@@ -27,7 +28,7 @@ function useMe(): Me | null {
   const [me, setMe] = useState<Me | null>(null);
   const { pathname } = useLocation();
   useEffect(() => {
-    fetch("/api/me")
+    fetch(`${apiBase()}/api/me`, { credentials: "include" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`GET /api/me → ${r.status}`))))
       .then(setMe)
       .catch(() => setMe(null));
@@ -69,8 +70,9 @@ export function TopBar() {
   const [theme, setTheme] = useTheme();
 
   const switchWorkspace = async (workspaceId: string) => {
-    const r = await fetch("/api/session/workspace", {
+    const r = await fetch(`${apiBase()}/api/session/workspace`, {
       method: "POST",
+      credentials: "include",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ workspaceId }),
     });
@@ -79,7 +81,7 @@ export function TopBar() {
   };
 
   const signOut = async () => {
-    await fetch("/api/auth/signout", { method: "POST" });
+    await fetch(`${apiBase()}/api/auth/signout`, { method: "POST", credentials: "include" });
     window.location.assign("/sign-in");
   };
 

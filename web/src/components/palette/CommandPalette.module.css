@@ -66,3 +66,10 @@
 .item[data-disabled="true"] { color: var(--ink-2); }
 .meta { font-size: var(--fs-xs); color: var(--ink-2); }
 .empty { padding: 24px; text-align: center; font-size: var(--fs-sm); color: var(--ink-2); }
+
+/* Phone: the "K" hint is useless without a keyboard — keep the icon only. */
+@media (max-width: 900px) {
+  .kbd {
+    display: none;
+  }
+}
