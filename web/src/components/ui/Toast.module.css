@@ -1,0 +1,20 @@
+.toaster {
+  /* sonner unstyled — we own the look */
+}
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 14px;
+  background-color: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: var(--r2);
+  font: 400 var(--fs-sm)/1.4 var(--sans);
+  box-shadow: 0 4px 16px color-mix(in oklch, var(--sunk) 45%, transparent);
+}
+.ok { border-color: var(--held-edge); }
+.err { border-color: var(--torn-edge); }
+.icon { flex: none; margin-top: 2px; }
+.msg { flex: 1; }
