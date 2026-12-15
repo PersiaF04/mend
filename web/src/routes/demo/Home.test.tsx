@@ -78,10 +78,11 @@ describe("Home on the API (#640)", () => {
     expect(screen.getByText(/The other 7 automations ran fine today\./)).toBeInTheDocument();
   });
 
-  it("hides the fixed tally while it is zero", () => {
+  it("shows the watch numbers instead of a fixed tally (#705)", () => {
     render(<MemoryRouter><Home /></MemoryRouter>);
-    // Fixture has fixed approvals, so the tally shows; the zero-tile "You fixed" is gone.
-    expect(screen.getByText("Mend fixed")).toBeInTheDocument();
+    // The 0/0 tally is gone: the right column is what Mend checked today.
+    expect(screen.getByText(/runs checked today/)).toBeInTheDocument();
+    expect(screen.queryByText("Mend fixed")).toBeNull();
     expect(screen.queryByText("You fixed")).toBeNull();
   });
 
