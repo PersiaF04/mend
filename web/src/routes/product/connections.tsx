@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import type { Connection } from "@core/types";
 import { apiPost } from "../../lib/api.ts";
 import { useConnections } from "../../lib/hooks.ts";
+import { NewWorkspaceEmpty } from "../../components/product/NewWorkspaceEmpty.tsx";
 import styles from "./connections.module.css";
 
 /** The fields this list renders — a subset of what GET /api/connections returns. */
@@ -53,44 +53,39 @@ export function Connections() {
     }, 800);
   }
 
+  // A brand-new workspace — the API answered with no connections — gets the guided
+  // empty state as the whole page, so its heading is the only h1 (#258).
+  if (state === "live" && list.length === 0) return <NewWorkspaceEmpty />;
+
   return (
     <section className={styles.page}>
       <h1 className={styles.title}>Connections</h1>
       <p className={styles.lede}>The platforms your client workflows run on. Test a key to confirm Mend can still reach it.</p>
       {state !== "live" ? <p className={styles.note}>Example data — your connections will appear here once the API is reachable.</p> : null}
-      {list.length === 0 ? (
-        <div className={styles.empty}>
-          <p>No connections yet</p>
-          <Link className={styles.primary} to="/onboarding/connect">
-            Connect a platform
-          </Link>
-        </div>
-      ) : (
-        <ul className={styles.list}>
-          {list.map((c) => (
-            <li key={c._id} className={`${styles.card} ${styles[c.status]}`}>
-              <span className={`${styles.mark} ${styles[`mark_${c.platform}`]}`} aria-hidden="true">
-                {platformMark[c.platform]}
-              </span>
-              <div className={styles.meta}>
-                <h2 className={styles.platform}>{platformName[c.platform]}</h2>
-                <p className={styles.url}>{c.baseUrl}</p>
-                <p className={styles.key}>Key ending •••• {c.secretLast4}</p>
-                <p className={`${styles.pill} ${styles[`status_${c.status}`]}`}>{statusText[c.status]}</p>
-                {c.status === "error" && c.statusDetail ? <p className={styles.detail}>{c.statusDetail}</p> : null}
-              </div>
-              <button
-                type="button"
-                className={styles.secondary}
-                disabled={testing === c._id}
-                onClick={() => testConnection(c)}
-              >
-                {testing === c._id ? "Testing…" : c.status === "untested" ? "Test connection" : "Re-test"}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul className={styles.list}>
+        {list.map((c) => (
+          <li key={c._id} className={`${styles.card} ${styles[c.status]}`}>
+            <span className={`${styles.mark} ${styles[`mark_${c.platform}`]}`} aria-hidden="true">
+              {platformMark[c.platform]}
+            </span>
+            <div className={styles.meta}>
+              <h2 className={styles.platform}>{platformName[c.platform]}</h2>
+              <p className={styles.url}>{c.baseUrl}</p>
+              <p className={styles.key}>Key ending •••• {c.secretLast4}</p>
+              <p className={`${styles.pill} ${styles[`status_${c.status}`]}`}>{statusText[c.status]}</p>
+              {c.status === "error" && c.statusDetail ? <p className={styles.detail}>{c.statusDetail}</p> : null}
+            </div>
+            <button
+              type="button"
+              className={styles.secondary}
+              disabled={testing === c._id}
+              onClick={() => testConnection(c)}
+            >
+              {testing === c._id ? "Testing…" : c.status === "untested" ? "Test connection" : "Re-test"}
+            </button>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

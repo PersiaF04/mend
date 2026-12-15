@@ -53,4 +53,21 @@ describe("clients on the API (#640)", () => {
     expect(screen.queryByText("Acme Gym")).toBeNull();
     expect(screen.queryByText("Example data")).toBeNull();
   });
+
+  it("greets a brand-new workspace when the API returns no clients (#258)", async () => {
+    const body: Record<string, unknown> = {
+      "/api/clients": [],
+      "/api/workflows": [],
+      "/api/impacts": [],
+    };
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(body[url]))));
+    at(<Clients />);
+    // the guided empty state is the whole page — its heading is the only h1
+    expect(await screen.findByRole("heading", { name: "Nothing here yet" })).toBeInTheDocument();
+    const steps = screen.getAllByRole("listitem").map((li) => li.textContent);
+    expect(steps).toEqual(["Add a client", "Connect a platform", "Run your first scan"]);
+    expect(screen.getByRole("link", { name: "Add a client" })).toHaveAttribute("href", "/onboarding/client");
+    expect(screen.queryByText("Acme Gym")).toBeNull();
+    expect(screen.queryByText("Example data")).toBeNull();
+  });
 });
