@@ -10,6 +10,9 @@ import { AddClient } from "./routes/product/onboarding/client.tsx";
 import { CreateWorkspace } from "./routes/product/onboarding/workspace.tsx";
 import { FirstScan } from "./routes/product/onboarding/scan.tsx";
 import { DangerZone } from "./routes/product/settings/danger.tsx";
+import { NotFound } from "./routes/product/NotFound.tsx";
+import { ErrorBoundary } from "./components/ErrorBoundary.tsx";
+import { Profile } from "./routes/product/Profile.tsx";
 import { InviteLink } from "./routes/product/settings/invite.tsx";
 import { Notifications } from "./routes/product/settings/notifications.tsx";
 import { ApprovalPolicy } from "./routes/product/settings/policy.tsx";
@@ -52,6 +55,7 @@ const productRoutes = [
   { path: "/onboarding/connect", name: "Connect a platform", element: <Placeholder name="Connect a platform" /> },
   { path: "/onboarding/scan", name: "First scan", element: <FirstScan /> },
   { path: "/onboarding/workspace", name: "Create workspace", element: <CreateWorkspace /> },
+  { path: "/profile", name: "Profile", element: <Profile /> },
   { path: "/settings/danger", name: "Danger zone", element: <DangerZone /> },
   { path: "/settings/invite", name: "Invite link", element: <InviteLink /> },
   { path: "/settings/members", name: "Members", element: <Placeholder name="Members" /> },
@@ -82,6 +86,7 @@ export function App() {
         </nav>
       </header>
       <main id="main" className={styles.wrap}>
+        <ErrorBoundary>
         <Routes>
           {demoRoutes.map((r) => (
             <Route key={r.path} path={r.path} element={r.element} />
@@ -89,8 +94,9 @@ export function App() {
           {productRoutes.map((r) => (
             <Route key={r.path} path={r.path} element={r.element} />
           ))}
-          <Route path="*" element={<Placeholder name="Page not found" />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
+        </ErrorBoundary>
       </main>
     </div>
   );
