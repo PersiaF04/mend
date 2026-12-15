@@ -47,7 +47,7 @@ test("the stage loop: tap → bad run → proof → approve → patch published"
     // The phone proves the tap's 200 by ticking its first progress lines;
     // the projector keeps the judge's name on step 2's label — stable even as
     // later steps light up (the broke-it line itself scrolls away at step 3).
-    await expect(phone.getByText("On the big screen")).toBeVisible({ timeout: 10_000 });
+    await expect(phone.getByRole("heading", { name: "Field renamed." })).toBeVisible({ timeout: 10_000 });
     await expect(stage.getByRole("listitem", { name: /Break confirmed · Ava/ })).toBeVisible({ timeout: 20_000 });
 
     // The workflow's next run posts its report, signed like the Sign node does.
