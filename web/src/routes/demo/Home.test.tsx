@@ -42,13 +42,20 @@ describe("Home", () => {
     expect(screen.getByRole("link", { name: "See the fix" })).toBeInTheDocument();
   });
 
-  it("shows what Mend checked today: numbers, ticking line, recent chips, collapsed healthy", () => {
+  it("shows what Mend checked today as one sentence, plus the live rail and grouped activity", () => {
     render(<MemoryRouter><Home /></MemoryRouter>);
-    expect(screen.getByText(/runs checked today/)).toBeInTheDocument();
-    expect(screen.getByText(/outputs? checked ·/)).toBeInTheDocument();
+    expect(screen.getByText(/Mend checked/)).toBeInTheDocument();
+    expect(screen.getByText(/runs? and/)).toBeInTheDocument();
+    expect(screen.getByText(/outputs? today/)).toBeInTheDocument();
     expect(screen.getByText("0 wrong")).toBeInTheDocument();
     expect(screen.getByText(/Last checked/)).toBeInTheDocument();
-    expect(screen.getAllByText("output checked ✓")).toHaveLength(5); // demoWatch.recent chips
+    // The live rail (#810): newest runs on top, held/torn marks.
+    expect(screen.getByText("Mend is watching")).toBeInTheDocument();
+    expect(screen.getAllByText("held").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("torn")).toHaveLength(1); // the one bad fixture run
+    // Activity is grouped by automation: group names lead their run lists.
+    expect(screen.getAllByText(/Order pings/).length).toBeGreaterThanOrEqual(2); // rail entries + group head
+    expect(screen.getAllByText("output checked ✓")).toHaveLength(11); // ok fixture runs
     expect(screen.getByText(/healthy/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View all" })).toBeInTheDocument();
   });
@@ -64,7 +71,7 @@ describe("Home", () => {
     render(<MemoryRouter><Home /></MemoryRouter>);
     lastSource!.emit("proved", { fixId: "fix-1", workflowId: "wf-acme-n8n" });
     lastSource!.emit("approved", { fixId: "fix-1", decision: "approved" });
-    await waitFor(() => expect(screen.getByText("Acme Ltd")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Acme Ltd", { selector: ".good" })).toBeInTheDocument());
     await waitFor(() => expect(screen.getByRole("heading", { name: "Send invoice" })).toBeInTheDocument(), { timeout: 3000 });
     // Once the morph beat ends the settled workflow's card clears and the next need leads.
     await waitFor(() => expect(screen.getByRole("heading", { name: "Renewal alerts" })).toBeInTheDocument(), { timeout: 3000 });
@@ -80,8 +87,8 @@ describe("Home on the API (#640)", () => {
 
   it("shows the watch numbers instead of a fixed tally (#705)", () => {
     render(<MemoryRouter><Home /></MemoryRouter>);
-    // The 0/0 tally is gone: the right column is what Mend checked today.
-    expect(screen.getByText(/runs checked today/)).toBeInTheDocument();
+    // The 0/0 tally is gone: one sentence says what Mend checked today.
+    expect(screen.getByText(/Mend checked/)).toBeInTheDocument();
     expect(screen.queryByText("Mend fixed")).toBeNull();
     expect(screen.queryByText("You fixed")).toBeNull();
   });
