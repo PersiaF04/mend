@@ -58,3 +58,12 @@ test("#487: a string built from a removed read ('renew-' + undefined) counts as 
     assert.equal(green.verdict, "green", ok);
   }
 });
+
+test("#487: arithmetic on a removed read (undefined / 100 is NaN) counts as missing", () => {
+  const sub = [runs[0]!];
+  const [red] = judge(replay({ amount: { literal: Number.NaN } }, sub), sub, [{ kind: "notNull", field: "amount" }]);
+  assert.equal(red.verdict, "red");
+  assert.match(red.failures[0]!.message, /amount is NaN/);
+  const [zero] = judge(replay({ amount: { literal: 0 } }, sub), sub, [{ kind: "notNull", field: "amount" }]);
+  assert.equal(zero.verdict, "green", "0 is a real amount");
+});

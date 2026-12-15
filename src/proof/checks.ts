@@ -23,11 +23,13 @@ export interface RunVerdict extends ReplayResult {
 
 /**
  * A value that is missing, or a string built from one: `'renew-' + undefined` replays as
- * "renew-undefined", which would pass a plain null check while the run writes wrong data (#487).
+ * "renew-undefined" and `undefined / 100` as NaN; both would pass a plain null check while the
+ * run writes wrong data (#487).
  */
 const LEAKED = /(?:^|[^\w$])(?:undefined|null|NaN)(?![\w$])/;
-const missing = (value: unknown) => value == null || (typeof value === "string" && LEAKED.test(value));
-const shown = (value: unknown) => (typeof value === "string" ? JSON.stringify(value) : "null");
+const missing = (value: unknown) =>
+  value == null || Number.isNaN(value) || (typeof value === "string" && LEAKED.test(value));
+const shown = (value: unknown) => (typeof value === "string" ? JSON.stringify(value) : value == null ? "null" : String(value));
 
 function checkRun(check: Check, output: Record<string, unknown>, input: unknown): string | null {
   const value = output[check.field];
