@@ -8,6 +8,7 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:4173",
     viewport: { width: 390, height: 844 }, // product pages must work at 390px
+    colorScheme: "dark", // #469: goldens are shot in the app's native dark scheme
   },
   webServer: {
     command: "npm run dev -- --port 4173 --strictPort",
