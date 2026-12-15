@@ -79,6 +79,11 @@
 .sum { margin: 6px 0 0; color: var(--ink-2); font: 400 var(--fs-xs)/1.5 var(--sans); }
 .ex { font: 600 var(--fs-xs)/1 var(--sans); color: var(--on-thread); background: var(--ink-2); border-radius: var(--r1); padding: 2px 6px; white-space: nowrap; }
 .none { margin: 0; color: var(--ink-2); font: 400 var(--fs-sm)/1.5 var(--sans); }
+/* #882 — the newest run is the head of the thread: a slightly taller mark,
+   and a torn ending reads as a wider gap at a glance. */
+.head::before { height: 18px; }
+.head.stitch::before { height: 24px; }
+.head.torn::before, .head.torn::after { height: 38%; }
 @media (prefers-reduced-motion: reduce) {
   .enter { animation: none; }
   .tip { transition: none; }

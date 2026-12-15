@@ -46,7 +46,7 @@ export function RunThread({ runs, example }: { runs: ThreadRun[]; example?: bool
           return (
             <li key={`${r.at}-${i}`} className={styles.cell}>
               <span
-                className={`${styles.tick} ${styles[k]}${entering && i === sorted.length - 1 ? ` ${styles.enter}` : ""}`}
+                className={`${styles.tick} ${styles[k]}${i === sorted.length - 1 ? ` ${styles.head}` : ""}${entering && i === sorted.length - 1 ? ` ${styles.enter}` : ""}`}
                 role="img"
                 tabIndex={0}
                 aria-label={`${WORDS[k]}, ${when}${r.outputText ? `: ${r.outputText}` : ""}`}

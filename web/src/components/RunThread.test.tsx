@@ -31,6 +31,16 @@ describe("RunThread", () => {
     expect(screen.getByText("Example data")).toBeInTheDocument();
   });
 
+  it("marks the newest run as the head of the thread", () => {
+    const { container, rerender } = render(<RunThread runs={[run(0), run(1)]} />);
+    expect(container.querySelectorAll('[role="img"]')[1].className).toMatch(/head/);
+    rerender(<RunThread runs={[run(0), run(1), run(2, false)]} />);
+    const ticks = container.querySelectorAll('[role="img"]');
+    expect(ticks[2].className).toMatch(/head/);
+    expect(ticks[2].className).toMatch(/torn/);
+    expect(ticks[1].className).not.toMatch(/head/);
+  });
+
   it("slides only a run that arrives after mount", () => {
     const { container, rerender } = render(<RunThread runs={[run(0), run(1)]} />);
     rerender(<RunThread runs={[run(0), run(1), run(2)]} />);
