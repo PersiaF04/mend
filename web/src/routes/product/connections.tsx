@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import type { Connection } from "@core/types";
 import { apiPost } from "../../lib/api.ts";
 import { useConnections, useWorkflows } from "../../lib/hooks.ts";
+import { EmptyState } from "../../components/product/EmptyState.tsx";
 import { NewWorkspaceEmpty } from "../../components/product/NewWorkspaceEmpty.tsx";
 import styles from "./connections.module.css";
 
@@ -35,8 +36,20 @@ const statusText: Record<Row["status"], string> = {
 };
 
 // The API serializes dates as ISO strings; the fixture holds Date objects.
-const lastChecked = (at: Date | string | undefined) =>
-  at ? `Last checked ${new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : "Not checked yet";
+// Recent checks read relative ("just now", "3 minutes ago"); past a week the
+// absolute date says more than "9 days ago".
+const ago = (n: number, unit: string) => `Checked ${n} ${unit}${n === 1 ? "" : "s"} ago`;
+const lastChecked = (at: Date | string | undefined) => {
+  if (!at) return "Not checked yet";
+  const mins = Math.max(0, Math.floor((Date.now() - new Date(at).getTime()) / 60_000));
+  if (mins < 1) return "Checked just now";
+  if (mins < 60) return ago(mins, "minute");
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return ago(hours, "hour");
+  const days = Math.floor(hours / 24);
+  if (days < 7) return ago(days, "day");
+  return `Last checked ${new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`;
+};
 
 export function Connections() {
   const { data, state } = useConnections<Row>(fixtureRows);
@@ -60,20 +73,37 @@ export function Connections() {
     }, 800);
   }
 
-  // A brand-new workspace — the API answered with no connections — gets the guided
-  // empty state as the whole page, so its heading is the only h1 (#258).
-  if (state === "live" && list.length === 0) return <NewWorkspaceEmpty />;
+  // A brand-new workspace — the API answered with no connections and no
+  // automations — gets the guided steps as the whole page (#258). A workspace
+  // already running workflows just needs its first key, so it keeps this page's
+  // heading and gets the connection-specific empty state instead.
+  if (state === "live" && list.length === 0) {
+    if (workflows.length === 0) return <NewWorkspaceEmpty />;
+    return (
+      <section className={styles.page}>
+        <h1 className={styles.title}>Connections</h1>
+        <EmptyState
+          title="No platforms connected yet"
+          hint="The n8n, Make or Zapier accounts your automations run on will appear here. Connect one and Mend can check its key still works."
+          action={{ label: "Connect a platform", to: "/onboarding/connect" }}
+        />
+      </section>
+    );
+  }
 
   return (
     <section className={styles.page}>
       <h1 className={styles.title}>Connections</h1>
       <p className={styles.lede}>The platforms your client workflows run on. Test a key to confirm Mend can still reach it.</p>
-      {state !== "live" ? <p className={styles.note}>Example data — your connections will appear here once the API is reachable.</p> : null}
+      {/* The fixture renders while the API is being checked, so only call it
+          "Example data" once the API has actually proved unreachable. */}
+      {state === "fixture" ? <p className={styles.noteTag}>Example data — your connections will appear here once the API is reachable.</p> : null}
+      {state === "loading" ? <p className={styles.note}>Checking your workspace…</p> : null}
       <ul className={styles.list}>
         {list.map((c) => {
           const autos = workflows.filter((w) => w.platform === c.platform);
           return (
-          <li key={c._id} className={`${styles.card} ${styles[c.status]}`}>
+          <li key={c._id} className={`${styles.card} ${styles[c.status]}`} aria-busy={testing === c._id || undefined}>
             <span className={`${styles.mark} ${styles[`mark_${c.platform}`]}`} aria-hidden="true">
               {platformMark[c.platform]}
             </span>
@@ -84,11 +114,15 @@ export function Connections() {
               <p className={styles.url}>{c.baseUrl}</p>
               <p className={styles.key}>Key ending •••• {c.secretLast4}</p>
               <p className={styles.checked}>
-                {testing === c._id ? "Testing…" : lastChecked(c.testedAt)}
+                {lastChecked(c.testedAt)}
                 {" · "}
                 {autos.length ? <Link to="/workflows" className={styles.autoLink}>{`${autos.length} automation${autos.length === 1 ? "" : "s"} uses it`}</Link> : "No automations use it yet"}
               </p>
-              <p className={`${styles.pill} ${styles[`status_${c.status}`]}`} role="status">{statusText[c.status]}</p>
+              {/* The pill is the polite live region: it announces the in-flight
+                  test as well as the result. */}
+              <p className={`${styles.pill} ${testing === c._id ? styles.status_testing : styles[`status_${c.status}`]}`} role="status">
+                {testing === c._id ? "Testing…" : statusText[c.status]}
+              </p>
               {c.status === "error" && c.statusDetail ? <p className={styles.detail}>{c.statusDetail}</p> : null}
             </div>
             <button
