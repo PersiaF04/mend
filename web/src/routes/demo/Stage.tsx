@@ -112,6 +112,7 @@ export function Stage() {
 
   return (
     <section className={styles.page}>
+      <p className={styles.mark} aria-hidden="true">Mend</p>
       <ol className={styles.strip} aria-label="Where the demo is">
         {([
           ["LIVE", state === "live", state === "live" ? "events connected" : "connecting…"],
@@ -133,7 +134,7 @@ export function Stage() {
       <div className={styles.story} key={resetKey}>
         <h1 className={styles.h1}>{heading}</h1>
 
-        <FlowCanvas nodes={nodes} failEdge={flagged.length || fixed ? 2 : 0} note="This is where the customer name went missing." />
+        <FlowCanvas nodes={nodes} failEdge={flagged.length || fixed ? 2 : 0} note={flagged.length ? "This is where the customer name went missing." : ""} />
 
         <div className={styles.beat}>
           <div className={styles.msgCard}>
