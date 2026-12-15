@@ -43,7 +43,7 @@ interface Frame { id?: string; event?: string; data?: string }
 /** Opens /api/events, reads `count` frames that carry data, then disconnects. */
 async function readFrames(count: number, lastEventId?: string, during?: () => Promise<void>): Promise<Frame[]> {
   const ctl = new AbortController();
-  const res = await fetch(`${base}/api/events`, { signal: ctl.signal, headers: lastEventId ? { "last-event-id": lastEventId } : {} });
+  const res = await fetch(`${base}/api/events`, { signal: ctl.signal, headers: { authorization: `Bearer ${token}`, ...(lastEventId ? { "last-event-id": lastEventId } : {}) } });
   assert.equal(res.headers.get("content-type"), "text/event-stream");
   const frames: Frame[] = [];
   const decoder = new TextDecoder();
