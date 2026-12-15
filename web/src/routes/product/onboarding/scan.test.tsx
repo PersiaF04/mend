@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { loadProgress, saveProgress } from "./progress.ts";
 import { FirstScan } from "./scan.tsx";
 
 const PHASES = [
@@ -26,6 +27,7 @@ const renderScan = () =>
 describe("onboarding step 4 — first scan", () => {
   afterEach(() => {
     cleanup();
+    localStorage.clear();
     vi.useRealTimers();
   });
 
@@ -51,9 +53,11 @@ describe("onboarding step 4 — first scan", () => {
     expect(screen.queryByText("pending")).not.toBeInTheDocument();
   });
 
-  it('"See the fix" navigates to the client detail page', async () => {
+  it('"See the fix" clears saved progress and navigates to the client detail page', async () => {
+    saveProgress({ step: 4 });
     renderScan();
     fireEvent.click(await screen.findByRole("button", { name: "See the fix" }, { timeout: 5000 }));
     expect(await screen.findByRole("heading", { name: "Client detail" })).toBeInTheDocument();
+    expect(loadProgress()).toBeNull();
   });
 });

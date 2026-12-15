@@ -2,8 +2,12 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 import { AddClient } from "./client.tsx";
+import { loadProgress } from "./progress.ts";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 const at = () =>
   render(
@@ -56,10 +60,13 @@ describe("onboarding step 2 — add a client", () => {
     fill("Contact email", "sam@brightline.test");
     fireEvent.click(screen.getByRole("button", { name: "Add client" }));
     expect(screen.getByText("Connect a platform")).toBeInTheDocument();
+    expect(loadProgress()).toEqual({ step: 3 });
 
     unmount();
+    localStorage.clear();
     at();
     fireEvent.click(screen.getByRole("link", { name: "Skip for now" }));
     expect(screen.getByText("Connect a platform")).toBeInTheDocument();
+    expect(loadProgress()).toEqual({ step: 3 });
   });
 });

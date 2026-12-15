@@ -8,6 +8,7 @@
   border: 1px solid var(--rule);
   border-radius: var(--r3);
   padding: 12px 16px;
+  margin-bottom: 24px;
 }
 
 .text {
