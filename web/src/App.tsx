@@ -88,7 +88,7 @@ export function App() {
         </Routes>
         </ErrorBoundary>
       </main>
-      <BottomNav />
+      <BottomNav exclude={demoRoutes.map((r) => r.path)} />
     </div>
   );
 }
