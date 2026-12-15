@@ -20,3 +20,11 @@ test("generated OpenAPI spec is valid 3.1.0 with core schemas and routes", () =>
     assert.ok(spec.paths[route], `missing path ${route}`);
   }
 });
+
+test("the analytics and report endpoints are in the spec, behind the session cookie (#410)", () => {
+  const spec = buildOpenApiSpec() as { paths: Record<string, { get?: { security?: unknown[] } }>; components: { schemas: Record<string, unknown> } };
+  for (const route of ["/api/stats/overview", "/api/clients/{id}/reliability", "/api/clients/{id}/report", "/api/vendors/upcoming"]) {
+    assert.deepEqual(spec.paths[route]?.get?.security, [{ sessionCookie: [] }], route);
+  }
+  for (const name of ["StatsOverview", "ClientReliability", "ClientReport", "UpcomingVendorChanges"]) assert.ok(spec.components.schemas[name], name);
+});

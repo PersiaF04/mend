@@ -8,6 +8,10 @@ components:
     bearerAuth:
       type: http
       scheme: bearer
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: mend_session
   schemas:
     Workflow:
       type: object
@@ -869,6 +873,348 @@ components:
       required:
         - failureId
       additionalProperties: false
+    StatsOverview:
+      type: object
+      properties:
+        workflowsGuarded:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        breaksCaughtBeforeCustomers:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        breaksTotal:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        meanMinutesToProvenFix:
+          anyOf:
+            - type: number
+              minimum: 0
+            - type: "null"
+        hoursSaved:
+          type: number
+          minimum: 0
+        hoursSavedBasis:
+          type: string
+        runs90d:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        uptime90d:
+          type: number
+          minimum: 0
+          maximum: 1
+        series:
+          type: array
+          items:
+            type: object
+            properties:
+              day:
+                type: string
+                format: date-time
+              runs:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              failed:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              uptime:
+                type: number
+                minimum: 0
+                maximum: 1
+              uptime7d:
+                type: number
+                minimum: 0
+                maximum: 1
+            required:
+              - day
+              - runs
+              - failed
+              - uptime
+              - uptime7d
+            additionalProperties: false
+      required:
+        - workflowsGuarded
+        - breaksCaughtBeforeCustomers
+        - breaksTotal
+        - meanMinutesToProvenFix
+        - hoursSaved
+        - hoursSavedBasis
+        - runs90d
+        - uptime90d
+        - series
+      additionalProperties: false
+    ClientReliability:
+      type: object
+      properties:
+        clientId:
+          type: string
+          minLength: 1
+        uptime90d:
+          type: number
+          minimum: 0
+          maximum: 1
+        runs90d:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        series:
+          type: array
+          items:
+            type: object
+            properties:
+              day:
+                type: string
+                format: date-time
+              runs:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              failed:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              uptime:
+                type: number
+                minimum: 0
+                maximum: 1
+              uptime7d:
+                type: number
+                minimum: 0
+                maximum: 1
+            required:
+              - day
+              - runs
+              - failed
+              - uptime
+              - uptime7d
+            additionalProperties: false
+        incidents:
+          type: array
+          items:
+            type: object
+            properties:
+              vendor:
+                type: string
+              change:
+                type: string
+              workflow:
+                type: string
+              platform:
+                type: string
+                enum:
+                  - n8n
+                  - make
+                  - zapier
+              detectedAt:
+                type: string
+                format: date-time
+              minutesToProvenFix:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              caughtBeforeCustomers:
+                type: boolean
+              failedRuns:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              fixedBy:
+                type: string
+                minLength: 1
+              approvedBy:
+                type: string
+                minLength: 1
+            required:
+              - vendor
+              - change
+              - workflow
+              - platform
+              - detectedAt
+              - minutesToProvenFix
+              - caughtBeforeCustomers
+              - failedRuns
+              - fixedBy
+              - approvedBy
+            additionalProperties: false
+      required:
+        - clientId
+        - uptime90d
+        - runs90d
+        - series
+        - incidents
+      additionalProperties: false
+    ClientReport:
+      type: object
+      properties:
+        client:
+          type: object
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+          required:
+            - id
+            - name
+          additionalProperties: false
+        month:
+          type: string
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        from:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+        to:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+        stats:
+          type: object
+          properties:
+            workflowsWatched:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            runsWatched:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            breaksCaughtBefore:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            breaksAfter:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            silentBreaksCaught:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            badRecordsAfterFix:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+          required:
+            - workflowsWatched
+            - runsWatched
+            - breaksCaughtBefore
+            - breaksAfter
+            - silentBreaksCaught
+            - badRecordsAfterFix
+          additionalProperties: false
+        fixesProven:
+          type: array
+          items:
+            type: object
+            properties:
+              workflow:
+                type: string
+              summary:
+                type: string
+              replayed:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              passed:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              approvedBy:
+                type: string
+              approvedAt:
+                type: string
+                format: date-time
+                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+            required:
+              - workflow
+              - summary
+              - replayed
+              - passed
+              - approvedBy
+              - approvedAt
+            additionalProperties: false
+        generatedAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+      required:
+        - client
+        - month
+        - from
+        - to
+        - stats
+        - fixesProven
+        - generatedAt
+      additionalProperties: false
+    UpcomingVendorChanges:
+      type: object
+      properties:
+        withinDays:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 9007199254740991
+        changes:
+          type: array
+          items:
+            type: object
+            properties:
+              vendor:
+                type: string
+              changeId:
+                type: string
+                minLength: 1
+              deadline:
+                type: string
+              daysLeft:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              source:
+                type: string
+              precision:
+                type: string
+                const: month
+              approx:
+                type: boolean
+              workflowsUsingVendor:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+            required:
+              - vendor
+              - changeId
+              - deadline
+              - daysLeft
+              - source
+              - workflowsUsingVendor
+            additionalProperties: false
+      required:
+        - withinDays
+        - changes
+      additionalProperties: false
+    ProductError:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+          required:
+            - code
+            - message
+          additionalProperties: false
+      required:
+        - error
+      additionalProperties: false
 paths:
   /healthz:
     get:
@@ -934,7 +1280,8 @@ paths:
   /api/failures/{id}:
     get:
       parameters: &a1
-        - name: id
+        - &a6
+          name: id
           in: path
           required: true
           schema:
@@ -1169,3 +1516,98 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /api/stats/overview:
+    get:
+      security: &a3
+        - sessionCookie: []
+      responses:
+        "200":
+          description: "The workspace's 90 days: breaks caught, hours saved, daily uptime"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatsOverview"
+        "401": &a4
+          description: No session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductError"
+        "403": &a5
+          description: Not a member of this workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductError"
+  /api/clients/{id}/reliability:
+    get:
+      security: *a3
+      parameters: *a1
+      responses:
+        "200":
+          description: One client's 90-day uptime and recent breaks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientReliability"
+        "401": *a4
+        "403": *a5
+        "404":
+          description: No such client in this workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductError"
+  /api/clients/{id}/report:
+    get:
+      security: *a3
+      parameters:
+        - *a6
+        - name: month
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^\d{4}-(0[1-9]|1[0-2])$
+      responses:
+        "200":
+          description: The client's monthly proof report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientReport"
+        "400":
+          description: month must be YYYY-MM
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductError"
+        "401": *a4
+        "403": *a5
+        "404":
+          description: No such client in this workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductError"
+  /api/vendors/upcoming:
+    get:
+      security: *a3
+      parameters:
+        - name: days
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 730
+            default: 180
+      responses:
+        "200":
+          description: Dated vendor deadlines ahead, soonest first
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpcomingVendorChanges"
+        "401": *a4
+        "403": *a5

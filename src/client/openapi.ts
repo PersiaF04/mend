@@ -5,13 +5,17 @@ import { stringify } from "yaml";
 import { z, type ZodType } from "zod";
 import {
   ApprovalSchema,
+  ClientReliabilitySchema,
   FailureSchema,
   FixSchema,
   ImpactSchema,
   ProofSchema,
+  StatsOverviewSchema,
+  UpcomingVendorChangesSchema,
   VendorChangeSchema,
   WorkflowSchema,
 } from "../core/types.ts";
+import { ReportModelSchema } from "../report/model.ts";
 import { readVersion } from "../version.ts";
 
 export const SPEC_PATH = new URL("../../docs/api/openapi.yaml", import.meta.url);
@@ -48,6 +52,11 @@ const SCHEMAS: Record<string, ZodType> = {
   ApproveRequest: z.object({ proofId: z.string().min(1), by: z.string().optional() }),
   DecisionRequest: z.object({ approved: z.boolean(), by: z.string().optional() }),
   SecondBreakResponse: z.object({ failureId: z.string() }),
+  StatsOverview: StatsOverviewSchema,
+  ClientReliability: ClientReliabilitySchema,
+  ClientReport: ReportModelSchema,
+  UpcomingVendorChanges: UpcomingVendorChangesSchema,
+  ProductError: z.object({ error: z.object({ code: z.string(), message: z.string() }) }),
 };
 
 function toSchema(schema: ZodType): Record<string, unknown> {
@@ -72,13 +81,20 @@ const res = (description: string, schema: Record<string, unknown>) => ({ descrip
 const err = (description: string) => res(description, ref("Error"));
 const idParam = [{ name: "id", in: "path", required: true, schema: { type: "string" } }];
 const auth = [{ bearerAuth: [] }];
+/** The product API (#149): a signed session cookie, scoped to the session's workspace. */
+const session = [{ sessionCookie: [] }];
+const productErr = (description: string) => res(description, ref("ProductError"));
+const sessionErrors = { "401": productErr("No session"), "403": productErr("Not a member of this workspace") };
 
 export function buildOpenApiSpec(): Record<string, unknown> {
   const schemas = Object.fromEntries(Object.entries(SCHEMAS).map(([k, s]) => [k, toSchema(s)]));
   return {
     openapi: "3.1.0",
     info: { title: "Mend API", version: readVersion() },
-    components: { securitySchemes: { bearerAuth: { type: "http", scheme: "bearer" } }, schemas },
+    components: {
+      securitySchemes: { bearerAuth: { type: "http", scheme: "bearer" }, sessionCookie: { type: "apiKey", in: "cookie", name: "mend_session" } },
+      schemas,
+    },
     paths: {
       "/healthz": { get: { responses: { "200": res("Healthy", ref("Health")) } } },
       "/readyz": { get: { responses: { "200": res("Ready", ref("Health")), "503": res("Unavailable", ref("Health")) } } },
@@ -134,6 +150,35 @@ export function buildOpenApiSpec(): Record<string, unknown> {
           parameters: idParam,
           requestBody: { required: true, ...json(ref("DecisionRequest")) },
           responses: { "200": res("Decision applied", { type: "object" }), "401": err("Unauthorized") },
+        },
+      },
+      "/api/stats/overview": {
+        get: { security: session, responses: { "200": res("The workspace's 90 days: breaks caught, hours saved, daily uptime", ref("StatsOverview")), ...sessionErrors } },
+      },
+      "/api/clients/{id}/reliability": {
+        get: {
+          security: session,
+          parameters: idParam,
+          responses: { "200": res("One client's 90-day uptime and recent breaks", ref("ClientReliability")), ...sessionErrors, "404": productErr("No such client in this workspace") },
+        },
+      },
+      "/api/clients/{id}/report": {
+        get: {
+          security: session,
+          parameters: [...idParam, { name: "month", in: "query", required: false, schema: { type: "string", pattern: "^\\d{4}-(0[1-9]|1[0-2])$" } }],
+          responses: {
+            "200": res("The client's monthly proof report", ref("ClientReport")),
+            "400": productErr("month must be YYYY-MM"),
+            ...sessionErrors,
+            "404": productErr("No such client in this workspace"),
+          },
+        },
+      },
+      "/api/vendors/upcoming": {
+        get: {
+          security: session,
+          parameters: [{ name: "days", in: "query", required: false, schema: { type: "integer", minimum: 1, maximum: 730, default: 180 } }],
+          responses: { "200": res("Dated vendor deadlines ahead, soonest first", ref("UpcomingVendorChanges")), ...sessionErrors },
         },
       },
     },
