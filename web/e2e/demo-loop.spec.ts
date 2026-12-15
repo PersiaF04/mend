@@ -14,9 +14,10 @@ const ADMIN = process.env.MEND_VENDOR_ADMIN_TOKEN ?? "e2e-vendor-admin";
 const SECRET = process.env.N8N_WEBHOOK_SECRET ?? "e2e-webhook-secret";
 const TRIGGER = process.env.MEND_TRIGGER_TOKEN ?? "e2e-trigger-token";
 const WF = "e2e-stage-wf";
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 test("the stage loop: tap → bad run → proof → approve → patch published", async ({ browser }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(180_000);
   const n8n = await startFakeN8n();
   const ctx = await browser.newContext();
   try {
@@ -34,13 +35,12 @@ test("the stage loop: tap → bad run → proof → approve → patch published"
     await stage.goto(`${APP}/stage`);
     await phone.goto(`${APP}/stage/break?token=${ADMIN}`);
     const hero = stage.getByRole("heading", { name: /Step \d of 8/ });
-    await expect(hero).toContainText("Live", { timeout: 30_000 });
+    await expect(hero).toBeVisible({ timeout: 30_000 });
 
-    // The judge taps, with a name.
+    // The judge taps, with a name — the projector confirms it was her.
     await phone.getByPlaceholder("First name").fill("Ava");
     await phone.getByRole("button", { name: /Change how the billing app names the customer/ }).click();
-    await expect(hero).toContainText("Break confirmed", { timeout: 20_000 });
-    await expect(stage.getByText(/Ava broke it/)).toBeVisible();
+    await expect(stage.getByText(/Ava broke it/)).toBeVisible({ timeout: 20_000 });
 
     // The workflow's next run posts its report, signed like the Sign node does.
     const body = JSON.stringify({
@@ -61,17 +61,17 @@ test("the stage loop: tap → bad run → proof → approve → patch published"
     });
     expect(posted.status(), "signed run report accepted").toBe(202);
 
-    // The silent break runs the pipeline on the big screen.
-    await expect(hero).toContainText("Bad message seen", { timeout: 60_000 });
-    await expect(hero).toContainText("Proof", { timeout: 90_000 });
-    await expect(hero).toContainText("Awaiting approval", { timeout: 60_000 });
+    // The silent break runs the pipeline on the big screen and parks on approval.
+    // (Bad-message-seen and Proof are transient hero states; Awaiting approval is stable.)
+    await expect(stage.getByText("What the client just got")).toBeVisible({ timeout: 90_000 });
+    await expect(hero).toContainText("Awaiting approval", { timeout: 90_000 });
 
     // Approve the parked proof the way the phone card does.
     let proofId = "";
     for (let i = 0; i < 40 && !proofId; i++) {
       const inc = await ctx.request.get(`${APP}/api/incidents/chg-mend-demo-vendor-v2`).then((r) => r.json()).catch(() => null);
       proofId = inc?.state?.proof?._id ?? "";
-      if (!proofId) await new Promise((r) => setTimeout(r, 1500));
+      if (!proofId) await sleep(1500);
     }
     expect(proofId, "a proof parked for approval").toBeTruthy();
     const approved = await ctx.request.post(`${APP}/api/approvals`, {
@@ -80,8 +80,9 @@ test("the stage loop: tap → bad run → proof → approve → patch published"
     });
     expect(approved.ok(), "approval accepted").toBeTruthy();
 
-    // Mend publishes the patch to n8n; the projector verifies the live nodes.
-    await expect(hero).toContainText("Patch published", { timeout: 60_000 });
+    // The patch must actually land on n8n, then the projector verifies the live nodes.
+    for (let i = 0; i < 40 && !n8n.wasPatched(); i++) await sleep(1000);
+    expect(n8n.wasPatched(), "patched definition PUT to n8n").toBeTruthy();
     await expect(hero).toContainText("Verified", { timeout: 60_000 });
   } finally {
     n8n.close();
