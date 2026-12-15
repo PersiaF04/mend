@@ -1,0 +1,43 @@
+/* #729 — the auto-fix gate: the five checks, answered before anyone asks. */
+.card {
+  padding: 14px 16px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r3);
+  background: var(--surface);
+  min-width: 0;
+}
+.ok {
+  margin: 0 0 8px;
+  font: 700 var(--fs-sm) var(--sans);
+  color: var(--held-edge);
+}
+.needs {
+  margin: 0 0 8px;
+  font: 700 var(--fs-sm) var(--sans);
+  color: var(--torn-edge);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chip, .chipOff {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font: 600 var(--fs-xs) var(--mono);
+  white-space: nowrap;
+}
+.chip {
+  color: var(--held-edge);
+  background: var(--held-bg);
+  border: 1px solid var(--held-edge);
+}
+.chipOff {
+  color: var(--ink-2);
+  background: transparent;
+  border: 1px dashed var(--rule);
+  text-decoration: line-through;
+}
