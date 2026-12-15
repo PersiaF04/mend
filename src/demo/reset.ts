@@ -9,6 +9,7 @@ import type { EmbeddingAdapter } from "../adapters/types.ts";
 import { COLLECTIONS, collections, ensureIndexes } from "../core/db.ts";
 import { generateFixtures } from "../core/fixtures-runs.ts";
 import { DEMO_WORKSPACE_ID } from "../product/demo.ts";
+import { demoRuns } from "./history.ts";
 import { seedDemoProduct } from "../product/seed.ts";
 
 /** Docs the reset may delete: the demo workspace's, or untagged demo-path writes. */
@@ -53,7 +54,7 @@ export async function resetDemo(db: Db, embedder: Pick<EmbeddingAdapter, "embed"
     c.workflows.bulkWrite(upsert(f.workflows.map(tag))),
     c.vendorChanges.bulkWrite(upsert(f.vendorChanges.map(tag))),
     c.fixes.bulkWrite(upsert(fixes)),
-    c.runs.insertMany(f.runs.map((r) => ({ ...tag(r), seeded: true }))), // labelled as example data (#705)
+    c.runs.insertMany(demoRuns(new Date(started))), // relative to now, with posted text, labelled as example data (#705, #723)
   ]);
   await seedDemoProduct(db);
   const searchable = search && (await untilSearchable(db, fixIds.length, opts.searchWaitMs ?? 6_000));
