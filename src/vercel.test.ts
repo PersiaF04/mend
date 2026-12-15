@@ -7,11 +7,10 @@ import { readFileSync } from "node:fs";
 type Rewrite = { source: string; destination: string };
 const config = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8")) as {
   rewrites: Rewrite[];
-  ignoreCommand: string;
   git: { deploymentEnabled: Record<string, boolean> };
 };
 const API = "/api/[...path]";
-const SPA = "/app.html";
+const SPA = "/"; // the React app at / (#632); cleanUrls makes /index.html a redirect (#683)
 
 // Enough of path-to-regexp for the sources in vercel.json: literals, `:name*` and `:name(regex)`.
 function toRegExp(source: string): RegExp {
@@ -51,8 +50,8 @@ test("first-match routing sends API paths to the function and the rest to the SP
   }
 });
 
-test("deploy gating stays as it was", () => {
-  assert.match(config.ignoreCommand, /\\\[deploy\\\]/);
+test("every merge to main deploys; agent branches don't (#600)", () => {
+  assert.equal((config as Record<string, unknown>).ignoreCommand, undefined, "no [deploy]-only gate");
   assert.equal(config.git.deploymentEnabled.main, true);
   assert.equal(config.git.deploymentEnabled["claude/**"], false);
 });
