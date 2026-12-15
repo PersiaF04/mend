@@ -58,3 +58,20 @@ describe("the connections list", () => {
     expect(container.textContent).not.toMatch(/sk[-_]|api[_-]?key/i);
   });
 });
+
+describe("a brand-new workspace (#258)", () => {
+  // the list tests above rely on the API being unreachable — restore that stub
+  afterEach(() => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+  });
+
+  it("shows the new-workspace steps when the API returns no connections", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify([]))));
+    page();
+    expect(await screen.findByRole("heading", { name: "Nothing here yet" })).toBeInTheDocument();
+    const steps = screen.getAllByRole("listitem").map((li) => li.textContent);
+    expect(steps).toEqual(["Add a client", "Connect a platform", "Run your first scan"]);
+    expect(screen.queryByRole("heading", { name: "Connections" })).toBeNull();
+    expect(screen.queryByText(/Example data/)).toBeNull();
+  });
+});
