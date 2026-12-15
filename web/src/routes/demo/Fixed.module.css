@@ -36,9 +36,18 @@
   color: var(--ink-2);
   font-size: var(--fs-sm);
 }
+.undo b {
+  color: var(--ink);
+  font-weight: 600;
+}
 .undo :global(.btn) {
   padding: 12px 24px;
   min-height: 48px;
+}
+/* The window closed: the button reads spent, never dead. */
+.undo :global(.btn):disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 .next {
   margin-top: 32px;
