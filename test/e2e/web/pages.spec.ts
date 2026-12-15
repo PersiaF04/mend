@@ -3,10 +3,10 @@ import { existsSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 /** Every static web/*.html at phone and desktop size: no console errors, no sideways scroll, main button in view.
- * app.html is the Vite entry (#118): unbuilt it only references /src/main.tsx, so it is audited built, by route,
+ * index.html is the Vite entry (#118): unbuilt it only references /src/main.tsx, so it is audited built, by route,
  * in test/quality, not here. */
 const WEB = fileURLToPath(new URL("../../../web/", import.meta.url));
-export const staticPages = (files: string[]) => files.filter((f) => f.endsWith(".html") && f !== "app.html");
+export const staticPages = (files: string[]) => files.filter((f) => f.endsWith(".html") && f !== "index.html");
 const pages = existsSync(WEB) ? staticPages(readdirSync(WEB)) : [];
 const sizes = [
   { name: "phone", width: 390, height: 844 },
@@ -14,7 +14,7 @@ const sizes = [
 ];
 
 test("the Vite entry is not audited as a static page", () => {
-  expect(staticPages(["app.html", "index.html", "map.html", "mend.css"])).toEqual(["index.html", "map.html"]);
+  expect(staticPages(["index.html", "break.html", "mend.css"])).toEqual(["break.html"]);
 });
 
 test("web/ has pages", () => {
