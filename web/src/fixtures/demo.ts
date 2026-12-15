@@ -1,7 +1,7 @@
 import type { Approval, Fix, Impact, Proof, VendorChange, Workflow } from "@core/types";
 
 // Fixture data for the seeded demo world. Pages use it only when /api is unreachable,
-// so the stage never renders blank. Values mirror the map in web/map.html.
+// so the stage never renders blank. The /map route lights the 7 workflows these impacts hit.
 export const demoChange: VendorChange = {
   _id: "chg-stripe-basil",
   vendor: "stripe",
