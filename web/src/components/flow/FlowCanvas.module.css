@@ -1,4 +1,4 @@
-/* FlowCanvas — the automation itself: nodes, edges, live pulses (#665). */
+/* FlowCanvas â€” the automation itself: nodes, edges, live pulses (#665). */
 
 .canvas {
   background: var(--sunk);
@@ -43,7 +43,7 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font: 800 11px/1 var(--sans);
+  font: 800 var(--fs-xs)/1 var(--sans);
   color: var(--ink);
 }
 .mark_n8n { background: var(--pf-n8n); }
@@ -65,14 +65,14 @@
 .edgePulse {
   position: absolute;
   inset: -3px 0;
-  background: linear-gradient(90deg, transparent, var(--torn), transparent);
+  background-image: linear-gradient(90deg, transparent, var(--torn), transparent);
   animation: pulse-cross 900ms var(--ease-out) forwards;
 }
 .edgeFixed {
   background: var(--held);
 }
 .edgeFixed .edgePulse {
-  background: linear-gradient(90deg, transparent, var(--held), transparent);
+  background-image: linear-gradient(90deg, transparent, var(--held), transparent);
 }
 
 @keyframes pulse-cross {
