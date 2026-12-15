@@ -3,6 +3,8 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Connections } from "./connections.tsx";
 
+vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+
 const page = () =>
   render(
     <MemoryRouter>
@@ -23,6 +25,12 @@ describe("the connections list", () => {
     expect(screen.getByText("Not tested yet")).toBeInTheDocument();
   });
 
+  it("shows a platform mark on every row and flags fixture data honestly", () => {
+    const { container } = page();
+    expect(container.querySelectorAll("[class*='mark_']")).toHaveLength(3);
+    expect(screen.getByText(/Example data/)).toBeInTheDocument();
+  });
+
   it("runs a test on a row and flips its status to Connected", () => {
     vi.useFakeTimers();
     page();
@@ -36,7 +44,7 @@ describe("the connections list", () => {
       vi.advanceTimersByTime(800);
     });
     expect(within(row as HTMLElement).getByText("Connected")).toBeInTheDocument();
-    expect(within(row as HTMLElement).getByRole("button", { name: "Test connection" })).toBeEnabled();
+    expect(within(row as HTMLElement).getByRole("button", { name: "Re-test" })).toBeEnabled();
   });
 
   it("shows only the last four characters of each key, masked", () => {
