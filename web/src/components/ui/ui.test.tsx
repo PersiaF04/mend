@@ -38,8 +38,8 @@ describe("ui kit (#452)", () => {
   it("Table renders rows, empty state, and calls onRow", () => {
     const onRow = vi.fn();
     const cols = [
-      { key: "name", label: "Name" },
-      { key: "count", label: "Count", num: true },
+      { key: "name" as const, label: "Name" },
+      { key: "count" as const, label: "Count", num: true },
     ];
     const { container, rerender } = render(
       <Table cols={cols} rows={[{ name: "Acme", count: "3" }]} onRow={onRow} />,

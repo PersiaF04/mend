@@ -1,0 +1,83 @@
+/* ProofReplay — the automation's real past alerts flipping undefined -> fixed. */
+
+.wrap {
+  margin-top: 20px;
+}
+
+.tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 168px;
+  overflow: hidden;
+}
+
+.tile {
+  font: 500 var(--fs-xs)/1 var(--mono);
+  padding: 8px 10px;
+  background: var(--surface);
+  border-radius: var(--r1);
+  animation: tile-in var(--dur-hover) var(--ease-out);
+}
+
+.flip {
+  display: inline-grid;
+}
+.flip > span {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+
+/* The old broken output shows torn, then the fixed text replaces it. */
+.old {
+  color: var(--torn);
+  text-decoration: line-through;
+  animation: old-out 640ms ease-out forwards;
+}
+.now {
+  color: var(--held);
+  opacity: 0;
+  animation: now-in 640ms ease-out forwards;
+}
+.tileFail .now {
+  color: var(--torn);
+}
+
+.count {
+  margin-top: 12px;
+  font: 600 var(--fs-sm)/1.4 var(--mono);
+  color: var(--ink-2);
+}
+.count b {
+  color: var(--held);
+}
+
+@keyframes tile-in {
+  from { transform: scale(0.9); }
+  to { transform: scale(1); }
+}
+@keyframes old-out {
+  0%, 55% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes now-in {
+  0%, 55% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    animation: none;
+  }
+  .old {
+    animation: none;
+    opacity: 0;
+  }
+  .now {
+    animation: none;
+    opacity: 1;
+  }
+}

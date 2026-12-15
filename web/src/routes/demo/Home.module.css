@@ -163,3 +163,65 @@
     width: 100%;
   }
 }
+
+/* #633 — live home: motion only where it carries meaning. */
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.liveDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink-2);
+}
+.live.on .liveDot {
+  background: var(--held);
+}
+
+/* A break lands: the card slides up into place. */
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.land {
+  animation: land var(--dur-land) var(--ease-out) backwards;
+}
+
+/* The broken field pulses once — the thing that just went wrong. */
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.pulse {
+  animation: pulse var(--dur-pulse) var(--ease-out) 1;
+}
+
+/* Approve morphs the broken message into the fixed one (bad → good). */
+:global(.msg .say) span {
+  transition: background var(--dur-morph) var(--ease-out), box-shadow var(--dur-morph) var(--ease-out);
+}
+
+/* A settled card joins the healthy list with the same land. */
+.settle {
+  animation: land var(--dur-land) var(--ease-out) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .land,
+  .pulse,
+  .settle {
+    animation: none;
+  }
+  :global(.msg .say) span {
+    transition: none;
+  }
+}
