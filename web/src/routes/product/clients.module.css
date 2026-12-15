@@ -1,11 +1,11 @@
 .head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .title { font: 800 var(--fs-3xl)/1.1 var(--sans); letter-spacing: -0.025em; margin: 8px 0 0; }
 .sub { font: 700 var(--fs-xl)/1.2 var(--sans); margin: 28px 0 0; }
-.primary { font: 600 var(--fs-sm)/1 var(--sans); background: var(--thread); color: var(--on-thread); padding: 10px 18px; border-radius: var(--r3); text-decoration: none; }
+.primary { font: 600 var(--fs-sm)/1 var(--sans); background: var(--thread); color: var(--on-thread); padding: 10px 18px; border-radius: var(--r2); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
 .quiet { font: 600 var(--fs-sm)/1 var(--sans); color: var(--thread); padding: 10px 0; text-decoration: underline; text-underline-offset: 3px; }
 .quiet:hover { color: var(--paper); }
 .list { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 12px; }
-.card { display: block; background: var(--surface); border-radius: var(--r2); padding: 16px 20px; color: var(--ink); text-decoration: none; }
+.card { display: block; background: var(--surface); border-radius: var(--r3); padding: 16px 20px; color: var(--ink); text-decoration: none; }
 .cardName { display: block; font: 700 var(--fs-lg)/1.2 var(--sans); }
 .cardMeta { font-size: var(--fs-xs); color: var(--ink-2); }
 .empty { margin-top: 24px; color: var(--ink-2); }
