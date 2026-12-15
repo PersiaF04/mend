@@ -8,6 +8,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Db } from "mongodb";
 import { N8nRest } from "../adapters/n8n.ts";
 import { collections } from "../core/db.ts";
+import type { StageTimings } from "../core/types.ts";
 import { caller } from "./caller.ts";
 import { workspaceScope } from "./scope.ts";
 import { liveChange } from "./vendor.ts";
@@ -23,6 +24,8 @@ export interface StageStatus {
   updatedAt: string | null;
   checkedAt: string;
   error?: string;
+  /** First fix (a person approved) vs second (from memory), from server timestamps (#798). */
+  stageTimings?: StageTimings;
 }
 
 type Node = { type?: string; parameters?: Record<string, unknown> };
@@ -80,19 +83,28 @@ const empty = (error: string): StageStatus => ({
 });
 
 /** Handles GET /api/stage/status for a signed-in caller; returns false for every other request. */
+/** The closing beat's timings (#798). Contract stub: `{}` until they are computed from the incident docs. */
+export async function stageTimings(_db: Db, _ws?: string): Promise<StageTimings> {
+  return {};
+}
+
 export function stageRoutes(deps: { db: Db; env?: NodeJS.ProcessEnv; n8n?: Pick<N8nRest, "getWorkflow" | "lastExecutionAt"> }) {
   const env = deps.env ?? process.env;
   return async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
     const url = new URL(req.url ?? "/", "http://mend");
     if (url.pathname !== "/api/stage/status") return false;
-    const send = (status: number, body: unknown) =>
+    const reply = (status: number, body: unknown) =>
       void res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(body));
-    if (req.method !== "GET") return send(405, { error: "GET only" }), true;
+    if (req.method !== "GET") return reply(405, { error: "GET only" }), true;
     const who = caller(req, env.MEND_TRIGGER_TOKEN || undefined, env);
-    if (!who) return send(401, { error: "sign in first" }), true;
+    if (!who) return reply(401, { error: "sign in first" }), true;
+    const ws = who.kind === "session" ? who.ws : undefined;
+    // Every 200 carries stageTimings, even when n8n is unset or unreachable (#798).
+    const timings = await stageTimings(deps.db, ws).catch(() => ({}));
+    const send = (status: number, body: StageStatus) => reply(status, { ...body, stageTimings: timings });
     // The live workflow the vendor reset registered, in the caller's workspace (#291).
     const wf = await collections(deps.db).workflows.findOne(
-      { platform: "n8n", _id: { $regex: "^wf-live-demo-n8n-" }, ...workspaceScope(who.kind === "session" ? who.ws : undefined) },
+      { platform: "n8n", _id: { $regex: "^wf-live-demo-n8n-" }, ...workspaceScope(ws) },
       { projection: { externalId: 1 } },
     );
     if (!wf?.externalId) return send(200, empty("no live n8n workflow registered; reset the vendor with n8nWorkflowId")), true;

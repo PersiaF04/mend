@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { intervalSec, patchPublished, readStatus } from "./stage.ts";
+import type { Db } from "mongodb";
+import { intervalSec, patchPublished, readStatus, stageTimings } from "./stage.ts";
 
 const live = JSON.parse(readFileSync(new URL("../../fixtures/live-demo/renewal-alerts.n8n.json", import.meta.url), "utf8"));
 
@@ -34,4 +35,8 @@ test("readStatus counts down from the last run and caches for 5 s", async () => 
   assert.equal(calls, 1, "cached");
   await readStatus(n8n, "wf9", t0 + 6_000);
   assert.equal(calls, 2, "refreshed after 5 s");
+});
+
+test("stageTimings is {} until a stage run has an approved fix (#798 contract)", async () => {
+  assert.deepEqual(await stageTimings({} as Db), {});
 });
