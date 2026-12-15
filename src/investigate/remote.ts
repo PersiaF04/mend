@@ -47,7 +47,7 @@ export function findReplacementFieldPath(answer: string, fieldPath?: string): st
   const text = answer.replace(/https?:\/\/\S+/g, " ");
   const paths = [...text.matchAll(/(?<![\w.-])[a-z_][a-z0-9_]*(?:\.[a-z_][a-z0-9_]*)+(?![\w-])/gi)]
     .map((m) => m[0])
-    .filter((p) => p !== fieldPath && !/\.(com|org|net|io|dev|ai|co)$/i.test(p));
+    .filter((p) => p !== fieldPath && !/\.(com|org|net|io|dev|ai|co|js)$/i.test(p) && p.split(".").some((s) => s.length > 1)); // not "e.g" or a host
   const root = fieldPath?.split(".")[0];
   const sameRoot = paths.filter((p) => p.split(".")[0] === root);
   const pool = sameRoot.length > 0 ? sameRoot : paths;

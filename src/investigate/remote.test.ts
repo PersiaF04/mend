@@ -57,4 +57,5 @@ test("investigateRemote fails with a reason and never leaks the token", async ()
 test("findReplacementFieldPath skips the broken field and hostnames", () => {
   assert.equal(findReplacementFieldPath("customer.email moved to customer.contact.email (see docs.stripe.com)", "customer.email"), "customer.contact.email");
   assert.equal(findReplacementFieldPath("Nothing changed on https://docs.stripe.com/changelog.", "invoice.subscription"), undefined);
+  assert.equal(findReplacementFieldPath("See the Node.js notes, e.g. the guide.", "invoice.subscription"), undefined);
 });
