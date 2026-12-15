@@ -45,14 +45,14 @@ export function liveChange(now = new Date()): VendorChange {
   };
 }
 
-/** The stage workflow as Mend sees it: the Slack node reads the vendor's customer_name, amount and due. */
+/** The stage workflow as Mend sees it: its Set node ("Compose alert") reads the vendor's customer_name, amount and due. */
 export function liveWorkflow(def: { id: string; name: string; nodes: Array<{ name: string; type: string }> }): Workflow {
   const reads = ["renewal.amount", "renewal.customer_name", "renewal.due"];
-  const slack = def.nodes.find((n) => n.type.includes("slack"))?.name;
+  const reader = def.nodes.find((n) => n.type === "n8n-nodes-base.set")?.name;
   return {
     _id: `wf-live-demo-n8n-${def.id}`, workspaceId: DEMO_WORKSPACE_ID, platform: "n8n", externalId: def.id, client: "Acme Gym", name: def.name, version: 1,
     vendors: [VENDOR], fieldPaths: reads,
-    nodes: def.nodes.map(({ name, type }) => (name === slack ? { name, type, vendor: VENDOR, fieldPaths: reads } : { name, type, fieldPaths: [] })),
+    nodes: def.nodes.map(({ name, type }) => (name === reader ? { name, type, vendor: VENDOR, fieldPaths: reads } : { name, type, fieldPaths: [] })),
     definition: def,
   };
 }

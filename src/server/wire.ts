@@ -7,7 +7,8 @@ import { FakeVoyage } from "../adapters/fakes.ts";
 import { voyageFromEnv } from "../adapters/voyage.ts";
 import { createAgent } from "../agent/agent.ts";
 import { openCheckpointer } from "../agent/default.ts";
-import { demoPorts } from "../agent/demo-ports.ts";
+import { demoPorts, isDemoChange } from "../agent/demo-ports.ts";
+import { livePorts } from "../agent/live-ports.ts";
 import { platformAppliers } from "../approve/appliers.ts";
 import { makeApprover, type DecideInput } from "../approve/approve.ts";
 import { mongoNonces } from "../approve/phoneLink.ts";
@@ -68,12 +69,14 @@ export async function wire(db: Db, opts: WireOptions) {
     }
   }
 
+  // The recorded Basil world for the storyline; Atlas-backed ports for any other change, e.g. the live stage vendor (#637).
+  const live = livePorts(db, demoPorts, isDemoChange);
   const ports = stagePorts(
     {
-      ...demoPorts,
+      ...live,
       impacts: (changeId) => c.impacts.find({ changeId }).toArray(),
       async investigate(changeId, impacts) {
-        const inv = await demoPorts.investigate(changeId, impacts);
+        const inv = await live.investigate(changeId, impacts);
         changeOf.set(inv._id, changeId);
         return inv;
       },
