@@ -39,6 +39,7 @@ export function makeApprover({
   async function decide(input: DecideInput) {
     const approval = ApprovalSchema.parse({
       _id: newId(),
+      ...(input.fix.workspaceId && { workspaceId: input.fix.workspaceId }),
       fixId: input.fix._id,
       proofId: input.proofId,
       decision: input.decision,

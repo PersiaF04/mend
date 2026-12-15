@@ -60,3 +60,11 @@ test("missingFieldPath looks through event and webhook envelopes", () => {
   assert.equal(missingFieldPath(["invoice.subscription"], [{ subscription: "sub_1" }]), undefined);
   assert.equal(missingFieldPath(["invoice.subscription"], []), undefined);
 });
+
+test("the run and the failure carry the workflow's workspace (#291)", () => {
+  const stamped = { ...wf, workspaceId: "ws-a" };
+  const run = RunSchema.parse(toRun(exec, stamped));
+  assert.equal(run.workspaceId, "ws-a");
+  assert.equal(FailureSchema.parse(toFailure(run, stamped)).workspaceId, "ws-a");
+  assert.equal("workspaceId" in toRun(exec, wf), false, "an unstamped workflow stays unstamped (the demo's)");
+});

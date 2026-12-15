@@ -137,7 +137,9 @@ export async function wire(db: Db, opts: WireOptions) {
       return results(await similar(failure, { fixes: c.fixes, embedder, eligible: eligible(failure) }));
     },
     async prove({ workflowId, fix: kind }) {
-      const fix = proposeFix(workflowId, kind);
+      // Stamped with the workflow's workspace, so the proof and its approval are scoped too (#291).
+      const ws = (await c.workflows.findOne({ _id: workflowId }, { projection: { workspaceId: 1 } }))?.workspaceId;
+      const fix = proposeFix(workflowId, kind, new Date(), ws);
       // In Atlas, not memory: the approve request may land on another instance (#88, #292).
       await c.proposedFixes.replaceOne({ _id: fix._id }, fix, { upsert: true });
       const proof = proveFix(fix, inputsFrom(await c.runs.find({ workflowId }).sort({ startedAt: 1 }).toArray()));

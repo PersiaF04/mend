@@ -44,3 +44,10 @@ test("an approved fix reads closer to the second break than the seeded past fixe
   assert.match(fix.searchText, /2025-03-31\.basil invoice\.subscription is undefined/);
   for (const past of generateFixtures().fixes) assert.ok(cos(fix.searchText) > cos(past.searchText), past._id);
 });
+
+test("a proposed fix and its proof carry the workspace they were made in (#291)", () => {
+  const fix = proposeFix(WF, "structural", new Date(), "ws-a");
+  assert.equal(fix.workspaceId, "ws-a");
+  assert.equal(proveFix(fix, inputsFrom([])).workspaceId, "ws-a");
+  assert.equal("workspaceId" in proposeFix(WF, "structural"), false);
+});

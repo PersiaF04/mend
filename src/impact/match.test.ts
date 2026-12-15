@@ -47,3 +47,10 @@ test("fieldPathFilter pre-filters by vendor and path prefix", () => {
   const re = f.fieldPaths.$in.find((p): p is RegExp => p instanceof RegExp)!;
   assert.ok(re.test("invoice.subscription.id") && !re.test("invoiceXsubscription.id"));
 });
+
+test("each impact carries its workflow's workspace (#291)", () => {
+  const nodes = [{ name: "Set", type: "set", vendor: "stripe", fieldPaths: ["invoice.subscription"] }];
+  const [a, b] = matchImpacts(change, [{ ...wf("a", nodes), workspaceId: "ws-a" }, wf("b", nodes)]);
+  assert.equal(a!.workspaceId, "ws-a");
+  assert.equal("workspaceId" in b!, false);
+});
