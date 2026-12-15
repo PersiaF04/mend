@@ -1,0 +1,21 @@
+{
+  "name": "Mend live demo: renewal alerts",
+  "nodes": [
+    {"id": "5e1a7d00-0001-4c1d-9a00-000000000001", "name": "Every minute", "type": "n8n-nodes-base.scheduleTrigger", "typeVersion": 1.2, "position": [0, 0], "parameters": {"rule": {"interval": [{"field": "minutes", "minutesInterval": 1}]}}},
+    {"id": "5e1a7d00-0002-4c1d-9a00-000000000002", "name": "Get renewals", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [220, 0], "parameters": {"url": "https://YOUR-MEND-APP.vercel.app/api/vendor/renewals", "options": {"timeout": 10000}}},
+    {"id": "5e1a7d00-0003-4c1d-9a00-000000000003", "name": "Compose alert", "type": "n8n-nodes-base.set", "typeVersion": 3.4, "position": [440, 0], "parameters": {"assignments": {"assignments": [{"id": "a1b2c3d4-0001-4e00-8000-000000000001", "name": "text", "value": "={{ 'Renewal due: ' + $json.customer_name + ' · ' + $json.amount + ' · ' + $json.due }}", "type": "string"}]}, "options": {}}},
+    {"id": "5e1a7d00-0004-4c1d-9a00-000000000004", "name": "Post renewal alert", "type": "n8n-nodes-base.slack", "typeVersion": 2.2, "position": [660, 0], "parameters": {"select": "channel", "channelId": {"__rl": true, "value": "#renewals", "mode": "name"}, "text": "={{ $json.text }}", "otherOptions": {}}, "credentials": {"slackApi": {"id": "REPLACE_WITH_YOUR_SLACK_CREDENTIAL_ID", "name": "Slack bot"}}},
+    {"id": "5e1a7d00-0005-4c1d-9a00-000000000005", "name": "Prepare report", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [880, 0], "parameters": {"jsCode": "// Mend: report this run (what the vendor sent, what was posted) so Mend keeps replay history and spots silent breaks.\nconst inputs = $('Get renewals').all().map((i) => i.json);\nconst items = $('Compose alert').all().map((i, k) => ({ input: inputs[k] ?? null, output: { text: i.json.text } }));\nconst body = JSON.stringify({ execution: { id: $execution.id, status: 'success' }, workflow: { id: $workflow.id, name: $workflow.name }, node: 'Compose alert', startedAt: new Date().toISOString(), items });\nconst timestamp = String(Math.floor(Date.now() / 1000));\nconst nonce = `n8n-run-${$execution.id}-${Math.random().toString(36).slice(2, 10)}`;\nreturn [{ json: { body, timestamp, nonce, toSign: `${timestamp}.${nonce}.${body}` } }];"}},
+    {"id": "5e1a7d00-0006-4c1d-9a00-000000000006", "name": "Sign (HMAC-SHA256)", "type": "n8n-nodes-base.crypto", "typeVersion": 1, "position": [1100, 0], "parameters": {"action": "hmac", "type": "SHA256", "value": "={{ $json.toSign }}", "dataPropertyName": "signature", "secret": "={{ $env.N8N_WEBHOOK_SECRET }}", "encoding": "hex"}},
+    {"id": "5e1a7d00-0007-4c1d-9a00-000000000007", "name": "Report run to Mend", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [1320, 0], "parameters": {"method": "POST", "url": "https://YOUR-MEND-APP.vercel.app/api/ingest/n8n", "sendHeaders": true, "headerParameters": {"parameters": [{"name": "x-mend-signature", "value": "=sha256={{ $json.signature }}"}, {"name": "x-mend-timestamp", "value": "={{ $json.timestamp }}"}, {"name": "x-mend-nonce", "value": "={{ $json.nonce }}"}]}, "sendBody": true, "contentType": "raw", "rawContentType": "application/json", "body": "={{ $json.body }}", "options": {"timeout": 10000}}}
+  ],
+  "connections": {
+    "Every minute": {"main": [[{"node": "Get renewals", "type": "main", "index": 0}]]},
+    "Get renewals": {"main": [[{"node": "Compose alert", "type": "main", "index": 0}]]},
+    "Compose alert": {"main": [[{"node": "Post renewal alert", "type": "main", "index": 0}]]},
+    "Post renewal alert": {"main": [[{"node": "Prepare report", "type": "main", "index": 0}]]},
+    "Prepare report": {"main": [[{"node": "Sign (HMAC-SHA256)", "type": "main", "index": 0}]]},
+    "Sign (HMAC-SHA256)": {"main": [[{"node": "Report run to Mend", "type": "main", "index": 0}]]}
+  },
+  "settings": {"executionOrder": "v1"}
+}

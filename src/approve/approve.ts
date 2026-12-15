@@ -59,12 +59,15 @@ export function makeApprover({
     return { approval, applied };
   }
 
-  async function rollback(_approval: Approval, fix: Fix) {
+  /** Stamps rolledBackAt once every platform took the reverse patch, so memory never reuses it (#658). */
+  async function rollback(approval: Approval, fix: Fix) {
     const reverse: Fix = {
       ...fix,
       patches: fix.patches.map((p) => ({ node: p.node, before: p.after, after: p.before })),
     };
-    return Promise.all(appliers.map((a) => a.apply(reverse)));
+    const results = await Promise.all(appliers.map((a) => a.apply(reverse)));
+    if (results.every((r) => r.ok)) await store.update(approval._id, { rolledBackAt: now() });
+    return results;
   }
 
   return { decide, rollback };

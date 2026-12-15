@@ -1,6 +1,7 @@
 import { FixSchema, type Failure, type Fix, type Patch, type VendorChange, type Workflow } from "../core/types.ts";
 import { timeoutMs } from "../core/timeouts.ts";
 import { rewriteDefinition, type FixKind } from "./rewrite.ts";
+import { memoryContext } from "../memory/similar.ts";
 
 /** The slice of the Anthropic SDK client this module calls; injected so tests never hit the network. */
 export interface ClaudePort {
@@ -12,8 +13,8 @@ export interface GenerateInput {
   change: VendorChange;
   kind: FixKind;
   failure?: Pick<Failure, "_id" | "message">;
-  /** Past fixes matched from memory; cited in the summary. */
-  priorFixes?: Pick<Fix, "_id" | "workflowId">[];
+  /** Past fixes matched from memory; sent to Claude (#667) and cited in the summary. */
+  priorFixes?: (Pick<Fix, "_id" | "workflowId"> & { summary?: string })[];
 }
 
 export interface GenerateOptions {
@@ -73,8 +74,9 @@ async function askClaude(claude: ClaudePort, input: GenerateInput, draft: Patch[
     `Replacements: ${JSON.stringify(input.change.replacements)}. Error: ${input.failure?.message ?? "n/a"}.`,
     `Write a structural fix, not a rename: check the discriminating parent type before reading the new field and yield null when it is absent.`,
     `Patch only these n8n expressions; "before" must be copied exactly. Draft patches: ${JSON.stringify(draft)}.`,
+    memoryContext(input.priorFixes ?? []),
     `Return a one-sentence plain-words summary for an agency owner and the patches.`,
-  ].join("\n");
+  ].filter(Boolean).join("\n");
   const res = await claude.beta.messages.create({
     model: "claude-opus-5-5", max_tokens: 16000, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
     output_config: { effort: "medium", format: { type: "json_schema", schema: SCHEMA } },

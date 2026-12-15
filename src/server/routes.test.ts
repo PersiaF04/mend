@@ -76,3 +76,36 @@ test("POST /api/slack/interactions reaches Slack's handler with the raw body, 50
   }
   assert.equal(seen, "payload=%7B%7D", "the signature covers the raw body, so nothing reads it first");
 });
+
+test("POST /api/approvals/phone approves with a signed link and no token, once; expired or forged is 401 (#299)", async () => {
+  const { issuePhoneLink, memoryNonces } = await import("../approve/phoneLink.ts");
+  const { phoneApprover } = await import("./phone.ts");
+  const key = "k".repeat(32);
+  const seen: unknown[] = [];
+  const phoneApprove = phoneApprover({ key, nonces: memoryNonces(), approve: async (i) => (seen.push(i), { _id: "ap-phone", ...i }) });
+  const link = (ttlMs?: number, k = key) => issuePhoneLink({ fixId: "fix-1", proofId: "proof-1", baseUrl: "https://mend.test", key: k, ttlMs });
+  for (const [wired, check] of [[{ phoneApprove }, true], [{}, false]] as const) {
+    const server = createServer(createHandler({ store, hub: new EventHub(), triggerToken: "t", services: wired, log: () => {} }));
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    const post = (body: unknown) =>
+      fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/approvals/phone`, { method: "POST", body: JSON.stringify(body) });
+    try {
+      if (!check) {
+        assert.equal((await post({ link: link() })).status, 501);
+        continue;
+      }
+      const good = link();
+      const res = await post({ link: good, by: "persia-phone" });
+      assert.equal(res.status, 201);
+      assert.deepEqual(seen, [{ proofId: "proof-1", by: "persia-phone", channel: "phone" }]);
+      assert.equal((await post({ link: good })).status, 409, "a link works once");
+      assert.equal((await post({ link: link(-1) })).status, 401, "expired");
+      assert.equal((await post({ link: link(undefined, "x".repeat(32)) })).status, 401, "signed with another key");
+      assert.equal((await post({ link: good.replace("proof-1", "proof-2") })).status, 401, "tampered ids");
+      assert.equal((await post({})).status, 400);
+      assert.equal(seen.length, 1);
+    } finally {
+      server.close();
+    }
+  }
+});

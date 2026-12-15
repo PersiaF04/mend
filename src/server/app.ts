@@ -13,6 +13,8 @@ export interface ApiStore {
   impacts(filter?: { changeId?: string; ws?: string }): Promise<unknown[]>;
   failure(id: string, ws?: string): Promise<unknown | null>;
   proof(id: string, ws?: string): Promise<unknown | null>;
+  /** The fix-memory query recorded when the incident matched (#667); by change or failure id. */
+  memory?(incidentId: string, ws?: string): Promise<unknown | null>;
   /** Records a vendor change; the change stream on `vendor_changes` does the rest. */
   shipChange(body: unknown): Promise<{ id: string }>;
   /** Throws when the database is unreachable; backs /readyz. */
@@ -69,7 +71,7 @@ export function createHandler(opts: AppOptions) {
     const who = caller(req, opts.triggerToken, opts.env);
     return who?.kind === "session" ? who.ws : undefined;
   };
-  const PUBLIC = /^\/(healthz|readyz|api\/version|api\/slack\/interactions)$/;
+  const PUBLIC = /^\/(healthz|readyz|api\/version|api\/slack\/interactions|api\/approvals\/phone)$/;
 
   const routes: Route[] = [
     ["GET", /^\/api\/workflows$/, async (req, res) => send(res, 200, await store.workflows(ws(req)))],
@@ -99,6 +101,7 @@ export function createHandler(opts: AppOptions) {
     ],
     ["GET", /^\/api\/failures\/([\w-]+)$/, async (req, res, id) => found(res, await store.failure(id, ws(req)))],
     ["GET", /^\/api\/proofs\/([\w-]+)$/, async (req, res, id) => found(res, await store.proof(id, ws(req)))],
+    ["GET", /^\/api\/incidents\/([\w.-]+)\/memory$/, async (req, res, id) => found(res, await store.memory?.(id, ws(req)))],
     ["GET", /^\/api\/events$/, async (_q, res) => hub.attach(res)],
     [
       "POST",

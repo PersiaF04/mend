@@ -204,7 +204,8 @@
   background: var(--sunk);
   border-radius: var(--r2);
   font: 500 var(--fs-md)/1.7 var(--mono);
-  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .diff .minus {
   color: var(--torn);
@@ -217,7 +218,8 @@
   margin: 0;
   font: 400 var(--fs-sm)/1.7 var(--mono);
   color: var(--ink-2);
-  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .payload b {
   color: var(--torn);
@@ -229,4 +231,16 @@
 
 .wall {
   margin-top: 8px;
+}
+
+.details {
+  margin-top: 24px;
+}
+.detailsSummary {
+  cursor: pointer;
+  color: var(--ink-2);
+  font: 500 var(--fs-sm)/1.5 var(--sans);
+}
+.details[open] .detailsSummary {
+  margin-bottom: 12px;
 }

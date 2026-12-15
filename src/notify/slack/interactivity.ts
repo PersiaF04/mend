@@ -24,7 +24,7 @@ interface SlackPayload {
   user?: { id?: string; username?: string; name?: string };
   message?: { ts?: string };
   container?: { message_ts?: string };
-  actions?: Array<{ action_id?: string; value?: string }>;
+  actions?: Array<{ action_id?: string; value?: string; block_id?: string }>;
 }
 
 const NOT_FOUND_TEXT = "Couldn't find that fix — nothing was changed.";
@@ -97,7 +97,6 @@ export function interactivityHandler({
       return reply("This request has expired — nothing was changed.");
 
     const by = payload.user.username ?? payload.user.name ?? payload.user.id;
-    const proofId = payload.callback_id ?? "unknown";
     let text = "";
     for (const action of payload.actions ?? []) {
       const decision =
@@ -107,6 +106,8 @@ export function interactivityHandler({
             ? ("rejected" as const)
             : undefined;
       if (!decision) continue;
+      // Block Kit buttons carry the proof in their block_id (message.ts); legacy attachments in callback_id.
+      const proofId = payload.callback_id ?? action.block_id ?? "unknown";
       const fix = action.value !== undefined ? await getFix(action.value) : undefined;
       const proof = fix ? await getProof(proofId) : undefined;
       if (!fix || proof?.fixId !== fix._id) {

@@ -22,6 +22,14 @@ describe("app shell", () => {
     expect(read("../styles/base.css")).toMatch(/html,\s*body\s*{[^}]*margin:\s*0;[^}]*background:\s*var\(--ground\)/);
   });
 
+  it("shows only the logo and a sign-in link to a signed-out visitor", () => {
+    const tsx = read("../components/shell/Shell.tsx");
+    // Visitors get no switcher, product nav, account menu or bottom tab bar.
+    expect(tsx).toMatch(/if \(!me\?\.user\) \{\s*return \(/);
+    expect(tsx).toContain('to="/sign-in"');
+    expect(tsx).toMatch(/exclude\.includes\(pathname\) \|\| !me\?\.user\) return null/);
+  });
+
   it("loads Onest and JetBrains Mono like design/", () => {
     expect(read("../../index.html")).toContain("family=Onest:wght@400;600;800&family=JetBrains+Mono");
   });

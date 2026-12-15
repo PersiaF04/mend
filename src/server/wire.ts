@@ -7,14 +7,16 @@ import { FakeVoyage } from "../adapters/fakes.ts";
 import { voyageFromEnv } from "../adapters/voyage.ts";
 import { createAgent } from "../agent/agent.ts";
 import { openCheckpointer } from "../agent/default.ts";
-import { demoPorts } from "../agent/demo-ports.ts";
+import { demoPorts, isDemoChange } from "../agent/demo-ports.ts";
+import { livePorts } from "../agent/live-ports.ts";
 import { platformAppliers } from "../approve/appliers.ts";
 import { makeApprover, type DecideInput } from "../approve/approve.ts";
 import { mongoNonces } from "../approve/phoneLink.ts";
+import { phoneApprover } from "./phone.ts";
 import { collections } from "../core/db.ts";
 import { resetDemo } from "../demo/reset.ts";
-import type { Fix, Investigation } from "../core/types.ts";
-import { analyzeChange } from "../impact/analyze.ts";
+import type { Fix, Impact, Investigation, Proof, VendorChange } from "../core/types.ts";
+import { analyzeChange, blastRadius } from "../impact/analyze.ts";
 import { rememberFix } from "../memory/remember.ts";
 import { interactivityHandler } from "../notify/slack/interactivity.ts";
 import { similar, toMatches, type Embedder, type SimilarResult } from "../memory/similar.ts";
@@ -23,6 +25,8 @@ import { createOrchestrator, mongoIncidents, stagePorts } from "./orchestrator.t
 import { inputsFrom, proposeFix, proveFix } from "./proofs.ts";
 import { secondBreak } from "./second.ts";
 import { HttpError, type Services } from "./routes.ts";
+import { approvalMessage } from "../notify/slack/message.ts";
+import { postToSlack } from "../notify/slack/post.ts";
 
 export interface WireOptions {
   uri?: string;
@@ -68,12 +72,14 @@ export async function wire(db: Db, opts: WireOptions) {
     }
   }
 
+  // The recorded Basil world for the storyline; Atlas-backed ports for any other change, e.g. the live stage vendor (#637).
+  const live = livePorts(db, demoPorts, isDemoChange);
   const ports = stagePorts(
     {
-      ...demoPorts,
+      ...live,
       impacts: (changeId) => c.impacts.find({ changeId }).toArray(),
       async investigate(changeId, impacts) {
-        const inv = await demoPorts.investigate(changeId, impacts);
+        const inv = await live.investigate(changeId, impacts);
         changeOf.set(inv._id, changeId);
         return inv;
       },
@@ -90,7 +96,17 @@ export async function wire(db: Db, opts: WireOptions) {
   );
 
   const checkpointer = await openCheckpointer(opts.uri, opts.dbName);
-  const orchestrator = createOrchestrator({ analyze: (change) => analyzeChange(db, change), agent: createAgent(ports, checkpointer.checkpointer, checkpointer.claims), log: opts.log, incidents: mongoIncidents(db) });
+  // The approval card goes to Slack once the incident is parked with a fix and its proof (#637); Approve lands on /api/slack/interactions.
+  const onParked = async (change: VendorChange, impacts: Impact[], incident: { state?: unknown }) => {
+    const { fix, proof } = (incident.state ?? {}) as { fix?: Fix; proof?: Proof };
+    const channel = env.MEND_SLACK_CHANNEL;
+    if (!channel || !fix || !proof || !impacts[0]) return;
+    const failure = { client: impacts[0].client, platform: impacts[0].platform, node: impacts[0].node, message: change.title };
+    const msg = approvalMessage({ failure, fix, proof: { passed: proof.passed, failed: proof.failed, _id: proof._id }, reach: blastRadius(impacts) });
+    const sent = await postToSlack({ channel, ...msg }, { env, log: (l) => opts.log("info", l) });
+    opts.log("info", "approval request posted", { changeId: change._id, proofId: proof._id, status: sent.status });
+  };
+  const orchestrator = createOrchestrator({ analyze: (change) => analyzeChange(db, change), agent: createAgent(ports, checkpointer.checkpointer, checkpointer.claims), log: opts.log, incidents: mongoIncidents(db), onParked });
 
   const results = (r: SimilarResult) =>
     r.hits.map((h) => ({ ...h.fix, score: h.score, scoreDetails: { ...h.scoreDetails, method: r.method } }));
@@ -112,11 +128,11 @@ export async function wire(db: Db, opts: WireOptions) {
       return proof;
     },
     approvals: () => c.approvals.find().sort({ decidedAt: -1 }).toArray(),
-    async approve({ proofId, by }) {
+    async approve({ proofId, by, channel = "app" }) {
       // A parked incident waiting on this proof resumes; it records the approval itself.
       const changeId = await orchestrator.changeForProof(proofId);
       if (changeId) {
-        await orchestrator.decide(changeId, { decision: "approved", by, channel: "app" });
+        await orchestrator.decide(changeId, { decision: "approved", by, channel });
         const approval = await c.approvals.find({ proofId }).sort({ decidedAt: -1 }).limit(1).next();
         if (!approval) throw new HttpError(500, "approval was not recorded");
         return approval;
@@ -127,7 +143,7 @@ export async function wire(db: Db, opts: WireOptions) {
       if (proof.verdict !== "green") throw new HttpError(409, "only a green proof can be approved");
       const fix = (await c.proposedFixes.findOne({ _id: proof.fixId })) ?? (await c.fixes.findOne({ _id: proof.fixId }));
       if (!fix) throw new HttpError(404, `no fix ${proof.fixId}`);
-      const { approval, applied } = await approver.decide({ fix, proofId, decision: "approved", by, channel: "app" });
+      const { approval, applied } = await approver.decide({ fix, proofId, decision: "approved", by, channel });
       await remember({ ...fix, approvedBy: by, approvedAt: approval.decidedAt });
       await c.proposedFixes.deleteOne({ _id: fix._id });
       return { ...approval, applied };
@@ -138,6 +154,10 @@ export async function wire(db: Db, opts: WireOptions) {
     },
     incident: (changeId) => orchestrator.incident(changeId),
     decide: (changeId, decision) => orchestrator.decide(changeId, decision),
+    // Phone approve with a signed link (#299). Closed (501) until MEND_PHONE_LINK_KEY is set.
+    ...(env.MEND_PHONE_LINK_KEY && {
+      phoneApprove: phoneApprover({ key: env.MEND_PHONE_LINK_KEY, nonces: mongoNonces(db), approve: (i) => services.approve!(i) }),
+    }),
     // Slack's Approve/Reject buttons (#299). Closed (501) until SLACK_SIGNING_SECRET is set.
     ...(env.SLACK_SIGNING_SECRET && {
       slackInteractions: interactivityHandler({

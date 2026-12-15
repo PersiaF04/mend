@@ -3,7 +3,10 @@ import { useSearchParams } from "react-router-dom";
 import { demoFix, demoProof } from "../../fixtures/demo.ts";
 import { apiPost } from "../../lib/api.ts";
 import { useApi } from "../../lib/useApi.ts";
+import { ProofReplay } from "../../components/proof/ProofReplay.tsx";
 import styles from "./Approve.module.css";
+
+const FIXED_TEXT = "Acme Ltd · £1,200 · 14 Dec";
 
 export function Approve() {
   const [params] = useSearchParams();
@@ -11,6 +14,9 @@ export function Approve() {
   const { data: proof } = useApi(`/api/proofs/${proofId}`, demoProof);
   const [decision, setDecision] = useState<"pending" | "approved" | "rejected">("pending");
   const [busy, setBusy] = useState(false);
+  // The proof replays in front of you first; Approve only lights up when every
+  // real alert has flipped to the fixed text.
+  const [armed, setArmed] = useState(false);
 
   const decide = async (approved: boolean) => {
     setBusy(true);
@@ -32,14 +38,12 @@ export function Approve() {
           <p className="who">Renewals alert <small>Tomorrow 8:00 am</small></p>
           <p className="say">Renewal due: <span className="good">Acme Ltd · £1,200 · 14 Dec</span></p>
         </div>
-        <p className={styles.proof}>
-          Tested on last month's real alerts: <b>{proof.passed}/{proof.runs.length} come out right.</b>
-        </p>
+        <ProofReplay runs={proof.runs} before="undefined" after={FIXED_TEXT} onDone={() => setArmed(true)} />
         <p className={styles.meta}>Fix {demoFix._id} · Proof {proof._id}</p>
         {decision === "pending" ? (
           <div className={styles.actions}>
-            <button className="btn primary" type="button" disabled={busy} onClick={() => decide(true)}>
-              {busy ? "Sending…" : "Approve"}
+            <button className="btn primary" type="button" disabled={busy || !armed} onClick={() => decide(true)}>
+              {busy ? "Sending…" : armed ? "Approve" : "Approve — checking the proof first"}
             </button>
             <button className="btn ghost" type="button" disabled={busy} onClick={() => decide(false)}>
               Reject

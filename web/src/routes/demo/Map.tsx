@@ -94,7 +94,7 @@ export function Map() {
       <div className={styles.head}>
         <p className={styles.live} data-live={stream === "live"}>
           <span className={styles.liveDot} aria-hidden="true" />
-          {stream === "live" ? "Live — watching real runs" : "Replaying a recorded break"}
+          {stream === "live" ? "Live — watching real runs" : "A recorded break — watch it spread"}
         </p>
         <h1 className={styles.h1}>
           {flagCount === 0

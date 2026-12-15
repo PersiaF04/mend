@@ -1,0 +1,126 @@
+import { useEffect, useMemo, useState } from "react";
+import type { Approval, Proof } from "@core/types";
+import { demoFix, demoImpacts, demoWorkflows } from "../../fixtures/demo.ts";
+import { useApi } from "../../lib/useApi.ts";
+import { useEvents, type StageEvent } from "../../lib/useEvents.ts";
+import { qr, qrPath } from "../../lib/qr.ts";
+import { FlowCanvas } from "../../components/flow/FlowCanvas.tsx";
+import { EvidenceTimeline } from "../../components/evidence/EvidenceTimeline.tsx";
+import { EventRail } from "../../components/rail/EventRail.tsx";
+import { ProofReplay } from "../../components/proof/ProofReplay.tsx";
+import styles from "./Stage.module.css";
+
+const LAST_GOOD = "Acme Gym · $1,200.00";
+
+/** The projector screen: the whole 3-minute demo driven by /api/events, no
+ * clicks after it opens. Beats: idle → flagged (the silent break, n8n still
+ * says success) → Mend works (evidence fills) → proved (past runs flip) →
+ * waiting for the phone approve → fixed. A second flagged→approved pair is the
+ * memory closer, timed in real seconds from event arrivals — never a timer. */
+export function Stage() {
+  const { data: workflows } = useApi("/api/workflows", demoWorkflows);
+  const { data: impacts } = useApi("/api/impacts", demoImpacts);
+  const [log, setLog] = useState<{ e: StageEvent; at: number }[]>([]);
+  const [resetKey, setResetKey] = useState(0);
+  useEvents(50, (e) => setLog((l) => [...l, { e, at: Date.now() }].slice(-200)));
+
+  // Hidden reset: Shift+R re-seeds the demo and remounts every listener.
+  useEffect(() => {
+    const onKey = (k: KeyboardEvent) => {
+      if (!k.shiftKey || k.key.toLowerCase() !== "r") return;
+      fetch("/api/demo/reset", { method: "POST" }).catch(() => undefined);
+      setLog([]);
+      setResetKey((n) => n + 1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const flagged = log.filter((l) => l.e.stage === "flagged");
+  const proved = log.find((l) => l.e.stage === "proved");
+  const approveds = log.filter((l) => l.e.stage === "approved" && (l.e.doc as Approval)?.decision === "approved");
+  const broken = flagged.length > 0 && !approveds.length;
+  const fixed = approveds.length > 0;
+  const repeatFlag = fixed ? flagged.find((f) => f.at > approveds[0].at) : undefined;
+  const repeatFix = repeatFlag ? approveds.find((a) => a.at > repeatFlag.at) : undefined;
+  const secs = (a: { at: number }, b: { at: number }) => `${((b.at - a.at) / 1000).toFixed(1)}s`;
+
+  const impact = impacts.find((i) => i.workflowId === demoFix.workflowId) ?? impacts[0];
+  const wf = workflows.find((w) => w._id === impact?.workflowId);
+  const nodes = [
+    { label: "Trigger", sub: "schedule" },
+    { label: "Vendor API", sub: "Stripe", mark: wf?.platform },
+    { label: "Format", sub: impact?.node ?? "Read invoice", mark: wf?.platform },
+    { label: "Slack", sub: "#renewals" },
+  ];
+  const proof = proved?.e.doc as Proof | undefined;
+
+  const qrMatrix = useMemo(() => qr(`${window.location.origin}/approve`), []);
+  const heading = fixed
+    ? "Mend fixed it — renewals send the right details again."
+    : proved
+      ? "Proven on every past run — approve on your phone."
+      : broken
+        ? "Renewal alerts are sending undefined — and n8n says it worked."
+        : "Watching the renewal alerts — nothing wrong.";
+
+  return (
+    <section className={styles.page}>
+      <div className={styles.story} key={resetKey}>
+        <h1 className={styles.h1}>{heading}</h1>
+
+        <FlowCanvas nodes={nodes} failEdge={flagged.length || fixed ? 2 : 0} />
+
+        <div className={styles.beat}>
+          <div className={styles.msgCard}>
+            <p className={styles.msgLabel}>
+              {broken ? "What the client just got" : fixed ? "What the client gets now" : "Last good message"}
+            </p>
+            <p className={styles.msgText}>
+              Renewal due: {broken ? <b className={styles.msgBad}>undefined</b> : <b className={styles.msgGood}>{LAST_GOOD}</b>}
+            </p>
+            {broken ? <p className={styles.saysOk}>✅ n8n says: success</p> : null}
+          </div>
+
+          {flagged.length ? <EvidenceTimeline /> : <p className={styles.waiting}>Waiting for the next run…</p>}
+
+          {proof ? (
+            <ProofReplay runs={proof.runs} before="undefined" after={LAST_GOOD} />
+          ) : flagged.length ? (
+            <p className={styles.waiting}>Proving the fix on past runs — waiting…</p>
+          ) : null}
+
+          {proved && !fixed ? (
+            <div className={styles.approve}>
+              <div>
+                <p className={styles.approveText}>Approve on your phone</p>
+                <p className={styles.approveSub}>One tap sends it right from the next run. You can undo it for 10 minutes.</p>
+              </div>
+              <svg className={styles.qr} viewBox={`-4 -4 ${qrMatrix.length + 8} ${qrMatrix.length + 8}`} role="img" aria-label="QR code to the approve page">
+                <rect x="-4" y="-4" width={qrMatrix.length + 8} height={qrMatrix.length + 8} fill="var(--paper)" />
+                <path d={qrPath(qrMatrix)} fill="var(--paper-ink)" />
+              </svg>
+            </div>
+          ) : null}
+
+          {repeatFlag ? (
+            <dl className={styles.watch} aria-label="First fix versus repeat fix">
+              <div className={styles.watchCell}>
+                <dt>First fix — found to approved</dt>
+                <dd>{approveds[0] && flagged[0] ? secs(flagged[0], approveds[0]) : "—"}</dd>
+              </div>
+              <div className={styles.watchCell}>
+                <dt>Repeat fix — Mend already knew it</dt>
+                <dd>{repeatFix ? secs(repeatFlag, repeatFix) : "fixing…"}</dd>
+              </div>
+            </dl>
+          ) : null}
+        </div>
+      </div>
+
+      <aside className={styles.rail} aria-label="Every write Atlas makes, live">
+        <EventRail />
+      </aside>
+    </section>
+  );
+}

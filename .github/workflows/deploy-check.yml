@@ -2,10 +2,10 @@ name: deploy-check
 
 # Proves the Vercel build without credentials: `vercel build` compiles api/ (TypeScript,
 # .ts import extensions) exactly as a deploy would, then the built functions run against
-# Atlas Local with seed data (scripts/deploy-smoke.ts). Not a required check.
+# Atlas Local with seed data (scripts/deploy-smoke.ts). Required on main, so it runs on
+# every PR: a path filter would leave docs-only PRs waiting forever for the check.
 on:
   pull_request:
-    paths: ["vercel.json", ".vercelignore", "api/**", "src/**", "web/**", "package*.json", "tsconfig.json", "scripts/deploy-*", ".github/workflows/deploy-check.yml"]
   push:
     branches: [main]
 

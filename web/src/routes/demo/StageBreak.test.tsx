@@ -6,11 +6,11 @@ import { StageBreak } from "./StageBreak.tsx";
 const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><StageBreak /></MemoryRouter>);
 
 describe("/stage/break", () => {
-  it("posts the rename to the vendor admin toggle with the link's token", async () => {
+  it("posts the vendor toggle with the link's token, in the judge's words", async () => {
     const f = vi.fn(async () => new Response("{}", { status: 200 }));
     vi.stubGlobal("fetch", f);
     at("/stage/break?token=sekrit");
-    fireEvent.click(screen.getByRole("button", { name: /renewal_date/ }));
+    fireEvent.click(screen.getByRole("button", { name: /billing app names the customer/ }));
     await screen.findByText("Done. Watch the screen.");
     expect(f).toHaveBeenCalledWith("/api/vendor/admin", expect.objectContaining({
       method: "POST",
@@ -19,15 +19,18 @@ describe("/stage/break", () => {
     }));
   });
 
-  it("says the link needs its token when there is none", () => {
+  it("shows no error until a tap fails — even with no token", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 401 })));
     at("/stage/break");
-    expect(screen.getByText(/doesn't open the switch/)).toBeInTheDocument();
+    expect(screen.queryByText(/doesn't open the switch/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /billing app names the customer/ }));
+    await screen.findByText(/doesn't open the switch/);
   });
 
   it("shows the honest error on a bad token", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 401 })));
     at("/stage/break?token=wrong");
-    fireEvent.click(screen.getByRole("button", { name: /renewal_date/ }));
+    fireEvent.click(screen.getByRole("button", { name: /billing app names the customer/ }));
     await screen.findByText(/doesn't open the switch/);
   });
 });

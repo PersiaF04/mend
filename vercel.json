@@ -46,6 +46,10 @@
       "destination": "/api/[...path]"
     },
     {
+      "source": "/r/:path*",
+      "destination": "/api/[...path]"
+    },
+    {
       "source": "/:path((?!api/|assets/|healthz|readyz).*)",
       "destination": "/"
     }
