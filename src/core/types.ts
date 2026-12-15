@@ -193,9 +193,10 @@ export const ApprovalSchema = z.object({
   proofId: id,
   decision: z.enum(["approved", "rejected"]),
   by: z.string(),
-  channel: z.enum(["slack", "app", "phone"]),
+  channel: z.enum(["slack", "app", "phone", "auto"]), // "auto": Mend's auto-fix policy (#658), by "mend"
   decidedAt: when,
   appliedAt: when.optional(), // set once the patch is live on the platform
+  rolledBackAt: when.optional(), // set by undo; a rolled-back fix is never auto-applied again (#658)
 });
 export type Approval = z.infer<typeof ApprovalSchema>;
 

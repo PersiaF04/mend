@@ -71,3 +71,16 @@ test("rollback re-applies each patch with before and after swapped", async () =>
   assert.equal(reversed.before, fix.patches[0].after);
   assert.equal(reversed.after, fix.patches[0].before);
 });
+
+test("rollback stamps rolledBackAt only when every platform took the reverse patch (#658)", async () => {
+  const store = memoryStore();
+  const ok = makeApprover({ store, appliers: [applier("n8n")], newId: () => "ap-rb", now: () => new Date("2026-12-15T21:00:00Z") });
+  const { approval } = await ok.decide(input);
+  await ok.rollback(approval, fix);
+  assert.equal((await store.get("ap-rb"))?.rolledBackAt?.toISOString(), "2026-12-15T21:00:00.000Z");
+
+  const failing = makeApprover({ store, appliers: [applier("n8n", false)], newId: () => "ap-rb2" });
+  const second = await failing.decide(input);
+  await failing.rollback(second.approval, fix);
+  assert.equal((await store.get("ap-rb2"))?.rolledBackAt, undefined);
+});
