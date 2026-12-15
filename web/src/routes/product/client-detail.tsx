@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import type { Client, ConnectionView, Workflow } from "@core/types";
+import { Automation } from "./clients.tsx";
 import listStyles from "./clients.module.css";
 import styles from "./client-detail.module.css";
 
@@ -137,7 +138,7 @@ export function ClientDetailPage() {
             {connections.map((c) => (
               <li key={c._id} className={styles.row}>
                 <div className={styles.rowMain}>
-                  <span className={styles.rowTitle}>{c.platform}</span>
+                  <span className={styles.rowTitle}><span className={listStyles["mark_" + c.platform]}>{c.platform}</span></span>
                   <span className={styles.mono}>{c.baseUrl} · ••••{c.secretLast4}</span>
                   <span className={c.status === "connected" ? styles.ok : c.status === "error" ? styles.bad : styles.muted}>
                     {STATUS[c.status]}{c.statusDetail ? ` — ${c.statusDetail}` : ""}
@@ -162,7 +163,7 @@ export function ClientDetailPage() {
               <li key={w._id} className={styles.row}>
                 <div className={styles.rowMain}>
                   <span className={styles.rowTitle}>{w.name}</span>
-                  <span className={styles.muted}>{w.platform}{w.vendors.length ? ` · ${w.vendors.join(", ")}` : ""}</span>
+                  <span className={styles.muted}><span className={listStyles["mark_" + w.platform]}>{w.platform}</span>{w.vendors.length ? ` · ${w.vendors.join(", ")}` : ""}</span>
                 </div>
               </li>
             ))}
@@ -170,10 +171,10 @@ export function ClientDetailPage() {
         )}
       </section>
 
-      <section className={styles.card} aria-labelledby="h-incidents">
-        <h2 id="h-incidents" className={styles.sectionTitle}>Recent incidents</h2>
-        {!reliability ? <p className={styles.muted}>Incident history will appear once reliability tracking is live.</p>
-          : reliability.incidents.length === 0 ? <p className={styles.muted}>No incidents in the last 90 days.</p> : (
+      <section className={styles.card} aria-labelledby="h-fixes">
+        <h2 id="h-fixes" className={styles.sectionTitle}>Recent fixes</h2>
+        {!reliability ? <p className={styles.muted}>Fixes Mend has made will appear here once reliability tracking is live.</p>
+          : reliability.incidents.length === 0 ? <p className={styles.muted}>Nothing needed fixing in the last 90 days.</p> : (
             <ul className={styles.list}>
               {reliability.incidents.map((inc, i) => (
                 <li key={`${inc.workflow}-${inc.detectedAt}-${i}`} className={styles.row}>
@@ -193,29 +194,83 @@ export function ClientDetailPage() {
   );
 }
 
-/** One client inline in the list (#267): who they are, their workflows, and which the vendor change breaks. */
+/** Fixture 90-day series for the demo detail (#603) — example data, labelled on screen. */
+const DETAIL_SERIES: ReliabilityPoint[] = [
+  "11-21", "11-24", "11-27", "11-30", "12-03", "12-06", "12-09", "12-12",
+].map((d, i) => ({ day: `2026-${d}`, runs: 20, failed: i === 5 ? 1 : 0, uptime: i === 5 ? 0.95 : 1, uptime7d: i < 5 ? 1 : i === 5 ? 0.986 : 0.993 }));
+
+/** Fixes Mend already made for this client, in plain words (#603). */
+const RECENT_FIXES: Record<string, { change: string; did: string; when: string }[]> = {
+  "cl-acme": [
+    { change: "Stripe renamed invoice.subscription", did: "Mend rewrote the mapping and proved it on 20 recorded invoices", when: "Last week" },
+    { change: "Make rotated a webhook secret", did: "Mend re-connected it and checked the last 12 reminders", when: "3 December" },
+  ],
+};
+
+/** The message the team actually saw, inline where it broke (#603). */
+const DETAIL_BROKEN: Record<string, { where: string; text: string; bad: string }> = {
+  "wf-acme-invoice": { where: "Slack #billing", text: "Invoice total: ", bad: "undefined" },
+};
+
+/** One client inline in the list (#267, #603): needs-you card, reliability, automations, recent fixes. */
 export function ClientDetail({ client, workflows, atRisk }: { client: Client; workflows: Workflow[]; atRisk: ReadonlySet<string> }) {
+  const broke = workflows.find((w) => DETAIL_BROKEN[w._id] && atRisk.has(w._id));
+  const fixes = RECENT_FIXES[client._id] ?? [];
   return (
-    <section>
-      <Link className={listStyles.back} to="/clients">
+    <section className={styles.page}>
+      <Link className={styles.back} to="/clients">
         ← All clients
       </Link>
-      <h1 className={listStyles.title}>{client.name}</h1>
-      <p className={listStyles.meta}>Contact: {client.contactEmail ?? "—"}</p>
-      <p className={listStyles.meta}>Reports to: {client.reportEmail ?? "—"}</p>
-      <h2 className={listStyles.sub}>Workflows</h2>
-      <ul className={listStyles.list}>
-        {workflows.map((w) => (
-          <li key={w._id} className={atRisk.has(w._id) ? listStyles.rowRisk : listStyles.row}>
-            <span className={listStyles.rowName}>{w.name}</span>
-            <span className={listStyles.rowMeta}>{w.platform}</span>
-            {atRisk.has(w._id) && <span className={listStyles.warning}>Will break on the Stripe change</span>}
-          </li>
-        ))}
-      </ul>
-      <Link className={listStyles.secondary} to="/map">
-        View report preview
-      </Link>
+      <header className={styles.head}>
+        <div>
+          <h1 className={styles.title}>{client.name}</h1>
+          <p className={styles.muted}>
+            {[client.contactEmail && `Contact: ${client.contactEmail}`, client.reportEmail && `Reports: ${client.reportEmail}`].filter(Boolean).join(" · ")}
+          </p>
+        </div>
+      </header>
+      {broke && (
+        <article className={listStyles.need}>
+          <p className={listStyles.needWhat}>One automation broke — it has sent this in {DETAIL_BROKEN[broke._id].where} since Tuesday:</p>
+          <div className={listStyles.msg} role="img" aria-label={`Message: ${DETAIL_BROKEN[broke._id].text}${DETAIL_BROKEN[broke._id].bad}`}>
+            <span className={listStyles.av} aria-hidden="true">{client.name[0]}</span>
+            <p className={listStyles.who}>{broke.name} <small>Today 8:00 am</small></p>
+            <p className={listStyles.say}>{DETAIL_BROKEN[broke._id].text}<span className={listStyles.badTxt}>{DETAIL_BROKEN[broke._id].bad}</span></p>
+          </div>
+          <div className={listStyles.actions}>
+            <Link className={listStyles.primary} data-primary to="/approve">See the fix</Link>
+            <p className={listStyles.note}>Already tested on 20 past invoices.</p>
+          </div>
+        </article>
+      )}
+      <section className={styles.card} aria-labelledby="h-rel">
+        <h2 id="h-rel" className={styles.sectionTitle}>90-day reliability <span className={listStyles.ex}>Example data</span></h2>
+        <div className={styles.reliability}>
+          <p className={styles.metric}>99.3%</p>
+          <Sparkline series={DETAIL_SERIES} />
+        </div>
+      </section>
+      <section className={styles.card} aria-labelledby="h-autos">
+        <h2 id="h-autos" className={styles.sectionTitle}>What its automations do</h2>
+        <ul className={listStyles.autos}>
+          {workflows.map((w) => <Automation key={w._id} w={w} risky={atRisk.has(w._id)} />)}
+        </ul>
+      </section>
+      <section className={styles.card} aria-labelledby="h-fx">
+        <h2 id="h-fx" className={styles.sectionTitle}>Recent fixes</h2>
+        {fixes.length === 0 ? (
+          <p className={styles.muted}>Nothing needed fixing yet.</p>
+        ) : (
+          <ul className={listStyles.autos}>
+            {fixes.map((f) => (
+              <li key={f.change} className={listStyles.auto}>
+                <span className={listStyles.autoWhat}>{f.change} — {f.did}</span>
+                <span className={listStyles.autoMeta}>{f.when}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </section>
   );
 }
