@@ -11,13 +11,18 @@
 }
 
 .logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font: 800 var(--fs-2xl)/1 var(--sans);
   letter-spacing: -0.02em;
   color: var(--ink);
   text-decoration: none;
   min-height: 44px;
-  display: inline-flex;
-  align-items: center;
+}
+.logoMark {
+  width: 24px;
+  height: 24px;
 }
 
 /* Workspace switcher — a quiet button: repo avatar dot, name, caret. */
