@@ -5,7 +5,7 @@
  * https://<host>/api/auth/github/callback.
  */
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import type { Ctx, Route } from "../server/routes/product.ts";
+import type { Ctx, Route } from "../product/route.ts";
 import { productCollections } from "../product/db.ts";
 import { HttpError } from "../product/http.ts";
 import { cookieHeader, issueSession, readCookie, sessionSecret, sign, verify } from "./session.ts";

@@ -27,16 +27,10 @@ export interface StageSink {
   write(collection: "matches" | "proofs", doc: { _id: string } & Record<string, unknown>): Promise<void>;
 }
 
-/** Wraps the agent's ports so memory matches and proofs are written as they happen. */
+/** Wraps the agent's ports so proofs are written as they happen (wire.ts writes the memory matches, one per hit). */
 export function stagePorts(inner: AgentPorts, sink: StageSink): AgentPorts {
   return {
     ...inner,
-    async similar(investigation) {
-      const matches = await inner.similar(investigation);
-      const fixes = matches.map(({ embedding: _e, ...fix }) => fix);
-      await sink.write("matches", { _id: `match-${investigation._id}`, investigationId: investigation._id, failureId: investigation.failureId, fixes, matchedAt: new Date() });
-      return matches;
-    },
     async prove(fix) {
       const proof = await inner.prove(fix);
       await sink.write("proofs", proof);

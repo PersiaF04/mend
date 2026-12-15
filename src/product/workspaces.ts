@@ -2,7 +2,7 @@
 import { MongoServerError } from "mongodb";
 import { z } from "zod";
 import { RoleSchema, WorkspaceSchema, type Member } from "../core/types.ts";
-import type { Ctx, Route } from "../server/routes/product.ts";
+import type { Ctx, Route } from "./route.ts";
 import { issueSession, requireSession, sessionSecret } from "../auth/session.ts";
 import { recordAudit } from "./audit.ts";
 import { newId, productCollections } from "./db.ts";

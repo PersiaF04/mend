@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { failureQuery, similar, type Embedder, type FixStore } from "./similar.ts";
+import type { Fix } from "../core/types.ts";
+import { failureQuery, similar, toMatches, type Embedder, type FixStore } from "./similar.ts";
 import type { Document } from "./pipelines.ts";
 
 const failure = { message: "Renewal deal has no subscription id", fieldPath: "invoice.subscription", vendor: "stripe" };
@@ -111,4 +112,26 @@ test("app fallback keeps the Atlas Search hits when Vector Search fails, but not
     return [fix("a")];
   });
   await assert.rejects(similar(failure, { fixes: searchDown, embedder: embedder([]) }), /fixes_search not found/);
+});
+
+test("equal scores go newest approved first, renumbered (rehearsals approve the same fix again)", async () => {
+  const details = { details: [{ inputPipelineName: "lexical", rank: 1 }, { inputPipelineName: "semantic", rank: 1 }] };
+  const s = store(() => [
+    { ...fix("older"), approvedAt: new Date("2026-12-14T20:00:00Z"), _score: 0.0328, _scoreDetails: details },
+    { ...fix("newer"), approvedAt: new Date("2026-12-14T20:05:00Z"), _score: 0.0328, _scoreDetails: details },
+    { ...fix("weaker"), approvedAt: new Date("2026-12-15T00:00:00Z"), _score: 0.01, _scoreDetails: details },
+  ]);
+  const res = await similar(failure, { fixes: s, embedder: embedder([]) });
+  assert.deepEqual(res.hits.map((h) => [h.fix._id, h.fused]), [["newer", 1], ["older", 2], ["weaker", 3]]);
+  assert.match(res.hits[1]!.label, /fused #2$/);
+});
+
+test("toMatches turns each hit into a contract `matches` doc (#161)", () => {
+  const fix = { _id: "fix-old-1", workflowId: "wf-bloom" } as Fix;
+  const now = new Date("2026-12-15T10:00:00Z");
+  const [m] = toMatches(
+    [{ fix, score: 0.03, fused: 1, ranks: { lexical: 1, semantic: 2 }, label: "lexical #1 · semantic #2 → fused #1", scoreDetails: { pipelines: [] } as never }],
+    { investigationId: "inv-chg", changeId: "chg", now },
+  );
+  assert.deepEqual(m, { _id: "match-inv-chg-fix-old-1", changeId: "chg", fixId: "fix-old-1", workflowId: "wf-bloom", label: "lexical #1 · semantic #2 → fused #1", ranks: { lexical: 1, semantic: 2 }, fused: 1, score: 0.03, createdAt: now });
 });
