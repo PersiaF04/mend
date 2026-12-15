@@ -97,7 +97,22 @@ test("the stage loop: tap → bad run → proof → approve → patch published"
     // The patch must actually land on n8n, then the projector verifies the live nodes.
     for (let i = 0; i < 40 && !n8n.wasPatched(); i++) await sleep(1000);
     expect(n8n.wasPatched(), "patched definition PUT to n8n").toBeTruthy();
-    await expect(hero).toContainText("Verified", { timeout: 60_000 });
+    // Patch-published is n8n's own read-back, not the PUT's answer — poll the same
+    // status the projector does so a failed read-back names itself in the failure.
+    let status: { patchPublished?: boolean | null; error?: string } | null = null;
+    for (let i = 0; i < 40 && !status?.patchPublished; i++) {
+      status = await ctx.request
+        .get(`${APP}/api/stage/status`, { headers: { authorization: `Bearer ${TRIGGER}` } })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null);
+      if (!status?.patchPublished) await sleep(1500);
+    }
+    expect(status?.patchPublished, `stage status: ${JSON.stringify(status)}`).toBe(true);
+    // The hero names only the first undone step: assert each marker's done state,
+    // then the hero's final Verified once every step is green.
+    await expect(stage.getByRole("listitem", { name: /7\. .+ — done/ })).toBeVisible({ timeout: 10_000 });
+    await expect(stage.getByRole("listitem", { name: /8\. Verified — done/ })).toBeVisible({ timeout: 60_000 });
+    await expect(hero).toContainText("Verified", { timeout: 10_000 });
   } finally {
     n8n.close();
     await ctx.close();
