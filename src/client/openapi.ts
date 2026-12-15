@@ -123,6 +123,7 @@ export function buildOpenApiSpec(): Record<string, unknown> {
           responses: { "202": res("Change queued", ref("ShipResponse")), "401": err("Unauthorized") },
         },
       },
+      "/api/changes/{id}": { get: { parameters: idParam, responses: { "200": res("Vendor change", ref("VendorChange")), "404": err("Not found") } } },
       "/api/changes/{id}/ship": {
         post: { security: auth, parameters: idParam, responses: { "202": res("Change queued", ref("ShipResponse")), "401": err("Unauthorized") } },
       },

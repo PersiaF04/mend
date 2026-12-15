@@ -11,6 +11,7 @@ const shipped: unknown[] = [];
 const store: ApiStore = {
   workflows: async () => [{ id: "wf-1" }],
   impacts: async (f) => [{ workflowId: "wf-1", severity: "high", changeId: f?.changeId ?? "any" }],
+  change: async (id) => (id === "chg-stripe-basil" ? { _id: id, vendor: "stripe" } : null),
   failure: async (id) => (id === "f-1" ? { id } : null),
   proof: async () => null,
   shipChange: async (body) => (shipped.push(body), { id: "c-1" }),
@@ -43,6 +44,8 @@ test("serves REST reads to a session or the token", () =>
     const cookie = issueSession({ uid: "demo", login: "demo", ws: "ws-1" }, env.MEND_SESSION_SECRET).split(";")[0]!;
     assert.equal((await fetch(`${base}/api/failures/f-1`, { headers: { cookie } })).status, 200);
     assert.equal((await fetch(`${base}/api/proofs/nope`, { headers: auth })).status, 404);
+    assert.deepEqual(await (await fetch(`${base}/api/changes/chg-stripe-basil`, { headers: auth })).json(), { _id: "chg-stripe-basil", vendor: "stripe" });
+    assert.equal((await fetch(`${base}/api/changes/nope`, { headers: auth })).status, 404);
     assert.equal((await fetch(`${base}/api/nothing`)).status, 404);
   }));
 
