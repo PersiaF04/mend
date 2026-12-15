@@ -5,15 +5,16 @@ import styles from "./scan.module.css";
 
 /**
  * Demo fixture for the onboarding scan — the phases play out in plain words,
- * then the page lands on the alert the demo client would see first.
+ * then the page lands on the alert the demo client would see first. Each
+ * connected platform carries its own totals so the status lines read per-source.
  */
 const SCAN = {
+  platforms: [{ name: "n8n", workflows: 42, breaking: 7 }],
   phases: [
     "Checking 42 workflows against the Stripe change",
     "7 workflows will break",
     "Pinpointing the first breakage",
   ],
-  total: 42,
   names: [
     "send-invoice",
     "crm-sync",
@@ -37,6 +38,9 @@ const SCAN = {
   },
 } as const;
 
+const TOTAL = SCAN.platforms.reduce((n, p) => n + p.workflows, 0);
+const BREAKING = SCAN.platforms.reduce((n, p) => n + p.breaking, 0);
+
 /** Twelve beats of 150ms — the whole scan lands in about two seconds. */
 const TICK_MS = 150;
 const STEPS = 12;
@@ -51,7 +55,14 @@ export function FirstScan() {
   // Reduced motion: no timed auto-advance — every phase and the alert show at once.
   const [step, setStep] = useState(() => (prefersReducedMotion() ? STEPS : 0));
   const finished = step >= STEPS;
-  const checked = Math.min(SCAN.total, Math.floor((step / STEPS) * SCAN.total));
+  const pct = Math.round((step / STEPS) * 100);
+  const checked = Math.min(TOTAL, Math.floor((step / STEPS) * TOTAL));
+  /* The "will break" tally ticks up while the second phase runs, landing on
+     the fixture's seven — same state machine, no invented findings. */
+  const breaking = Math.min(
+    BREAKING,
+    Math.floor((Math.max(0, step - PHASE_DONE[0]) / (PHASE_DONE[1] - PHASE_DONE[0])) * BREAKING),
+  );
 
   useEffect(() => {
     if (step >= STEPS) return;
@@ -66,12 +77,41 @@ export function FirstScan() {
         First scan
       </h1>
 
-      <div className={styles.progress} role="progressbar" aria-valuenow={checked} aria-valuemin={0} aria-valuemax={SCAN.total}>
-        <div className={styles.progressFill} style={{ width: `${(checked / SCAN.total) * 100}%` }} />
+      <div
+        className={styles.progress}
+        role="progressbar"
+        aria-label="Scan progress"
+        aria-valuenow={pct}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuetext={`${checked} of ${TOTAL} workflows checked`}
+      >
+        <div className={styles.progressFill} style={{ width: `${pct}%` }} />
+      </div>
+      {/* The ticker itself would announce every beat; the phases list below
+          is the live region, so this meta row stays visual only. */}
+      <div className={styles.progressMeta} aria-hidden="true">
+        <span className={finished ? undefined : styles.scanning}>{finished ? "Scan complete" : "Scanning"}</span>
+        <span>{pct}%</span>
       </div>
       <p className={styles.count}>
-        {checked} of {SCAN.total} workflows checked
+        {checked} of {TOTAL} workflows checked
       </p>
+      {step >= PHASE_DONE[0] && <p className={styles.breaking}>{breaking} will break</p>}
+
+      <ul className={styles.platforms} aria-label="Platforms being scanned">
+        {SCAN.platforms.map((p) => (
+          <li key={p.name} className={styles.platform}>
+            <span className={finished ? styles.dot : styles.dotLive} aria-hidden="true" />
+            <span className={styles.platformName}>{p.name}</span>
+            <span className={styles.platformStatus}>
+              {finished
+                ? `${p.workflows} workflows · ${p.breaking} will break`
+                : `checking ${Math.min(p.workflows, checked)} of ${p.workflows}`}
+            </span>
+          </li>
+        ))}
+      </ul>
 
       <ol className={styles.phases} aria-live="polite" aria-busy={!finished}>
         {SCAN.phases.map((text, i) => {
@@ -81,7 +121,7 @@ export function FirstScan() {
             <li key={text} className={complete ? styles.phaseDone : active ? styles.phaseActive : styles.phase}>
               <span className={complete ? styles.dot : active ? styles.dotLive : styles.dot} aria-hidden="true" />
               <span className={styles.phaseText}>{text}</span>
-              <span className={styles.sr}>{complete ? "done" : active ? "in progress" : "pending"}</span>
+              <span className={styles.phaseState}>{complete ? "done" : active ? "in progress" : "pending"}</span>
             </li>
           );
         })}
