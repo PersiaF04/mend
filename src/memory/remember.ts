@@ -6,6 +6,7 @@
 import type { Collection } from "mongodb";
 import { FIXES_SEARCH_INDEX, FIXES_VECTOR_INDEX } from "../core/db.ts";
 import type { Fix } from "../core/types.ts";
+import { DEMO_WORKSPACE_ID } from "../product/demo.ts";
 import type { Embedder } from "./similar.ts";
 
 export interface RememberOptions {
@@ -20,7 +21,8 @@ export async function rememberFix(
   opts: RememberOptions,
 ): Promise<{ fix: Fix; waitedMs: number }> {
   const [embedding] = await opts.embedder.embed([fix.searchText], "document");
-  const stored: Fix = { ...fix, embedding: embedding! };
+  // Only approved fixes are remembered; stamp what the eligibility pre-filter checks (#707). Unstamped is the demo's (#291).
+  const stored: Fix = { ...fix, workspaceId: fix.workspaceId ?? DEMO_WORKSPACE_ID, approved: true, rolledBack: false, embedding: embedding! };
   await opts.fixes.insertOne(stored);
   const waitedMs = await waitUntilSearchable(stored, opts);
   return { fix: stored, waitedMs };
