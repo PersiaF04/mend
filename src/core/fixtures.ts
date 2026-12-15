@@ -5,6 +5,7 @@
  * workflows were already hand-fixed to the new path: those are the 2 past fixes in memory.
  * Runs, the Basil change and the fixes are generated in ./fixtures-runs.ts.
  */
+import { readFileSync } from "node:fs";
 import type { Platform, Workflow, WorkflowNode } from "./types.ts";
 
 export const AGENCY = "Northlight Automation";
@@ -110,5 +111,29 @@ export function workflows(): Workflow[] {
   const all = [...affected, ...handFixed, ...other.map(([c, p, n, v, f]) => wf(c, p, n, v, f))];
   const r = rng(7);
   for (const w of all) w.externalId ||= w.platform === "n8n" ? Math.floor(r() * 36 ** 8).toString(36).padStart(8, "x") : String(100000 + Math.floor(r() * 900000));
+  // After the draw, so every other seeded value stays put: the recorded exports' definitions (#418).
+  for (const w of all) {
+    const definition = RECORDED[w._id] && recordedDefinition(w.platform, RECORDED[w._id]!);
+    if (definition) w.definition = definition;
+  }
   return all;
+}
+
+/** Seeded Make/Zapier workflows that exist as recorded exports under fixtures/; the id is the scenario/zap id. */
+export const RECORDED: Record<string, string> = {
+  "wf-acme-make-renewal-reminder": "110534",
+  "wf-kite-make-mrr-to-google-sheets": "569300",
+  "wf-acme-zapier-member-churn-alert": "155762",
+  "wf-kite-zapier-seat-change-to-hubspot": "464969",
+  "wf-bloom-zapier-patient-plan-renewal-email": "729125",
+};
+
+/** The blueprint or zap from fixtures/<platform>/<id>.json; undefined if the file isn't deployed, so seeding never fails on it. */
+function recordedDefinition(platform: Platform, id: string): unknown {
+  try {
+    const x = JSON.parse(readFileSync(new URL(`../../fixtures/${platform}/${id}.json`, import.meta.url), "utf8")) as { blueprint?: unknown; zap?: unknown };
+    return platform === "make" ? x.blueprint : x.zap;
+  } catch {
+    return undefined;
+  }
 }

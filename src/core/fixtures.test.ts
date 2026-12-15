@@ -25,3 +25,17 @@ test("the live demo workflow keeps the n8n shape from the brief", () => {
   assert.equal(demo.externalId, DEMO_N8N_ID);
   assert.match(JSON.stringify(demo.definition), /body\.data\.object\.subscription/);
 });
+
+test("the 5 seeded Make/Zapier workflows carry their recorded export, so impacts get exact hits (#418)", async () => {
+  const { RECORDED } = await import("./fixtures.ts");
+  const { matchImpacts } = await import("../impact/match.ts");
+  const { BASIL } = await import("./fixtures-runs.ts");
+  const seeded = wfs.filter((w) => RECORDED[w._id]);
+  assert.equal(seeded.length, 5);
+  for (const w of seeded) {
+    assert.equal(w.externalId, RECORDED[w._id], `${w._id} is matched on its scenario/zap id`);
+    assert.ok(w.definition, `${w._id} has its definition`);
+    const [hit] = matchImpacts(BASIL, [w]).flatMap((i) => i.hits ?? []);
+    assert.ok(hit && hit.fieldPath !== OLD_PATH && hit.fieldPath.includes("subscription"), `${w._id}: the read as written, not the vendor path`);
+  }
+});
