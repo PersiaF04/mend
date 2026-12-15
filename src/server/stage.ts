@@ -7,7 +7,8 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Db } from "mongodb";
 import { N8nRest } from "../adapters/n8n.ts";
-import { collections } from "../core/db.ts";
+import { COLLECTIONS, collections } from "../core/db.ts";
+import { STAGE_TIMINGS } from "../obs/stages.ts";
 import type { StageTimings } from "../core/types.ts";
 import { caller } from "./caller.ts";
 import { workspaceScope } from "./scope.ts";
@@ -83,9 +84,64 @@ const empty = (error: string): StageStatus => ({
 });
 
 /** Handles GET /api/stage/status for a signed-in caller; returns false for every other request. */
-/** The closing beat's timings (#798). Contract stub: `{}` until they are computed from the incident docs. */
-export async function stageTimings(_db: Db, _ws?: string): Promise<StageTimings> {
-  return {};
+type Edges = { startedAt?: Date; endedAt?: Date };
+type PersonApproval = { by: string; decidedAt: Date; appliedAt?: Date };
+type AutoApplied = { failureId: string; matchedFixId?: string; approvalId?: string; method?: string; queryMs?: number };
+
+/** What stageTimings() read from Atlas, so the shape is testable on fixture docs. */
+export interface TimingDocs {
+  /** The latest stage incident a person approved: its change id, its stage edges (#538) and the approval. */
+  first?: { incidentId: string; stages: Partial<Record<string, Edges>>; approval: PersonApproval } | null;
+  /** The next auto-applied break: its autofix event, its failure, and Mend's own approval (appliedAt). */
+  second?: { event: AutoApplied; failure: { occurredAt: Date } | null; approval: { appliedAt?: Date } | null } | null;
+}
+
+const iso = (d: Date | undefined) => (d ? new Date(d).toISOString() : undefined);
+const FUSED = ["rankFusion", "app-rrf"] as const;
+
+/** Builds `stageTimings` from server timestamps only; anything not recorded is left out, never estimated. */
+export function buildStageTimings(docs: TimingDocs): StageTimings {
+  const out: StageTimings = {};
+  const f = docs.first;
+  const starts = Object.values(f?.stages ?? {}).map((e) => e?.startedAt && new Date(e.startedAt).getTime()).filter((t): t is number => !!t);
+  if (f && starts.length) {
+    const verifiedAt = iso(f.approval.appliedAt);
+    out.first = { incidentId: f.incidentId, detectedAt: new Date(Math.min(...starts)).toISOString(), ...(verifiedAt && { verifiedAt }), approvedBy: f.approval.by };
+  }
+  const s = docs.second;
+  const method = FUSED.find((m) => m === s?.event.method);
+  if (s?.failure?.occurredAt && s.event.matchedFixId && method) {
+    const verifiedAt = iso(s.approval?.appliedAt);
+    out.second = {
+      incidentId: s.event.failureId, detectedAt: iso(s.failure.occurredAt)!, ...(verifiedAt && { verifiedAt }),
+      fromMemory: true, fixId: s.event.matchedFixId, method, ...(typeof s.event.queryMs === "number" && { queryMs: s.event.queryMs }),
+    };
+  }
+  return out;
+}
+
+/** The closing beat's timings (#798): the latest person-approved stage incident, and the next break fixed from memory. Reuses the caller's db. */
+export async function stageTimings(db: Db, ws?: string): Promise<StageTimings> {
+  const c = collections(db);
+  const person = await c.approvals.find({ decision: "approved", channel: { $ne: "auto" }, by: { $ne: "mend" }, ...workspaceScope(ws) }).sort({ decidedAt: -1 }).limit(5).toArray();
+  let first: TimingDocs["first"] = null;
+  for (const a of person) {
+    const incident = await db.collection<{ _id: string }>(COLLECTIONS.incidents).findOne({ proofId: a.proofId }, { sort: { at: -1 } });
+    if (!incident) continue;
+    const timings = await db.collection<{ _id: string; stages?: Partial<Record<string, Edges>> }>(STAGE_TIMINGS).findOne({ _id: incident._id });
+    first = { incidentId: incident._id, stages: timings?.stages ?? {}, approval: a };
+    break;
+  }
+  const after = first?.approval.decidedAt;
+  const event = await c.autofixEvents
+    .find({ step: "auto-applied", ...(after && { at: { $gt: after } }), ...workspaceScope(ws) })
+    .sort({ at: after ? 1 : -1 }).limit(1).next() as (AutoApplied & { _id: string }) | null;
+  const second = event && {
+    event,
+    failure: await c.failures.findOne({ _id: event.failureId }, { projection: { occurredAt: 1 } }),
+    approval: event.approvalId ? await c.approvals.findOne({ _id: event.approvalId }, { projection: { appliedAt: 1 } }) : null,
+  };
+  return buildStageTimings({ first, second });
 }
 
 export function stageRoutes(deps: { db: Db; env?: NodeJS.ProcessEnv; n8n?: Pick<N8nRest, "getWorkflow" | "lastExecutionAt"> }) {

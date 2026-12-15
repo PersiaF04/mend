@@ -1,8 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import type { Db } from "mongodb";
-import { intervalSec, patchPublished, readStatus, stageTimings } from "./stage.ts";
+import { intervalSec, patchPublished, readStatus, buildStageTimings } from "./stage.ts";
 
 const live = JSON.parse(readFileSync(new URL("../../fixtures/live-demo/renewal-alerts.n8n.json", import.meta.url), "utf8"));
 
@@ -37,6 +36,32 @@ test("readStatus counts down from the last run and caches for 5 s", async () => 
   assert.equal(calls, 2, "refreshed after 5 s");
 });
 
-test("stageTimings is {} until a stage run has an approved fix (#798 contract)", async () => {
-  assert.deepEqual(await stageTimings({} as Db), {});
+const T = (s: number) => new Date(Date.UTC(2026, 11, 15, 19, 0, s));
+const first = { incidentId: "chg-live-1", stages: { ingest: { startedAt: T(2), endedAt: T(3) }, impact: { startedAt: T(1) }, approve: { endedAt: T(40) } }, approval: { by: "Persia", decidedAt: T(38), appliedAt: T(41) } };
+const second = { event: { failureId: "f-second-1", matchedFixId: "fix-basil", approvalId: "ap-auto", method: "rankFusion", queryMs: 184 }, failure: { occurredAt: T(50) }, approval: { appliedAt: T(58) } };
+
+test("stageTimings is {} with no approved stage incident (#798)", () => {
+  assert.deepEqual(buildStageTimings({}), {});
+  assert.deepEqual(buildStageTimings({ first: { ...first, stages: {} } }), {}, "no recorded start: no first, never a guessed one");
+});
+
+test("only first: detected at the earliest stage start, verified when the patch went live (#798)", () => {
+  assert.deepEqual(buildStageTimings({ first }), {
+    first: { incidentId: "chg-live-1", detectedAt: T(1).toISOString(), verifiedAt: T(41).toISOString(), approvedBy: "Persia" },
+  });
+  const pending = buildStageTimings({ first: { ...first, approval: { by: "Persia", decidedAt: T(38) } } });
+  assert.ok(pending.first && !("verifiedAt" in pending.first), "not live yet: no verifiedAt");
+});
+
+test("both, from memory; a missing queryMs is omitted, a text-only match is not a memory fix (#798)", () => {
+  const both = buildStageTimings({ first, second });
+  assert.deepEqual(both.second, {
+    incidentId: "f-second-1", detectedAt: T(50).toISOString(), verifiedAt: T(58).toISOString(), fromMemory: true, fixId: "fix-basil", method: "rankFusion", queryMs: 184,
+  });
+  assert.equal(both.first?.incidentId, "chg-live-1");
+  const { queryMs: _q, ...unmeasured } = second.event;
+  const noMs = buildStageTimings({ first, second: { ...second, event: unmeasured } });
+  assert.ok(noMs.second && !("queryMs" in noMs.second));
+  assert.equal(noMs.second.method, "rankFusion");
+  assert.equal(buildStageTimings({ second: { ...second, event: { ...second.event, method: "text-only" } } }).second, undefined);
 });
