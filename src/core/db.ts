@@ -26,6 +26,8 @@ export const COLLECTIONS = {
   approvalReceipts: "approval_receipts",
   /** Stage-only moments for /api/events (#706): each document's `kind` names its SSE event, e.g. `break`. */
   stageEvents: "stage_events",
+  /** The auto-fix path's live steps (#658): matched, proving, auto-applied, needs-person, undone. */
+  autofixEvents: "autofix_events",
 } as const;
 
 export function collections(db: Db) {
@@ -43,6 +45,7 @@ export function collections(db: Db) {
     approvals: db.collection<Approval>(c.approvals),
     matches: db.collection<Match>(c.matches),
     approvalReceipts: db.collection<ApprovalReceipt>(c.approvalReceipts),
+    autofixEvents: db.collection<{ _id: string } & Record<string, unknown>>(c.autofixEvents),
   };
 }
 
@@ -85,6 +88,7 @@ export const INDEXES: Record<string, IndexDescription[]> = {
   [COLLECTIONS.matches]: [{ key: { failureId: 1, fused: 1 } }, { key: { changeId: 1, fused: 1 } }, { key: { fixId: 1 } }],
   [COLLECTIONS.approvalReceipts]: [{ key: { signedAt: -1 } }],
   [COLLECTIONS.stageEvents]: [{ key: { at: 1 }, expireAfterSeconds: 86_400 }], // a day of stage moments
+  [COLLECTIONS.autofixEvents]: [{ key: { failureId: 1, at: 1 } }],
 };
 
 /** Atlas Search (lexical) over the fix memory: exact error tokens like `invoice.subscription`. */

@@ -20,10 +20,11 @@ test("route: vendor changes run the analysis, stage writes become SSE events", a
   await route(ev("matches", { _id: "m1" }), deps);
   await route(ev("proofs", { _id: "p1" }, "update"), deps);
   await route(ev("approvals", { _id: "a1" }), deps);
+  await route(ev("autofix_events", { _id: "af1", step: "auto-applied" }), deps);
   await route(ev("runs", { _id: "r1" }), deps);
   assert.deepEqual(shipped, [BASIL._id]);
   assert.deepEqual(events.map((e) => [e.stage, e.collection]), [
-    ["flagged", "impacts"], ["matched", "matches"], ["proved", "proofs"], ["approved", "approvals"],
+    ["flagged", "impacts"], ["matched", "matches"], ["proved", "proofs"], ["approved", "approvals"], ["autofix", "autofix_events"],
   ]);
 });
 
