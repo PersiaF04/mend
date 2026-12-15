@@ -26,5 +26,5 @@ export function mongoClientOptions(env: NodeJS.ProcessEnv = process.env): MongoC
   // monitorCommands feeds the Server-Timing `db` figure (src/obs/timing.ts).
   // Atlas M0 allows 500 connections in all. Every Vercel instance holds its own pools, so keep
   // them small and close idle sockets instead of parking 100 per client (#atlas-connections).
-  return { serverSelectionTimeoutMS: ms, connectTimeoutMS: ms, appName: "mend", monitorCommands: true, maxPoolSize: 5, minPoolSize: 0, maxIdleTimeMS: 30_000 };
+  return { serverSelectionTimeoutMS: ms, connectTimeoutMS: ms, appName: "mend", monitorCommands: true, maxPoolSize: 5, minPoolSize: 0, maxIdleTimeMS: 10_000 };
 }
