@@ -14,6 +14,7 @@ import type { Logger } from "./log.ts";
 import { productRouter } from "./routes/product.ts";
 import { EventHub } from "./sse.ts";
 import { mongoStore } from "./store.ts";
+import { vendorRoutes } from "./vendor.ts";
 import { wire } from "./wire.ts";
 
 export interface ApiOptions {
@@ -44,9 +45,11 @@ export async function createApi(db: Db, opts: ApiOptions) {
   });
   // n8n's Error Trigger authenticates with its own shared secret, so it is served before the app's guards.
   const webhook = n8nWebhook({ db, env, log: opts.log });
+  // Mend's demo vendor (#637) is public like any vendor API; its admin toggle has its own token.
+  const vendor = vendorRoutes({ db, env });
   monitorDb(db.client);
   const handler = withServerTiming(async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
-    if (!(await webhook(req, res))) await app(req, res);
+    if (!(await webhook(req, res)) && !(await vendor(req, res))) await app(req, res);
   });
   return { handler, wired };
 }
