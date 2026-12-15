@@ -1,0 +1,11 @@
+.state {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 56px 20px;
+  text-align: center;
+}
+.icon { color: var(--ink-2); }
+.title { font: 600 var(--fs-lg)/1.25 var(--sans); color: var(--ink); }
+.hint { font-size: var(--fs-sm); color: var(--ink-2); max-width: 44ch; }
+.action { margin-top: 8px; }
