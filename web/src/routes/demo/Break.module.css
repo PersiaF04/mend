@@ -190,3 +190,43 @@
     white-space: nowrap;
   }
 }
+
+/* #665 inspector — the field-level diff in large monospace. */
+.inspector {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.diff {
+  margin: 0;
+  padding: 16px 20px;
+  background: var(--sunk);
+  border-radius: var(--r2);
+  font: 500 var(--fs-md)/1.7 var(--mono);
+  overflow-x: auto;
+}
+.diff .minus {
+  color: var(--torn);
+}
+.diff .plus {
+  color: var(--held);
+}
+
+.payload {
+  margin: 0;
+  font: 400 var(--fs-sm)/1.7 var(--mono);
+  color: var(--ink-2);
+  overflow-x: auto;
+}
+.payload b {
+  color: var(--torn);
+}
+.payload i {
+  color: var(--held);
+  font-style: normal;
+}
+
+.wall {
+  margin-top: 8px;
+}
