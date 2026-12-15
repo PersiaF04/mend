@@ -22,7 +22,7 @@ export async function rememberFix(
 ): Promise<{ fix: Fix; waitedMs: number }> {
   const [embedding] = await opts.embedder.embed([fix.searchText], "document");
   // Only approved fixes are remembered; stamp what the eligibility pre-filter checks (#707). Unstamped is the demo's (#291).
-  const stored: Fix = { ...fix, workspaceId: fix.workspaceId ?? DEMO_WORKSPACE_ID, approved: true, rolledBack: false, embedding: embedding! };
+  const stored: Fix = { ...fix, workspaceId: fix.workspaceId ?? DEMO_WORKSPACE_ID, approved: true, rolledBack: false, memory: "procedural", embedding: embedding! };
   await opts.fixes.insertOne(stored);
   const waitedMs = await waitUntilSearchable(stored, opts);
   return { fix: stored, waitedMs };

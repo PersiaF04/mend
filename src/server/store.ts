@@ -5,6 +5,7 @@ import { BASIL } from "../core/fixtures-runs.ts";
 import type { MemoryRecord } from "../memory/similar.ts";
 import type { ApiStore } from "./app.ts";
 import { enqueue } from "./jobs.ts";
+import { memoryView } from "./memory-view.ts";
 import { workspaceScope } from "./scope.ts";
 
 /**
@@ -41,7 +42,7 @@ export function mongoStore(db: Db, opts: { onShip?(change: VendorChange): Promis
       );
       const memory = (best as { memory?: MemoryRecord } | null)?.memory;
       if (!best || !memory) return null;
-      return { incidentId: id, recordedAt: best.createdAt, ...memory, matchedFix: memory.top[0] ?? null, rankFusion: memory.method === "rankFusion" };
+      return { incidentId: id, recordedAt: best.createdAt, ...memory, ...(await memoryView(db, best, memory)), excluded: memory.excluded ?? null, rankFusion: memory.method === "rankFusion" };
     },
     async shipChange(body) {
       const change = resolveChange(body);

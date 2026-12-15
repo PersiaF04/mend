@@ -18,7 +18,8 @@
     "approvedAt": "2026-11-04T10:00:00.000Z",
     "vendor": "stripe",
     "approved": true,
-    "rolledBack": false
+    "rolledBack": false,
+    "memory": "procedural"
   },
   {
     "_id": "fix-kite-n8n-dunning-email-basil",
@@ -39,6 +40,7 @@
     "approvedAt": "2026-11-13T10:00:00.000Z",
     "vendor": "stripe",
     "approved": true,
-    "rolledBack": false
+    "rolledBack": false,
+    "memory": "procedural"
   }
 ]

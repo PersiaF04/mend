@@ -56,7 +56,7 @@ export async function ingestRunReport(db: Db, report: N8nRunReport, now = new Da
   const failure: Failure = {
     _id: run._id.replace(/^run-/, "failure-"), ...owner, runId: run._id, workflowId: wf._id, client: wf.client, platform: "n8n", node: report.node, kind: "silent-wrong-data",
     message: `The run succeeded but posted a missing value: ${shown}${fieldPath ? ` (${fieldPath} is gone from the vendor's data)` : ""}`,
-    ...(fieldPath && { fieldPath }), ...(wf.vendors[0] && { vendor: wf.vendors[0] }), ...(change && { changeId: change._id }), occurredAt: run.startedAt,
+    ...(fieldPath && { fieldPath }), ...(wf.vendors[0] && { vendor: wf.vendors[0] }), ...(change && { changeId: change._id }), occurredAt: run.startedAt, memory: "episodic",
   };
   const { _id, ...rest } = failure;
   await c.failures.updateOne({ _id }, { $set: rest }, { upsert: true });

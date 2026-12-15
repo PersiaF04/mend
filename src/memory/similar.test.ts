@@ -139,8 +139,9 @@ test("toMatches turns each hit into a contract `matches` doc (#161)", () => {
 test("the same eligibility pre-filter goes on both hybrid branches (#707)", async () => {
   const fixes = store(() => []);
   const eligible = { workspaceId: "ws-a", vendor: "stripe" };
-  await similar(failure, { fixes, embedder: embedder([]), eligible });
-  const stage = fixes.calls[0]![0] as any;
+  const res = await similar(failure, { fixes, embedder: embedder([]), eligible });
+  const stage = fixes.calls.find((p) => (p[0] as any).$rankFusion)![0] as any;
+  assert.equal(res.excluded, null, "nothing to exclude in an empty memory");
   const search = stage.$rankFusion.input.pipelines.lexical[0].$search.compound.filter;
   const vector = stage.$rankFusion.input.pipelines.semantic[0].$vectorSearch.filter;
   const paths = [["approved", true], ["rolledBack", false], ["workspaceId", "ws-a"], ["vendor", "stripe"]];
@@ -165,5 +166,6 @@ test("while the index rebuilds, the query runs unfiltered and ineligible fixes a
   assert.deepEqual(res.hits.map((h) => h.fix._id), ["ok"]);
   assert.equal(res.hits[0]!.fused, 1);
   assert.match(res.note, /dropped after the search/);
-  assert.equal(fixes.calls.length, 2);
+  assert.deepEqual(res.excluded, { fixId: "other-ws", workflowId: "w", summary: "other-ws", workspaceId: "ws-b", vendor: "stripe", reason: "another workspace" });
+  assert.equal(res.hits[0]!.query?.excluded?.reason, "another workspace", "recorded for GET /api/incidents/:id/memory");
 });
