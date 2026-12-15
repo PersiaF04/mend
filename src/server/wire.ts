@@ -54,7 +54,7 @@ export async function wire(db: Db, opts: WireOptions) {
   // The flywheel: an approved fix becomes searchable for the next break, under its change's vendor (#707).
   const vendorOf = async (fix: Fix) => fix.vendor ?? (fix.changeId ? (await c.vendorChanges.findOne({ _id: fix.changeId }))?.vendor : undefined);
   const remember = async (fix: Fix) => {
-    const vendor = await vendorOf(fix);
+    const vendor = await vendorOf(fix).catch(() => undefined);
     await rememberFix({ ...fix, ...(vendor && { vendor }) }, { fixes: c.fixes, embedder, timeoutMs: 10_000 }).catch(
       (err: Error) => opts.log("warn", "fix not remembered yet", { fixId: fix._id, error: err.message }),
     );
