@@ -5,15 +5,23 @@
 export const apiBase = () =>
   new URLSearchParams(window.location.search).get("api")?.replace(/\/$/, "") ?? "";
 
-export class ApiError extends Error {}
+export class ApiError extends Error {
+  readonly status: number;
+  constructor(message: string, status = 0) {
+    super(message);
+    this.status = status;
+  }
+}
 
 async function request<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
   const res = await fetch(`${apiBase()}${path}`, {
     method,
+    // The session cookie rides along, also when ?api= points at another origin (#456).
+    credentials: "include",
     headers: body === undefined ? undefined : { "content-type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  if (!res.ok) throw new ApiError(`${method} ${path}: HTTP ${res.status}`);
+  if (!res.ok) throw new ApiError(`${method} ${path}: HTTP ${res.status}`, res.status);
   return (await res.json()) as T;
 }
 
