@@ -155,6 +155,12 @@
   overflow-wrap: anywhere;
 }
 
+/* #874: the run thread drops to its own full-width line under the row. */
+.runs {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
 @media (max-width: 640px) {
   .primary { width: 100%; }
 }
