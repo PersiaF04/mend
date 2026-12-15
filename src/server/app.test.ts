@@ -93,6 +93,8 @@ test("#204: CORS echoes only the configured origin, never *", async () => {
   }, { corsOrigin: "*" });
 });
 
+const OOPS = "something went wrong on our side; quote this reqId if it keeps happening";
+
 test("#204: a 500 and /readyz hide the internal error text", () =>
   withServer(async (base) => {
     up = false;
@@ -102,7 +104,7 @@ test("#204: a 500 and /readyz hide the internal error text", () =>
     assert.equal(res.status, 500);
     const reqId = res.headers.get("x-request-id");
     assert.match(reqId ?? "", /^[0-9a-f-]{36}$/);
-    assert.deepEqual(await res.json(), { error: "something went wrong", reqId });
+    assert.deepEqual(await res.json(), { error: "internal", message: OOPS, reqId });
   }, { store: { ...store, workflows: async () => { throw new Error("connect ECONNREFUSED 10.0.0.7:27017"); } } }));
 
 test("#163: a request id is kept from x-request-id, else made, and the 500 log carries it with the stack", async () => {
@@ -110,7 +112,7 @@ test("#163: a request id is kept from x-request-id, else made, and the 500 log c
   await withServer(async (base) => {
     const res = await fetch(`${base}/api/workflows`, { headers: { ...auth, "x-request-id": "rehearsal-7" } });
     assert.equal(res.headers.get("x-request-id"), "rehearsal-7");
-    assert.deepEqual(await res.json(), { error: "something went wrong", reqId: "rehearsal-7" });
+    assert.deepEqual(await res.json(), { error: "internal", message: OOPS, reqId: "rehearsal-7" });
     const bad = await fetch(`${base}/healthz`, { headers: { "x-request-id": "no spaces <allowed>" } });
     assert.notEqual(bad.headers.get("x-request-id"), "no spaces <allowed>");
     await new Promise((r) => setTimeout(r, 20));
@@ -169,4 +171,20 @@ test("POST /api/changes/:id/ship ships a known change by id, behind the token", 
     assert.equal((await ship()).status, 401);
     assert.equal((await ship("s3cret")).status, 202);
     assert.deepEqual(shipped.at(-1), { _id: "chg-stripe-basil" });
+  }));
+
+test("#858: every error is { error: code, message } with the right status", () =>
+  withServer(async (base) => {
+    const call = async (path: string, init: RequestInit = {}) => {
+      const res = await fetch(`${base}${path}`, init);
+      return [res.status, await res.json(), res.headers.get("allow")] as const;
+    };
+    assert.deepEqual(await call("/api/auth/nope"), [404, { error: "not_found", message: "no API route for GET /api/auth/nope" }, null]);
+    assert.deepEqual(await call("/api/proofs/p-9", { headers: auth }), [404, { error: "not_found", message: "nothing with that id here" }, null]);
+    assert.deepEqual(await call("/api/workflows"), [401, { error: "unauthorized", message: "sign in first" }, null]);
+    assert.deepEqual(await call("/api/changes"), [405, { error: "method_not_allowed", message: "GET /api/changes isn't served; use POST" }, "POST"]);
+    const post = (body: string) => call("/api/changes", { method: "POST", headers: { ...auth, "content-type": "application/json" }, body });
+    assert.deepEqual(await post("{nope"), [400, { error: "invalid_json", message: "body is not JSON" }, null]);
+    assert.deepEqual(await post(`"${"x".repeat(70_000)}"`), [413, { error: "body_too_large", message: "body over 64 KB" }, null]);
+    assert.deepEqual(await call("/api/approvals", { headers: auth }), [501, { error: "not_implemented", message: "approvals is not wired yet" }, null]);
   }));
