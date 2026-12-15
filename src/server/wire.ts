@@ -52,7 +52,10 @@ export async function wire(db: Db, opts: WireOptions) {
   /** Reuse only an approved, not rolled back fix of the break's own workspace and vendor (#707); unstamped docs are the demo's (#291). */
   const eligible = (f: { workspaceId?: string; vendor?: string } | null) => ({ workspaceId: f?.workspaceId ?? DEMO_WORKSPACE_ID, ...(f?.vendor && { vendor: f.vendor }) });
   // The flywheel: an approved fix becomes searchable for the next break, under its change's vendor (#707).
-  const vendorOf = async (fix: Fix) => fix.vendor ?? (fix.changeId ? (await c.vendorChanges.findOne({ _id: fix.changeId }))?.vendor : undefined);
+  /** Whose API the fix is for: its own, its change's, else its workflow's first vendor (an HTTP-proposed fix has no change). */
+  const vendorOf = async (fix: Fix) =>
+    fix.vendor ?? (fix.changeId ? (await c.vendorChanges.findOne({ _id: fix.changeId }))?.vendor : undefined)
+    ?? (await c.workflows.findOne({ _id: fix.workflowId }, { projection: { vendors: 1 } }))?.vendors[0];
   const remember = async (fix: Fix) => {
     const vendor = await vendorOf(fix).catch(() => undefined);
     await rememberFix({ ...fix, ...(vendor && { vendor }) }, { fixes: c.fixes, embedder, timeoutMs: 10_000 }).catch(
