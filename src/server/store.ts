@@ -32,6 +32,8 @@ export function mongoStore(db: Db, opts: { onShip?(change: VendorChange): Promis
     workflows: (ws) => c.workflows.find(workspaceScope(ws)).sort({ client: 1, platform: 1 }).toArray(),
     impacts: (filter = {}) =>
       c.impacts.find({ ...(filter.changeId ? { changeId: filter.changeId } : {}), ...workspaceScope(filter.ws) }).sort({ detectedAt: 1, _id: 1 }).toArray(),
+    // vendor_changes has no workspace scope: the same vendor record serves every workspace.
+    change: (id) => c.vendorChanges.findOne({ _id: id }),
     failure: (id, ws) => c.failures.findOne({ _id: id, ...workspaceScope(ws) }),
     proof: (id, ws) => c.proofs.findOne({ _id: id, ...workspaceScope(ws) }),
     async memory(id, ws) {
