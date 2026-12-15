@@ -1,10 +1,12 @@
 import { Link } from "react-router-dom";
 import { demoApproval } from "../../fixtures/demo.ts";
-import { useApi } from "../../lib/useApi.ts";
+import { useApprovals } from "../../lib/hooks.ts";
+import { useLive } from "../../lib/useEvents.ts";
 import styles from "./Fixed.module.css";
 
 export function Fixed() {
-  const { data: approval } = useApi(`/api/approvals`, { approvals: [demoApproval] });
+  const { data: approval, state, reload } = useApprovals([demoApproval]);
+  useLive(reload); // the approval lands over SSE once the patch is applied
 
   return (
     <section className={styles.done} aria-live="polite">
@@ -31,7 +33,7 @@ export function Fixed() {
         </p>
         <Link className="btn primary" to="/">Back home</Link>
       </div>
-      <p className={styles.fine}>Recorded as approval {approval.approvals[0]?._id ?? demoApproval._id} <span className="ex">Example data</span></p>
+      <p className={styles.fine}>Recorded as approval {approval.approvals[0]?._id ?? "pending"}{state === "fixture" ? <> <span className="ex">Example data</span></> : null}</p>
     </section>
   );
 }
