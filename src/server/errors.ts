@@ -25,3 +25,10 @@ export function sendApiError(res: ServerResponse, status: number, message: strin
   res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store", ...headers });
   res.end(JSON.stringify(errorBody(status, message, extra)));
 }
+
+/** Lifts an older `{ error: "<sentence>", ...rest }` body into the shape; other bodies pass through. */
+export function asApiError(status: number, body: unknown): unknown {
+  const b = body as { error?: unknown; message?: unknown } | null;
+  if (status < 400 || !b || typeof b.error !== "string" || b.message !== undefined) return body;
+  return { ...b, ...errorBody(status, b.error) };
+}

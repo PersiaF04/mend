@@ -41,7 +41,8 @@ test("GET /api/metrics is 404 while MEND_METRICS_TOKEN is unset, and records not
   const { db, docs } = memoryDb();
   const { base, close } = await serve({}, db);
   try {
-    assert.equal((await fetch(`${base}/api/metrics`, { headers: { authorization: "Bearer anything" } })).status, 404);
+    const res = await fetch(`${base}/api/metrics`, { headers: { authorization: "Bearer anything" } });
+    assert.deepEqual([res.status, await res.json()], [404, { error: "not_found", message: "no API route for GET /api/metrics" }]);
     await fetch(`${base}/api/workflows`);
     assert.equal(docs.size, 0);
   } finally {
@@ -52,7 +53,8 @@ test("GET /api/metrics is 404 while MEND_METRICS_TOKEN is unset, and records not
 test("GET /api/metrics is 401 on a missing or wrong bearer", async () => {
   const { base, close } = await serve({ MEND_METRICS_TOKEN: "m3trics" }, memoryDb().db);
   try {
-    assert.equal((await fetch(`${base}/api/metrics`)).status, 401);
+    const res = await fetch(`${base}/api/metrics`);
+    assert.deepEqual([res.status, res.headers.get("www-authenticate"), await res.json()], [401, "Bearer", { error: "unauthorized", message: "bad metrics token" }]);
     assert.equal((await fetch(`${base}/api/metrics`, { headers: { authorization: "Bearer m3tric" } })).status, 401);
   } finally {
     await close();

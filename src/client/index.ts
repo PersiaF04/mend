@@ -60,9 +60,9 @@ export function createClient(opts: ClientOptions) {
     const text = await res.text();
     const data: unknown = text ? JSON.parse(text) : undefined;
     if (!res.ok) {
-      const msg = (data && typeof data === "object" && "error" in data && typeof data.error === "string")
-        ? data.error
-        : `HTTP ${res.status}`;
+      // The server's errors are { error: code, message } (#858); older bodies carried only `error`.
+      const body = (data && typeof data === "object" ? data : {}) as { error?: unknown; message?: unknown };
+      const msg = typeof body.message === "string" ? body.message : typeof body.error === "string" ? body.error : `HTTP ${res.status}`;
       throw new MendClientError(res.status, msg, data);
     }
     return data as T;

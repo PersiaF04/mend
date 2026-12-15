@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 import { Members } from "./members.tsx";
@@ -7,7 +7,7 @@ afterEach(cleanup);
 
 const page = () =>
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={["/settings/members"]}>
       <Members />
     </MemoryRouter>,
   );
@@ -22,11 +22,12 @@ describe("settings members page", () => {
     expect(screen.getByRole("heading", { name: "Who can approve fixes" })).toBeInTheDocument();
   });
 
-  it("links the settings sub-nav to members, invite and danger", () => {
+  it("links the shared settings nav to all five settings pages", () => {
     page();
-    expect(screen.getByRole("link", { name: "Members" })).toHaveAttribute("href", "/settings/members");
-    expect(screen.getByRole("link", { name: "Invite link" })).toHaveAttribute("href", "/settings/invite");
-    expect(screen.getByRole("link", { name: "Danger zone" })).toHaveAttribute("href", "/settings/danger");
+    const nav = screen.getByRole("navigation", { name: "Settings" });
+    const links = ["Members", "Invite link", "Notifications", "Approvals", "Danger zone"];
+    for (const name of links) expect(within(nav).getByRole("link", { name })).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "Members" })).toHaveAttribute("aria-current", "page");
   });
 
   it("shows the caption that matches each member's role", () => {

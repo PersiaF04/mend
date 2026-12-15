@@ -3,7 +3,40 @@
 [![ci](https://github.com/PersiaF04/mend/actions/workflows/ci.yml/badge.svg)](https://github.com/PersiaF04/mend/actions/workflows/ci.yml)
 [![version](https://img.shields.io/github/v/release/PersiaF04/mend?label=version)](https://github.com/PersiaF04/mend/releases)
 
-**Mend tells automation agencies which client workflows a vendor change will break, before it breaks, and proves the fix on yesterday's real runs before anyone presses Approve.**
+**Your automations say ✓. Some send garbage.** Mend reads the message every run actually sent, not just the success tick. When a vendor change breaks a workflow quietly (a renewal alert that now says "Renewal due: undefined"), Mend catches it, proves a fix on the workflow's own past runs and waits for a person to approve. MongoDB Atlas remembers every approved fix, so when the same break comes back Mend can apply the fix itself, once it proves 100% green on that workflow's past runs (the auto-fix setting: on in the demo workspace, off by default elsewhere).
+
+**Live:** [mend-lovat-nu.vercel.app](https://mend-lovat-nu.vercel.app) (press **or try the demo**) · **Trailer:** [74 seconds](docs/media/mend-trailer.mp4), [vertical cut](docs/media/mend-trailer-9x16.mp4)
+
+[![Mend trailer: the projector reads Verified after a judge broke the vendor from their phone](docs/media/trailer-poster.jpg)](docs/media/mend-trailer.mp4)
+
+## The live demo
+
+1. Put **/stage** on the projector. It watches the live n8n workflow "Renewal alerts" and shows its last good message.
+2. A judge scans the QR code on **/stage/qr**, types their name on **/stage/break** and presses **Change how the billing app names the customer**. The fake vendor renames one field. Nothing errors.
+3. The workflow's next run still reports success to n8n, but the alert now says `undefined`. The projector shows **Problem detected**, then the fix being tested on past runs, then **Waiting for** the judge.
+4. Approve on the phone (or in Slack). Mend patches the workflow in n8n, reads it back and checks the next run: **Verified**. Undo stays open for 10 minutes.
+5. Break it again. This time Mend finds the approved fix in Atlas, proves it again on past runs and, with auto-fix on, applies it without asking. The projector shows both times side by side: first fix with approval, second fix from memory.
+
+<p>
+  <img src="docs/screens/stage-break-390.png" width="22%" alt="The judge's phone page: Break it live, a name field and the button that renames the vendor field">
+  <img src="docs/screens/stage-phone-done-390.png" width="22%" alt="The phone after the tap: Field renamed, with a checklist that ticks as Mend catches, proves and fixes the break">
+</p>
+
+**The break, the proof and the fix on the projector** (from the trailer):
+
+<img src="docs/media/live-demo.gif" width="100%" alt="The projector page moving from Problem detected, with the alert reading Renewal due: undefined while n8n says success, to Waiting for Ava, then Verified with the customer name back">
+
+| Problem detected | Waiting for a person | Verified |
+|---|---|---|
+| <img src="docs/screens/stage-detected-1440.png" alt="Problem detected: a field went missing. What the client just got reads Renewal due: undefined, and n8n says success"> | <img src="docs/screens/stage-approval-1440.png" alt="Waiting for Ava: approve on the phone, undo for 10 minutes, with a QR code to approve and the Atlas writes listed on the right"> | <img src="docs/screens/stage-verified-1440.png" alt="Verified: the renewal alert says Acme Gym again, with each pipeline step ticked"> |
+
+## Around the app
+
+| Home | Clients | Activity |
+|---|---|---|
+| <img src="docs/screens/home-1440.png" alt="Home: Evening. Everything ran fine today. Recent runs with the message each one sent, and a live rail of what Mend is watching"> | <img src="docs/screens/clients-live-1440.png" alt="Clients: each client with its automations on n8n, Make and Zapier, each marked healthy"> | <img src="docs/screens/activity-1440.png" alt="Activity: a dated trail of every fix applied and approved, with fix chains on the right"> |
+
+<img src="docs/screens/landing-1440.png" width="100%" alt="Mend's landing page: Your automations say tick. Some send garbage. A live proof card and a button to try breaking the demo vendor">
 
 ## The problem
 
@@ -21,8 +54,6 @@ An agency runs hundreds of client automations on n8n, Make and Zapier. When a ve
   <img src="docs/screens/break-1440.png" width="74%" alt="Mend on a laptop: a client's renewal alerts have said undefined since Tuesday, the fix tested on the last 20 alerts, all 20 now right, with Approve fix and Not now">
   <img src="docs/screens/break-390.png" width="22%" alt="The same Mend screen on a phone, with Approve fix at the bottom">
 </p>
-
-**What to press:** open the app, press **See the fix Mend tested** to see the red and green replay, then press **Approve fix**. On stage, a judge scans a QR code and presses **Ship the Stripe change** on their phone.
 
 ## The product
 

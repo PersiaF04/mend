@@ -74,7 +74,7 @@ export const INDEXES: Record<string, IndexDescription[]> = {
   ],
   [COLLECTIONS.failures]: [{ key: { workflowId: 1, occurredAt: -1 } }, { key: { workspaceId: 1, occurredAt: -1 } }],
   [COLLECTIONS.investigations]: [{ key: { failureId: 1 } }],
-  [COLLECTIONS.incidents]: [{ key: { proofId: 1 } }],
+  [COLLECTIONS.incidents]: [{ key: { proofId: 1, at: -1 } }], // a proof's latest incident (stage status, #860)
   [COLLECTIONS.proposedFixes]: [{ key: { workflowId: 1, createdAt: -1 } }],
   [COLLECTIONS.fixes]: [{ key: { workflowId: 1 } }, { key: { changeId: 1 } }, { key: { workspaceId: 1, workflowId: 1 } }],
   [COLLECTIONS.proofs]: [{ key: { fixId: 1, createdAt: -1 } }, { key: { workspaceId: 1, createdAt: -1 } }],
@@ -88,7 +88,7 @@ export const INDEXES: Record<string, IndexDescription[]> = {
   [COLLECTIONS.matches]: [{ key: { failureId: 1, fused: 1 } }, { key: { changeId: 1, fused: 1 } }, { key: { fixId: 1 } }],
   [COLLECTIONS.approvalReceipts]: [{ key: { signedAt: -1 } }],
   [COLLECTIONS.stageEvents]: [{ key: { at: 1 }, expireAfterSeconds: 86_400 }], // a day of stage moments
-  [COLLECTIONS.autofixEvents]: [{ key: { failureId: 1, at: 1 } }],
+  [COLLECTIONS.autofixEvents]: [{ key: { failureId: 1, at: 1 } }, { key: { step: 1, at: 1 } }], // the next auto-applied break (#860)
 };
 
 /** Atlas Search (lexical) over the fix memory: exact error tokens like `invoice.subscription`. */

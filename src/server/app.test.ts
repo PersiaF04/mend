@@ -191,3 +191,11 @@ test("#858: every error is { error: code, message } with the right status", () =
     assert.deepEqual(await post(`"${"x".repeat(70_000)}"`), [413, { error: "body_too_large", message: "body over 64 KB" }, null]);
     assert.deepEqual(await call("/api/approvals", { headers: auth }), [501, { error: "not_implemented", message: "approvals is not wired yet" }, null]);
   }));
+
+test("#858: asApiError lifts an old { error: sentence } body and leaves the rest alone", async () => {
+  const { asApiError } = await import("./errors.ts");
+  assert.deepEqual(asApiError(401, { error: "bad webhook secret" }), { error: "unauthorized", message: "bad webhook secret" });
+  assert.deepEqual(asApiError(400, { stored: false, error: "body is not JSON" }), { stored: false, error: "bad_request", message: "body is not JSON" });
+  assert.deepEqual(asApiError(202, { stored: true }), { stored: true });
+  assert.deepEqual(asApiError(200, { error: "n8n unreachable" }), { error: "n8n unreachable" }, "a 200's status text isn't an error");
+});
