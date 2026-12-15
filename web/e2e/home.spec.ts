@@ -1,5 +1,4 @@
 import { expect, test, type Page } from "@playwright/test";
-import { demoImpacts, demoWorkflows } from "../src/fixtures/demo.ts";
 
 /**
  * Home page, round-5 fidelity (#602): pixel screenshots at 390x844 and
@@ -25,14 +24,9 @@ async function gotoApp(page: Page, path: string) {
   await page.route("**/api/**", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: "{}" }),
   );
-  // useApi takes live JSON verbatim — a "{}" body would crash .filter, so the
-  // endpoints Home reads get the fixture arrays the page would fall back to.
-  await page.route("**/api/workflows", (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(demoWorkflows) }),
-  );
-  await page.route("**/api/impacts", (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(demoImpacts) }),
-  );
+  // The "{}" catch-all is the wrong shape for /api/workflows, /api/impacts and
+  // /api/approvals, so Home falls back to its fixtures and shows the "Example data"
+  // tags: the look these goldens pin. Live data drops the tags (#640).
   // A signed-in demo user keeps the greeting ("Evening, Persia.") deterministic.
   await page.route("**/api/me", (route) =>
     route.fulfill({

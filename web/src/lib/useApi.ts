@@ -7,6 +7,12 @@ import { ApiError, apiGet } from "./api.ts";
  */
 export type ApiState = "loading" | "live" | "fixture" | "signed-out";
 
+/** An array fixture wants an array; an object fixture wants each of its keys (e.g. `{ approvals }`). */
+const wrongShape = (fixture: unknown, data: unknown): boolean =>
+  Array.isArray(fixture)
+    ? !Array.isArray(data)
+    : !!fixture && typeof fixture === "object" && (!data || typeof data !== "object" || Object.keys(fixture).some((k) => !(k in data)));
+
 /** Send a visitor without a session to the sign-in page, then back here (#640). */
 export function toSignIn(loc: Pick<Location, "pathname" | "search" | "assign"> = window.location): void {
   if (loc.pathname.startsWith("/sign-in")) return;
@@ -29,7 +35,7 @@ export function useApi<T>(path: string | null, fixture: T): { data: T; state: Ap
       // counts as unavailable — the fixture keeps the page from crashing on it.
       .then((data) =>
         alive &&
-        setResult(Array.isArray(fixture) && !Array.isArray(data) ? { data: fixture, state: "fixture" } : { data, state: "live" }),
+        setResult(wrongShape(fixture, data) ? { data: fixture, state: "fixture" } : { data, state: "live" }),
       )
       .catch((err: unknown) => {
         if (!alive) return;
