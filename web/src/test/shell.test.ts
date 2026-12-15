@@ -20,6 +20,6 @@ describe("app shell", () => {
   });
 
   it("loads Onest and JetBrains Mono like design/", () => {
-    expect(read("../../app.html")).toContain("family=Onest:wght@400;600;800&family=JetBrains+Mono");
+    expect(read("../../index.html")).toContain("family=Onest:wght@400;600;800&family=JetBrains+Mono");
   });
 });
