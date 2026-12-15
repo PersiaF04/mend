@@ -1,9 +1,10 @@
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import type { Platform, Workflow } from "@core/types";
+import { PLATFORM } from "./clients.tsx";
+import listStyles from "./clients.module.css";
 import styles from "./workflows.module.css";
 
 const PLATFORMS: readonly Platform[] = ["n8n", "make", "zapier"];
-const NAMES: Record<Platform, string> = { n8n: "n8n", make: "Make", zapier: "Zapier" };
 
 // TODO: wire GET /api/workflows — the product API (#149) has no workflow route yet.
 export const WORKFLOWS: Workflow[] = [
@@ -20,6 +21,65 @@ export const WORKFLOWS: Workflow[] = [
 // TODO: wire GET /api/impacts — a workflow is at risk while an open impact names it.
 const AT_RISK: ReadonlySet<string> = new Set(["wf-acme-n8n-send-invoice", "wf-bloom-n8n-plan-invoice-to-xero", "wf-kite-make-mrr-to-google-sheets"]);
 
+/** What each automation does, in the client's words (#603). */
+const SAYS: Record<string, string> = {
+  "wf-acme-n8n-send-invoice": "Sends the invoice when a job is marked done",
+  "wf-acme-make-renewal-reminder": "Texts members before their renewal lapses",
+  "wf-acme-zapier-member-churn-alert": "Flags members who have stopped coming in",
+  "wf-bloom-n8n-plan-invoice-to-xero": "Copies each treatment plan into Xero",
+  "wf-bloom-make-appointment-reminder-sms": "Texts patients the day before they come in",
+  "wf-kite-n8n-dunning-email": "Retries a failed card and emails the account",
+  "wf-kite-make-mrr-to-google-sheets": "Posts the month's MRR into the board sheet",
+  "wf-kite-zapier-churn-survey": "Asks leavers why they left",
+};
+const LAST_RAN: Record<string, string> = {
+  "wf-acme-n8n-send-invoice": "8:00 am", "wf-acme-make-renewal-reminder": "6:12 pm",
+  "wf-acme-zapier-member-churn-alert": "7:41 am", "wf-bloom-n8n-plan-invoice-to-xero": "8:00 am",
+  "wf-bloom-make-appointment-reminder-sms": "6:58 pm", "wf-kite-n8n-dunning-email": "7:15 am",
+  "wf-kite-make-mrr-to-google-sheets": "9:00 am", "wf-kite-zapier-churn-survey": "Monday",
+};
+
+/** The message the team actually saw, inline where it broke (#603). */
+const BROKEN: Record<string, { where: string; text: string; bad: string }> = {
+  "wf-acme-n8n-send-invoice": { where: "Slack #billing", text: "Invoice total: ", bad: "undefined" },
+  "wf-bloom-n8n-plan-invoice-to-xero": { where: "Xero", text: "Plan total: ", bad: "null" },
+  "wf-kite-make-mrr-to-google-sheets": { where: "the board sheet", text: "MRR: ", bad: "NaN" },
+};
+
+/** One automation; a broken one shows the message the team saw and the fix. */
+function Row({ w, risky, first }: { w: Workflow; risky: boolean; first: boolean }) {
+  const broken = BROKEN[w._id];
+  if (!risky)
+    return (
+      <li className={listStyles.auto}>
+        <span className={listStyles["mark_" + w.platform]}>{PLATFORM[w.platform]}</span>
+        <span className={listStyles.autoWhat}>{SAYS[w._id] ?? w.name}</span>
+        <span className={listStyles.autoMeta}>
+          {w.client} · Last ran {LAST_RAN[w._id] ?? "today"} · <b className={listStyles.heldTxt}>Healthy</b>
+        </span>
+      </li>
+    );
+  return (
+    <li className={listStyles.need}>
+      <p className={listStyles.needWhat}>
+        <span className={listStyles["mark_" + w.platform]}>{PLATFORM[w.platform]}</span>{" "}
+        <b>{SAYS[w._id] ?? w.name}</b> for {w.client} broke — it has sent this in {broken?.where ?? "its channel"} since Tuesday:
+      </p>
+      {broken && (
+        <div className={listStyles.msg} role="img" aria-label={`Message: ${broken.text}${broken.bad}`}>
+          <span className={listStyles.av} aria-hidden="true">{w.client[0]}</span>
+          <p className={listStyles.who}>{w.name} <small>Today 8:00 am</small></p>
+          <p className={listStyles.say}>{broken.text}<span className={listStyles.badTxt}>{broken.bad}</span></p>
+        </div>
+      )}
+      <div className={listStyles.actions}>
+        <Link className={listStyles.primary} {...(first ? { "data-primary": true } : {})} to="/approve">See the fix</Link>
+        <p className={listStyles.note}>Mend has already tested it on recorded runs.</p>
+      </div>
+    </li>
+  );
+}
+
 /** Workflow list — platform, client and at-risk filters live in the URL so a filtered view is shareable. */
 export function Workflows({ workflows = WORKFLOWS, atRisk = AT_RISK }: { workflows?: Workflow[]; atRisk?: ReadonlySet<string> }) {
   const [params, setParams] = useSearchParams();
@@ -31,6 +91,8 @@ export function Workflows({ workflows = WORKFLOWS, atRisk = AT_RISK }: { workflo
   const rows = workflows.filter(
     (w) => (!platform || w.platform === platform) && (!client || w.client === client) && (!riskOnly || atRisk.has(w._id)),
   );
+  const needing = rows.filter((w) => atRisk.has(w._id));
+  const calm = rows.filter((w) => !atRisk.has(w._id));
 
   const set = (key: string, value: string) => {
     const next = new URLSearchParams(params);
@@ -43,7 +105,7 @@ export function Workflows({ workflows = WORKFLOWS, atRisk = AT_RISK }: { workflo
     <section>
       <h1 className={styles.title}>Workflows</h1>
       <p className={styles.lede}>
-        {rows.length} of {workflows.length} workflows
+        The automations Mend watches for the team. <span className={listStyles.ex}>Example data</span>
       </p>
       <div className={styles.filters}>
         <label className={styles.filter}>
@@ -52,7 +114,7 @@ export function Workflows({ workflows = WORKFLOWS, atRisk = AT_RISK }: { workflo
             <option value="">All platforms</option>
             {PLATFORMS.map((p) => (
               <option key={p} value={p}>
-                {NAMES[p]}
+                {PLATFORM[p]}
               </option>
             ))}
           </select>
@@ -70,26 +132,22 @@ export function Workflows({ workflows = WORKFLOWS, atRisk = AT_RISK }: { workflo
         </label>
         <label className={styles.toggle}>
           <input type="checkbox" checked={riskOnly} onChange={(e) => set("risk", e.target.checked ? "1" : "")} />
-          At risk only
+          Need fixing only
         </label>
       </div>
       {rows.length === 0 ? (
         <p className={styles.empty}>No workflows match these filters.</p>
       ) : (
-        <ul className={styles.list}>
-          {rows.map((w) => (
-            <li className={atRisk.has(w._id) ? styles.rowRisk : styles.row} key={w._id}>
-              <span className={styles.rowName}>
-                {w.name}
-                {atRisk.has(w._id) && <span className={styles.risk}>at risk</span>}
-              </span>
-              <span className={styles.rowMeta}>
-                {w.client} · {NAMES[w.platform]} · v{w.version}
-                {w.vendors.length > 0 && ` · ${w.vendors.join(", ")}`}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <>
+          {needing.length > 0 && <h2 className={listStyles.calmTitle}>Need fixing</h2>}
+          <ul className={listStyles.autos}>
+            {needing.map((w, i) => <Row key={w._id} w={w} risky first={i === 0} />)}
+          </ul>
+          {calm.length > 0 && <h2 className={listStyles.calmTitle}>Ran fine</h2>}
+          <ul className={listStyles.autos}>
+            {calm.map((w) => <Row key={w._id} w={w} risky={false} first={false} />)}
+          </ul>
+        </>
       )}
     </section>
   );
