@@ -1,5 +1,5 @@
 /** The data lifecycle API (#374, #375): export a workspace, delete it. */
-import type { Route } from "../../server/routes/product.ts";
+import type { Route } from "../route.ts";
 import { sendJson } from "../http.ts";
 import { exportWorkspace } from "./scope.ts";
 

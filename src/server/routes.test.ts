@@ -109,3 +109,20 @@ test("POST /api/approvals/phone approves with a signed link and no token, once; 
     }
   }
 });
+
+test("a product HttpError(409) thrown from a service route answers 409, not 500 (#293)", async () => {
+  const { HttpError } = await import("../product/http.ts");
+  const { HttpError: ServerHttpError } = await import("./routes.ts");
+  assert.equal(ServerHttpError, HttpError, "one class");
+  const wired = { approvals: async () => { throw new HttpError(409, "already_decided", "already decided"); } };
+  const server = createServer(createHandler({ store, hub: new EventHub(), triggerToken: "t", services: wired, log: () => {} }));
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/approvals`, { headers: { authorization: "Bearer t" } });
+    assert.equal(res.status, 409);
+    assert.deepEqual(await res.json(), { error: "already decided" });
+  } finally {
+    server.close();
+  }
+  assert.equal(new HttpError(404, "gone missing").code, "not_found", "the two-argument form still gets a code");
+});
