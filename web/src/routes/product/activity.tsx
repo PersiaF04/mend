@@ -24,7 +24,7 @@ export const EVENTS: AuditEvent[] = [
   ev(30, "system", "apply", "applied the invoice fix on n8n, Make and Zapier", t(12, 14, 32)),
   ev(29, "persia", "approve", "approved the invoice fix", t(12, 14, 31)),
   ev(28, "system", "create", "opened a fix for the Stripe v2026 webhook rename", t(12, 14, 18)),
-  ev(27, "amelia", "reject", "rejected the CRM sync fix — wants a replay first", t(12, 13, 55)),
+  ev(27, "amelia", "reject", "rejected the CRM sync fix — asked to see it work again first", t(12, 13, 55)),
   ev(26, "system", "connect", "connected Zapier for Northwind", t(12, 13, 40)),
   ev(25, "persia", "invite", "invited amelia@northwind.agency", t(12, 13, 12)),
   ev(24, "amelia", "join", "joined the workspace", t(12, 13, 9)),
