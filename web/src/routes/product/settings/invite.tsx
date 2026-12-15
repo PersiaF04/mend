@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { NavLink } from "react-router-dom";
+import { SettingsNav } from "./nav.tsx";
 import styles from "./invite.module.css";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -9,12 +9,6 @@ const firstInvite = {
   url: "https://mend.example.com/invite/mi-abc123-expires-2025-12-22",
   expiresAt: new Date(2025, 11, 22),
 };
-
-const settingsTabs = [
-  { to: "/settings/members", name: "Members" },
-  { to: "/settings/invite", name: "Invite link" },
-  { to: "/settings/danger", name: "Danger zone" },
-];
 
 const plainDate = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
@@ -47,18 +41,12 @@ export function InviteLink() {
 
   return (
     <section className={styles.page}>
-      <nav className={styles.subnav} aria-label="Settings">
-        {settingsTabs.map((t) => (
-          <NavLink key={t.to} to={t.to} className={({ isActive }) => (isActive ? styles.tabActive : styles.tab)}>
-            {t.name}
-          </NavLink>
-        ))}
-      </nav>
       <h1 className={styles.title}>Invite link</h1>
       <p className={styles.lede}>Anyone with this link joins your workspace as an engineer. It expires in 7 days.</p>
-      <div className={styles.linkRow}>
+      <SettingsNav />
+      <div className={styles.inviteRow}>
         <input
-          className={styles.linkField}
+          className={styles.inviteField}
           type="text"
           readOnly
           value={invite.url}

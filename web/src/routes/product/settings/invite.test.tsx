@@ -26,7 +26,7 @@ describe("the invite link settings page", () => {
 
   it("offers the settings sub-nav", () => {
     page();
-    for (const name of ["Members", "Invite link", "Danger zone"])
+    for (const name of ["Members", "Invite link", "Approvals", "Danger zone"])
       expect(screen.getByRole("link", { name })).toBeInTheDocument();
   });
 
