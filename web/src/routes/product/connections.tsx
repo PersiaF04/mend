@@ -1,16 +1,17 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import type { Connection } from "@core/types";
 import { apiPost } from "../../lib/api.ts";
-import { useConnections } from "../../lib/hooks.ts";
+import { useConnections, useWorkflows } from "../../lib/hooks.ts";
 import { NewWorkspaceEmpty } from "../../components/product/NewWorkspaceEmpty.tsx";
 import styles from "./connections.module.css";
 
 /** The fields this list renders — a subset of what GET /api/connections returns. */
-type Row = Pick<Connection, "_id" | "platform" | "baseUrl" | "status" | "statusDetail" | "secretLast4">;
+type Row = Pick<Connection, "_id" | "platform" | "baseUrl" | "status" | "statusDetail" | "secretLast4" | "testedAt">;
 
 // Fixture for the demo workspace — flagged "Example data" whenever the API is unreachable.
 const fixtureRows: Row[] = [
-  { _id: "conn_n8n", platform: "n8n", baseUrl: "https://n8n.acme.example", status: "connected", secretLast4: "1a2b" },
+  { _id: "conn_n8n", platform: "n8n", baseUrl: "https://n8n.acme.example", status: "connected", secretLast4: "1a2b", testedAt: new Date(Date.now() - 42_000) },
   {
     _id: "conn_make",
     platform: "make",
@@ -18,6 +19,7 @@ const fixtureRows: Row[] = [
     status: "error",
     statusDetail: "The platform answered 401 Unauthorized.",
     secretLast4: "9f3d",
+    testedAt: new Date(Date.now() - 3_600_000),
   },
   { _id: "conn_zapier", platform: "zapier", baseUrl: "https://zapier.com", status: "untested", secretLast4: "77ee" },
 ];
@@ -32,8 +34,13 @@ const statusText: Record<Row["status"], string> = {
   untested: "Not tested yet",
 };
 
+// The API serializes dates as ISO strings; the fixture holds Date objects.
+const lastChecked = (at: Date | string | undefined) =>
+  at ? `Last checked ${new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : "Not checked yet";
+
 export function Connections() {
   const { data, state } = useConnections<Row>(fixtureRows);
+  const { data: workflows } = useWorkflows([]);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [testing, setTesting] = useState<string | null>(null);
   const list = rows ?? data;
@@ -48,7 +55,7 @@ export function Connections() {
       return;
     }
     window.setTimeout(() => {
-      setRows((rs) => (rs ?? list).map((r) => (r._id === c._id ? { ...r, status: "connected" as const } : r)));
+      setRows((rs) => (rs ?? list).map((r) => (r._id === c._id ? { ...r, status: "connected" as const, testedAt: new Date() } : r)));
       setTesting(null);
     }, 800);
   }
@@ -63,16 +70,25 @@ export function Connections() {
       <p className={styles.lede}>The platforms your client workflows run on. Test a key to confirm Mend can still reach it.</p>
       {state !== "live" ? <p className={styles.note}>Example data — your connections will appear here once the API is reachable.</p> : null}
       <ul className={styles.list}>
-        {list.map((c) => (
+        {list.map((c) => {
+          const autos = workflows.filter((w) => w.platform === c.platform);
+          return (
           <li key={c._id} className={`${styles.card} ${styles[c.status]}`}>
             <span className={`${styles.mark} ${styles[`mark_${c.platform}`]}`} aria-hidden="true">
               {platformMark[c.platform]}
             </span>
             <div className={styles.meta}>
-              <h2 className={styles.platform}>{platformName[c.platform]}</h2>
+              <h2 className={styles.platform}>
+                <Link className={styles.platformLink} to={`/connections/${c._id}`}>{platformName[c.platform]}</Link>
+              </h2>
               <p className={styles.url}>{c.baseUrl}</p>
               <p className={styles.key}>Key ending •••• {c.secretLast4}</p>
-              <p className={`${styles.pill} ${styles[`status_${c.status}`]}`}>{statusText[c.status]}</p>
+              <p className={styles.checked}>
+                {testing === c._id ? "Testing…" : lastChecked(c.testedAt)}
+                {" · "}
+                {autos.length ? <Link to="/workflows" className={styles.autoLink}>{`${autos.length} automation${autos.length === 1 ? "" : "s"} uses it`}</Link> : "No automations use it yet"}
+              </p>
+              <p className={`${styles.pill} ${styles[`status_${c.status}`]}`} role="status">{statusText[c.status]}</p>
               {c.status === "error" && c.statusDetail ? <p className={styles.detail}>{c.statusDetail}</p> : null}
             </div>
             <button
@@ -84,7 +100,8 @@ export function Connections() {
               {testing === c._id ? "Testing…" : c.status === "untested" ? "Test connection" : "Re-test"}
             </button>
           </li>
-        ))}
+          );
+        })}
       </ul>
     </section>
   );
