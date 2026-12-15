@@ -9,13 +9,14 @@ import type { Db } from "mongodb";
 import { collections } from "../core/db.ts";
 import type { Failure, NotificationSettings } from "../core/types.ts";
 import { DEMO_WORKSPACE_ID } from "../product/demo.ts";
-import type { Logger } from "../server/log.ts";
 import { breakAlert } from "./alert.ts";
 import { sendEmail } from "./email.ts";
 import { loadSettings } from "./settings.ts";
 import { postToSlack } from "./slack/post.ts";
 
 export const BREAK_ALERTS = "break_alerts";
+/** The server's logger shape; src/notify never imports src/server. */
+type Logger = (level: "info" | "warn" | "error", msg: string, extra?: Record<string, unknown>) => void;
 
 type Sent = "sent" | "dry-run" | "failed";
 export type AlertOutcome =
