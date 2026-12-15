@@ -18,9 +18,25 @@
 5. Break it again. This time Mend finds the approved fix in Atlas, proves it again on past runs and, with auto-fix on, applies it without asking. The projector shows both times side by side: first fix with approval, second fix from memory.
 
 <p>
-  <img src="docs/screens/stage-verified-1440.png" width="74%" alt="The projector page reading Verified: the renewal alert says Acme Gym again, with each pipeline step ticked">
   <img src="docs/screens/stage-break-390.png" width="22%" alt="The judge's phone page: Break it live, a name field and the button that renames the vendor field">
+  <img src="docs/screens/stage-phone-done-390.png" width="22%" alt="The phone after the tap: Field renamed, with a checklist that ticks as Mend catches, proves and fixes the break">
 </p>
+
+**The break, the proof and the fix on the projector** (from the trailer):
+
+<img src="docs/media/live-demo.gif" width="100%" alt="The projector page moving from Problem detected, with the alert reading Renewal due: undefined while n8n says success, to Waiting for Ava, then Verified with the customer name back">
+
+| Problem detected | Waiting for a person | Verified |
+|---|---|---|
+| <img src="docs/screens/stage-detected-1440.png" alt="Problem detected: a field went missing. What the client just got reads Renewal due: undefined, and n8n says success"> | <img src="docs/screens/stage-approval-1440.png" alt="Waiting for Ava: approve on the phone, undo for 10 minutes, with a QR code to approve and the Atlas writes listed on the right"> | <img src="docs/screens/stage-verified-1440.png" alt="Verified: the renewal alert says Acme Gym again, with each pipeline step ticked"> |
+
+## Around the app
+
+| Home | Clients | Activity |
+|---|---|---|
+| <img src="docs/screens/home-1440.png" alt="Home: Evening. Everything ran fine today. Recent runs with the message each one sent, and a live rail of what Mend is watching"> | <img src="docs/screens/clients-live-1440.png" alt="Clients: each client with its automations on n8n, Make and Zapier, each marked healthy"> | <img src="docs/screens/activity-1440.png" alt="Activity: a dated trail of every fix applied and approved, with fix chains on the right"> |
+
+<img src="docs/screens/landing-1440.png" width="100%" alt="Mend's landing page: Your automations say tick. Some send garbage. A live proof card and a button to try breaking the demo vendor">
 
 ## The problem
 
