@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Approval, Proof } from "@core/types";
+import { eventsUrl } from "../../lib/api.ts";
 import { useEvents, type StageEvent } from "../../lib/useEvents.ts";
 import { qr, qrPath } from "../../lib/qr.ts";
 import { FlowCanvas, type FlowNode } from "../../components/flow/FlowCanvas.tsx";
@@ -15,10 +16,42 @@ const LAST_GOOD = "Acme Gym · $1,200.00";
  * says success) → Mend works (evidence fills) → proved (past runs flip) →
  * waiting for the phone approve → fixed. A second flagged→approved pair is the
  * memory closer, timed in real seconds from event arrivals — never a timer. */
+type AtlasTick = { coll: string; op: string; at: number };
+
+interface RunStatus { intervalSec?: number; lastExecutionAt?: string; nextRunAt?: string }
+
 export function Stage() {
   const [log, setLog] = useState<{ e: StageEvent; at: number }[]>([]);
+  const [atlas, setAtlas] = useState<AtlasTick[]>([]);
+  const [status, setStatus] = useState<RunStatus | null>(null);
+  const [now, setNow] = useState(() => Date.now());
   const [resetKey, setResetKey] = useState(0);
-  useEvents(50, (e) => setLog((l) => [...l, { e, at: Date.now() }].slice(-200)));
+  const { state } = useEvents(50, (e) => setLog((l) => [...l, { e, at: Date.now() }].slice(-200)));
+
+  // Atlas writes (incidents/fixes are not stage frames) — patch-published and
+  // verified light up only when the write actually lands.
+  useEffect(() => {
+    const src = new EventSource(eventsUrl(), { withCredentials: true } as EventSourceInit);
+    src.addEventListener("atlas", (ev) => {
+      const f = JSON.parse((ev as MessageEvent).data) as { coll: string; op: string };
+      setAtlas((a) => [...a, { coll: f.coll, op: f.op, at: Date.now() }].slice(-100));
+    });
+    return () => src.close();
+  }, []);
+
+  // /api/stage/status (lane O) drives the next-run countdown; absent → the polling line.
+  useEffect(() => {
+    let dead = false;
+    const poll = () =>
+      fetch("/api/stage/status", { credentials: "same-origin" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((s) => !dead && setStatus(s))
+        .catch(() => !dead && setStatus(null));
+    void poll();
+    const t = setInterval(poll, 15_000);
+    const tick = setInterval(() => setNow(Date.now()), 1000);
+    return () => { dead = true; clearInterval(t); clearInterval(tick); };
+  }, []);
 
   // Hidden reset: Shift+R re-seeds the demo and remounts every listener.
   useEffect(() => {
@@ -33,6 +66,7 @@ export function Stage() {
   }, []);
 
   const flagged = log.filter((l) => l.e.stage === "flagged");
+  const incident = atlas.find((a) => a.coll === "incidents");
   const proved = log.find((l) => l.e.stage === "proved");
   const approveds = log.filter((l) => l.e.stage === "approved" && (l.e.doc as Approval)?.decision === "approved");
   const broken = flagged.length > 0 && !approveds.length;
@@ -49,6 +83,16 @@ export function Stage() {
     { label: "Post renewal alert", sub: "Slack #renewals" },
   ];
   const proof = proved?.e.doc as Proof | undefined;
+  const impactDoc = flagged[0]?.e.doc as { node?: string; fieldPath?: string; client?: string } | undefined;
+  const breakAt = Math.min(flagged[0]?.at ?? Infinity, incident?.at ?? Infinity);
+  const breakName = impactDoc?.node ?? impactDoc?.fieldPath ?? "the renewal alerts";
+  const patchPublished = approveds[0] ? atlas.find((a) => a.coll === "fixes" && a.op !== "insert" && a.at > approveds[0].at) : undefined;
+  const verified = approveds[0]
+    ? approveds.length > 1 || atlas.some((a) => a.coll === "incidents" && a.op !== "insert" && a.at > approveds[0].at)
+    : false;
+  const nextIn = status?.nextRunAt ? Math.max(0, Math.ceil((new Date(status.nextRunAt).getTime() - now) / 1000)) : undefined;
+  const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  const lastRun = status?.lastExecutionAt ? new Date(status.lastExecutionAt).toLocaleTimeString("en-GB") : undefined;
 
   const qrMatrix = useMemo(() => qr(`${window.location.origin}/approve`), []);
   const heading = fixed
@@ -61,6 +105,24 @@ export function Stage() {
 
   return (
     <section className={styles.page}>
+      <ol className={styles.strip} aria-label="Where the demo is">
+        {([
+          ["LIVE", state === "live", state === "live" ? "events connected" : "connecting…"],
+          ["Break confirmed", breakAt !== Infinity, breakAt !== Infinity ? `${breakName} · ${new Date(breakAt).toLocaleTimeString("en-GB")}` : "waiting"],
+          ["Next run", nextIn !== undefined, nextIn !== undefined ? fmt(nextIn) : lastRun ? `Polling every 15s · last run ${lastRun}` : "Polling every 15s"],
+          ["Bad message seen", flagged.length > 0, flagged.length ? "posted to Slack" : "waiting"],
+          ["Proof", !!proof, proof ? `${proof.passed}/${proof.runs.length}` : "waiting"],
+          ["Awaiting approval", !!proof, fixed ? "approved" : proof ? "waiting for your tap" : "waiting"],
+          ["Patch published", !!patchPublished, patchPublished ? "live in n8n" : "waiting"],
+          ["Verified", verified, verified ? "fresh run clean" : "waiting"],
+        ] as const).map(([label, on, detail]) => (
+          <li key={label} className={on ? styles.stepOn : styles.step} data-on={on || undefined}>
+            <b>{label}</b>
+            <span>{detail}</span>
+          </li>
+        ))}
+      </ol>
+
       <div className={styles.story} key={resetKey}>
         <h1 className={styles.h1}>{heading}</h1>
 
