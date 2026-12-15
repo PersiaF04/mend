@@ -47,6 +47,49 @@ export function liveChange(now = new Date()): VendorChange {
   };
 }
 
+/** One row of the public changelog at /vendor/changelog. `removed`/`replacement` carry the v2 field
+ *  paths the page renders in <code> — the sentence AutoCua reads to learn what replaced what (#949). */
+export interface ChangelogEntry {
+  version: string;
+  status: "scheduled" | "released";
+  date: Date | string | null;
+  title: string;
+  removed?: string;
+  replacement?: string;
+  note?: string;
+  touched?: string[];
+}
+
+/** The Billing API changelog, newest first. v2 sits as "scheduled" until the admin switch ships it;
+ *  once shipped it carries the registration's publishedAt. Public like /api/vendor/renewals. */
+export async function vendorChangelog(db: Db) {
+  const v = await vendorVersion(db);
+  const reg = await collections(db).vendorChanges.findOne({ _id: "chg-mend-demo-vendor-v2" });
+  const entries: ChangelogEntry[] = [
+    {
+      version: "v2",
+      status: v === "v2" ? "released" : "scheduled",
+      date: v === "v2" ? (reg?.publishedAt ?? new Date()) : null,
+      title: "v2 — customer_name moved under customer",
+      removed: "renewal.customer_name",
+      replacement: "renewal.customer.display_name",
+    },
+    {
+      version: "v1.1", status: "released", date: "2026-12-01",
+      title: "Renewal records gained a due date",
+      note: "Each renewal now reports the date its payment falls due.",
+      touched: ["renewal.due"],
+    },
+    {
+      version: "v1", status: "released", date: "2026-11-14",
+      title: "First release of the renewals API",
+      note: "The first public shape of renewal records.",
+      touched: ["renewal.customer_name", "renewal.amount"],
+    },
+  ];
+  return { vendor: VENDOR, entries };
+}
+
 /** The stage workflow as Mend sees it: its Set node ("Compose alert") reads the vendor's customer_name, amount and due. */
 export function liveWorkflow(def: { id: string; name: string; nodes: Array<{ name: string; type: string }> }): Workflow {
   const reads = ["renewal.amount", "renewal.customer_name", "renewal.due"];
@@ -93,6 +136,10 @@ export function vendorRoutes(deps: { db: Db; env?: NodeJS.ProcessEnv }) {
     if (req.method === "GET" && path === "/api/vendor/renewals") {
       const v = await vendorVersion(deps.db);
       send(res, 200, RENEWALS.map((r) => renewal(r, v)));
+      return true;
+    }
+    if (req.method === "GET" && path === "/api/vendor/changelog") {
+      send(res, 200, await vendorChangelog(deps.db));
       return true;
     }
     if (path !== "/api/vendor/admin") return send(res, 404, { error: "not found" }), true;
