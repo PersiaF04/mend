@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import { promisify } from "node:util";
 import type { AutoCuaAdapter } from "../adapters/types.ts";
 import { InvestigationSchema, type Investigation } from "../core/types.ts";
+import { decide, resolveFixture } from "./fallback-policy.ts";
+import { INVESTIGATION_TASKS, parseRecordedInvestigation, type AutoCuaFixture } from "./tasks.ts";
 import { AutocuaRawResultSchema, type AutocuaInvestigation } from "./types.ts";
 
 const execFileAsync = promisify(nodeExecFile);
@@ -101,6 +103,23 @@ export function loadStripeBasilFixture(): AutocuaInvestigation {
   return parseAutocuaOutput(readFileSync(STRIPE_FIXTURE_URL, "utf8"), input, { via: "recorded", id: "inv-stripe-basil" });
 }
 
+/** The recorded task this crawl is (#71): the Stripe Basil demo by its loose match, else an exact task and seed host. */
+export function taskIdFor(input: CrawlInput): string | undefined {
+  if (isStripeBasilDemoTask(input)) return "stripe-basil";
+  const host = (u: string) => { try { return new URL(u).host; } catch { return ""; } };
+  return INVESTIGATION_TASKS.find((t) => t.task.toLowerCase() === input.task.trim().toLowerCase() && host(t.seedUrl) === host(input.url))?.id;
+}
+
+/** A recorded answer, in either fixture contract: `crawl --json` stdout or result.json. */
+function loadFixture(url: URL, input: CrawlInput, taskId: string): AutocuaInvestigation {
+  if (taskId === "stripe-basil") return loadStripeBasilFixture();
+  const text = readFileSync(url, "utf8");
+  const raw = JSON.parse(text) as AutoCuaFixture & { ok?: boolean };
+  if ("ok" in raw) return parseAutocuaOutput(text, input, { via: "recorded", id: `inv-${taskId}` });
+  const inv = parseRecordedInvestigation(taskId, raw);
+  return { ...inv, quote: inv.quote ?? extractQuote(inv.answer) };
+}
+
 function extractQuote(answer: string): string {
   const quotes = [...answer.matchAll(/"([^"]+)"/g)]
     .map((m) => m[1]?.trim() ?? "")
@@ -179,10 +198,16 @@ export async function crawlWithAutocua(input: CrawlInput, options: CrawlOptions 
     return parseAutocuaOutput(stdout, input);
   } catch (err) {
     const failure = classifyError(err, timeoutMs);
-    if (options.fallbackToFixture === false || !isStripeBasilDemoTask(input)) throw failure;
+    const taskId = taskIdFor(input);
+    if (!taskId) throw failure;
+    // The fallback policy (#71): a timeout, bad exit or bad JSON falls back to the task's recorded answer.
+    const d = decide<never>(failure, taskId, { budget: { allowFixture: options.fallbackToFixture !== false } });
+    // The stage keeps its #159 guarantee: on the demo task even a missing binary falls back.
+    const url = d.action === "use-fixture" ? d.fixtureUrl : d.action === "fail" && d.reason === "ineligible-failure" && taskId === "stripe-basil" ? resolveFixture(taskId) : undefined;
+    if (!url) throw failure;
     // Honest about it: the recorded answer says via "recorded" on screen, and the reason is logged.
     (options.onFallback ?? stderrFallback)({ msg: "autocua fallback", reason: failure.reason, error: failure.message });
-    return { ...loadStripeBasilFixture(), via: "recorded" };
+    return { ...loadFixture(url, input, taskId), via: "recorded" };
   }
 }
 

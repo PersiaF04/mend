@@ -131,6 +131,34 @@ test("crawlWithAutocua surfaces InvestigationError for non-demo tasks", async ()
   );
 });
 
+test("a non-Stripe recorded task falls back to its own fixture by the fallback policy (#71)", async () => {
+  const hubspot = { task: "find what replaces HubSpot's Pipelines v1 API (sunset)", url: "https://developers.hubspot.com/changelog" };
+  const logged: { reason: string }[] = [];
+  const found = await crawlWithAutocua(hubspot, {
+    runner: async () => { throw Object.assign(new Error("killed"), { killed: true }); },
+    onFallback: (e) => void logged.push(e),
+  });
+  assert.equal(found.via, "recorded");
+  assert.equal(found._id, "inv-hubspot-pipelines-v1");
+  assert.match(found.answer, /Pipelines API/);
+  assert.ok(found.quote.length > 0);
+  assert.ok(InvestigationSchema.safeParse(found).success);
+  assert.deepEqual(logged.map((e) => e.reason), ["timeout"]);
+  // The policy says a missing binary is not a reason to show a recorded answer, except on the demo task.
+  await assert.rejects(
+    () => crawlWithAutocua(hubspot, { runner: async () => { throw Object.assign(new Error("not found"), { code: "ENOENT" }); }, onFallback: () => {} }),
+    (err: unknown) => err instanceof InvestigationError && err.reason === "spawn",
+  );
+  await assert.rejects(() => crawlWithAutocua(hubspot, { fallbackToFixture: false, runner: async () => ({ stdout: "x", stderr: "" }) }), InvestigationError);
+});
+
+test("the Stripe demo task still falls back when the binary is missing (#159)", async () => {
+  const demo = { task: STRIPE_BASIL_TASK, url: STRIPE_CHANGELOG_URL };
+  const found = await crawlWithAutocua(demo, { runner: async () => { throw Object.assign(new Error("spawn autocua ENOENT"), { code: "ENOENT" }); }, onFallback: () => {} });
+  assert.equal(found.via, "recorded");
+  assert.equal(found._id, "inv-stripe-basil");
+});
+
 test("watchWithAutocua runs visible browser mode with inherited stdio", async () => {
   let seen: { file: string; args: string[]; stdio: string; timeoutMs: number } | undefined;
   const res = await watchWithAutocua(
