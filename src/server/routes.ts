@@ -13,16 +13,17 @@ export { HttpError };
 
 export interface Services {
   /** Lane 2: hybrid search over the fix memory; each result carries `scoreDetails`. */
-  search?(q: string): Promise<unknown[]>;
+  search?(q: string, ws?: string): Promise<unknown[]>;
   /** Lane 2: fixes that match a stored failure, best first (each has the fix's `_id`). */
-  failureMatches?(failureId: string): Promise<unknown[]>;
+  failureMatches?(failureId: string, ws?: string): Promise<unknown[]>;
   /** Lane 4: replay recorded runs through a naive or structural fix. */
   prove?(input: { workflowId: string; fix: "naive" | "structural" }): Promise<unknown>;
   /** Lane 5: approve a proof; returns the approval (with `fixId`). */
   approve?(input: { proofId: string; by: string; channel?: "app" | "phone" }): Promise<unknown>;
   /** #299: approve from a phone with a signed, single-use link instead of a session (phone.ts). */
   phoneApprove?(input: { link: string; by: string }): Promise<unknown>;
-  approvals?(): Promise<unknown[]>;
+  /** Scoped to the session's workspace (#291); unscoped for a token-holding script. */
+  approvals?(ws?: string): Promise<unknown[]>;
   /** Lane 7: inject the second, similar break; returns its failure id. */
   secondBreak?(): Promise<{ failureId: string }>;
   /** Stage kit (#351): restore the demo workspace to the pre-show state. */
@@ -56,8 +57,8 @@ export function serviceRoutes(s: Services, h: { send: Send; readJson(req: Incomi
   const query = (req: IncomingMessage, key: string) => new URL(req.url ?? "/", "http://mend").searchParams.get(key) ?? "";
 
   return [
-    ["GET", /^\/api\/search$/, async (req, res) => h.send(res, 200, { results: await need("search")(query(req, "q")) })],
-    ["GET", /^\/api\/failures\/([\w.-]+)\/matches$/, async (_q, res, id) => h.send(res, 200, { results: await need("failureMatches")(id) })],
+    ["GET", /^\/api\/search$/, async (req, res) => h.send(res, 200, { results: await need("search")(query(req, "q"), h.ws?.(req)) })],
+    ["GET", /^\/api\/failures\/([\w.-]+)\/matches$/, async (req, res, id) => h.send(res, 200, { results: await need("failureMatches")(id, h.ws?.(req)) })],
     ["POST", /^\/api\/proofs$/, async (req, res) => {
       h.guard(req);
       const b = await body(req);
@@ -75,7 +76,7 @@ export function serviceRoutes(s: Services, h: { send: Send; readJson(req: Incomi
       const who = typeof b.by === "string" && b.by ? b.by.slice(0, 64) : "phone";
       h.send(res, 201, await need("phoneApprove")({ link: str(b, "link"), by: who }));
     }],
-    ["GET", /^\/api\/approvals$/, async (_q, res) => h.send(res, 200, { approvals: await need("approvals")() })],
+    ["GET", /^\/api\/approvals$/, async (req, res) => h.send(res, 200, { approvals: await need("approvals")(h.ws?.(req)) })],
     ["POST", /^\/api\/demo\/second-break$/, async (req, res) => (h.guard(req), h.send(res, 202, await need("secondBreak")()))],
     ["POST", /^\/api\/demo\/reset$/, async (req, res) => {
       h.guard(req);
