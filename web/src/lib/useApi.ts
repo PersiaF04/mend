@@ -9,7 +9,14 @@ export function useApi<T>(path: string, fixture: T): { data: T; state: ApiState 
   useEffect(() => {
     let alive = true;
     apiGet<T>(path)
-      .then((data) => alive && setResult({ data, state: "live" }))
+      // A wrong-shape body (e.g. the "{}" an API stub answers every route with)
+      // counts as unavailable — the fixture keeps the page from crashing on it.
+      .then((data) =>
+        alive &&
+        setResult(
+          Array.isArray(fixture) && !Array.isArray(data) ? { data: fixture, state: "fixture" } : { data, state: "live" },
+        ),
+      )
       .catch(() => alive && setResult({ data: fixture, state: "fixture" }));
     return () => {
       alive = false;

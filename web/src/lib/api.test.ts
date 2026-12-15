@@ -45,4 +45,10 @@ describe("useApi", () => {
     await waitFor(() => expect(view.result.current.state).toBe("fixture"));
     expect(view.result.current.data).toEqual({ n: 1 });
   });
+
+  it("treats a wrong-shape body as unavailable when the fixture is an array", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}")));
+    const view = renderHook(() => useApi<string[]>("/api/workflows", ["fixture"]));
+    await waitFor(() => expect(view.result.current).toEqual({ data: ["fixture"], state: "fixture" }));
+  });
 });
