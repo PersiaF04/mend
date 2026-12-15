@@ -9,7 +9,7 @@ import type { Db } from "mongodb";
 import { N8nRest } from "../adapters/n8n.ts";
 import { COLLECTIONS, collections } from "../core/db.ts";
 import { STAGE_TIMINGS } from "../obs/stages.ts";
-import type { StageTimings } from "../core/types.ts";
+import type { Approval, StageTimings } from "../core/types.ts";
 import { caller } from "./caller.ts";
 import { workspaceScope } from "./scope.ts";
 import { liveChange } from "./vendor.ts";
@@ -123,25 +123,40 @@ export function buildStageTimings(docs: TimingDocs): StageTimings {
 /** The closing beat's timings (#798): the latest person-approved stage incident, and the next break fixed from memory. Reuses the caller's db. */
 export async function stageTimings(db: Db, ws?: string): Promise<StageTimings> {
   const c = collections(db);
-  const person = await c.approvals.find({ decision: "approved", channel: { $ne: "auto" }, by: { $ne: "mend" }, ...workspaceScope(ws) }).sort({ decidedAt: -1 }).limit(5).toArray();
-  let first: TimingDocs["first"] = null;
-  for (const a of person) {
-    const incident = await db.collection<{ _id: string }>(COLLECTIONS.incidents).findOne({ proofId: a.proofId }, { sort: { at: -1 } });
-    if (!incident) continue;
-    const timings = await db.collection<{ _id: string; stages?: Partial<Record<string, Edges>> }>(STAGE_TIMINGS).findOne({ _id: incident._id });
-    first = { incidentId: incident._id, stages: timings?.stages ?? {}, approval: a };
-    break;
-  }
+  // Two round trips, not up to 14 (#860): each side joins its incident, timings, failure and approval in one aggregation.
+  const [hit] = await c.approvals.aggregate<{ approval: Approval; incident: { _id: string }; timings: { stages?: Partial<Record<string, Edges>> }[] }>([
+    { $match: { decision: "approved", channel: { $ne: "auto" }, by: { $ne: "mend" }, ...workspaceScope(ws) } },
+    { $sort: { decidedAt: -1 } },
+    { $limit: 5 },
+    { $lookup: { from: COLLECTIONS.incidents, localField: "proofId", foreignField: "proofId", pipeline: [{ $sort: { at: -1 } }, { $limit: 1 }, { $project: { _id: 1 } }], as: "incident" } },
+    { $unwind: "$incident" },
+    { $limit: 1 },
+    { $lookup: { from: STAGE_TIMINGS, localField: "incident._id", foreignField: "_id", as: "timings" } },
+    { $project: { _id: 0, approval: "$$ROOT", incident: 1, timings: 1 } },
+  ]).toArray();
+  const first: TimingDocs["first"] = hit ? { incidentId: hit.incident._id, stages: hit.timings[0]?.stages ?? {}, approval: hit.approval } : null;
   const after = first?.approval.decidedAt;
-  const event = await c.autofixEvents
-    .find({ step: "auto-applied", ...(after && { at: { $gt: after } }), ...workspaceScope(ws) })
-    .sort({ at: after ? 1 : -1 }).limit(1).next() as (AutoApplied & { _id: string }) | null;
-  const second = event && {
-    event,
-    failure: await c.failures.findOne({ _id: event.failureId }, { projection: { occurredAt: 1 } }),
-    approval: event.approvalId ? await c.approvals.findOne({ _id: event.approvalId }, { projection: { appliedAt: 1 } }) : null,
-  };
+  const [event] = await c.autofixEvents.aggregate<AutoApplied & { _id: string; failure: { occurredAt: Date }[]; approval: { appliedAt?: Date }[] }>([
+    { $match: { step: "auto-applied", ...(after && { at: { $gt: after } }), ...workspaceScope(ws) } },
+    { $sort: { at: after ? 1 : -1 } },
+    { $limit: 1 },
+    { $lookup: { from: COLLECTIONS.failures, localField: "failureId", foreignField: "_id", pipeline: [{ $project: { occurredAt: 1 } }], as: "failure" } },
+    { $lookup: { from: COLLECTIONS.approvals, localField: "approvalId", foreignField: "_id", pipeline: [{ $project: { appliedAt: 1 } }], as: "approval" } },
+  ]).toArray();
+  const second = event && { event, failure: event.failure[0] ?? null, approval: (event.approvalId && event.approval[0]) || null };
   return buildStageTimings({ first, second });
+}
+
+const TIMINGS_MS = 3_000;
+const timingsCache = new Map<string, { at: number; value: Promise<StageTimings> }>();
+/** stageTimings, shared for 3 s per workspace on this instance (#860): the projector polls /api/stage/status. */
+export function cachedStageTimings(db: Db, ws?: string, now = Date.now()): Promise<StageTimings> {
+  const key = ws ?? "*";
+  const hit = timingsCache.get(key);
+  if (hit && now - hit.at < TIMINGS_MS) return hit.value;
+  const value = stageTimings(db, ws).catch(() => ({}));
+  timingsCache.set(key, { at: now, value });
+  return value;
 }
 
 export function stageRoutes(deps: { db: Db; env?: NodeJS.ProcessEnv; n8n?: Pick<N8nRest, "getWorkflow" | "lastExecutionAt"> }) {
@@ -156,13 +171,12 @@ export function stageRoutes(deps: { db: Db; env?: NodeJS.ProcessEnv; n8n?: Pick<
     if (!who) return reply(401, { error: "sign in first" }), true;
     const ws = who.kind === "session" ? who.ws : undefined;
     // Every 200 carries stageTimings, even when n8n is unset or unreachable (#798).
-    const timings = await stageTimings(deps.db, ws).catch(() => ({}));
+    // The live workflow the vendor reset registered, in the caller's workspace (#291), read alongside the timings.
+    const [timings, wf] = await Promise.all([
+      cachedStageTimings(deps.db, ws),
+      collections(deps.db).workflows.findOne({ platform: "n8n", _id: { $regex: "^wf-live-demo-n8n-" }, ...workspaceScope(ws) }, { projection: { externalId: 1 } }),
+    ]);
     const send = (status: number, body: StageStatus) => reply(status, { ...body, stageTimings: timings });
-    // The live workflow the vendor reset registered, in the caller's workspace (#291).
-    const wf = await collections(deps.db).workflows.findOne(
-      { platform: "n8n", _id: { $regex: "^wf-live-demo-n8n-" }, ...workspaceScope(ws) },
-      { projection: { externalId: 1 } },
-    );
     if (!wf?.externalId) return send(200, empty("no live n8n workflow registered; reset the vendor with n8nWorkflowId")), true;
     const baseUrl = env.N8N_API_URL || env.N8N_URL;
     const n8n = deps.n8n ?? (baseUrl && env.N8N_API_KEY ? new N8nRest({ baseUrl, apiKey: env.N8N_API_KEY }) : undefined);
