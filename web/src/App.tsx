@@ -21,6 +21,7 @@ import { Break } from "./routes/demo/Break.tsx";
 import { Fixed } from "./routes/demo/Fixed.tsx";
 import { Home } from "./routes/demo/Home.tsx";
 import { Map } from "./routes/demo/Map.tsx";
+import { Report } from "./routes/demo/Report.tsx";
 import { Ship } from "./routes/demo/Ship.tsx";
 import styles from "./App.module.css";
 
@@ -32,6 +33,7 @@ const demoRoutes = [
   { path: "/break", name: "Break", element: <Break /> },
   { path: "/fixed", name: "Fixed", element: <Fixed /> },
   { path: "/map", name: "Blast radius", element: <Map /> },
+  { path: "/report", name: "Client report", element: <Report /> },
   { path: "/ship", name: "Ship the change", element: <Ship /> },
 ];
 
