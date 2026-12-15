@@ -1,0 +1,90 @@
+import { expect, test } from "@playwright/test";
+import { createHmac, randomUUID } from "node:crypto";
+import { startFakeN8n } from "./fake-n8n.ts";
+
+/**
+ * #780 demo-loop regression guard: the whole stage story against a LOCAL server
+ * and local mongod — the judge taps /stage/break, a signed run report lands the
+ * silent break, the fix proves, an approval publishes the patch to a fake n8n,
+ * and /stage reads each step off real SSE + status signals. No production, no
+ * previews: the app's /api/* goes through vite's MEND_API_PROXY to :3000.
+ */
+const APP = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:4173";
+const ADMIN = process.env.MEND_VENDOR_ADMIN_TOKEN ?? "e2e-vendor-admin";
+const SECRET = process.env.N8N_WEBHOOK_SECRET ?? "e2e-webhook-secret";
+const TRIGGER = process.env.MEND_TRIGGER_TOKEN ?? "e2e-trigger-token";
+const WF = "e2e-stage-wf";
+
+test("the stage loop: tap → bad run → proof → approve → patch published", async ({ browser }) => {
+  test.setTimeout(150_000);
+  const n8n = await startFakeN8n();
+  const ctx = await browser.newContext();
+  try {
+    // Demo sign-in seeds the world once and drops the session cookie on APP.
+    expect((await ctx.request.post(`${APP}/api/auth/demo`)).ok(), "demo sign-in").toBeTruthy();
+    // The runbook's reset: register the stage workflow off the fake n8n.
+    const reg = await ctx.request.post(`${APP}/api/vendor/admin`, {
+      headers: { "x-vendor-admin-token": ADMIN },
+      data: { version: "v1", n8nWorkflowId: WF },
+    });
+    expect(reg.ok(), "vendor reset registers the live workflow").toBeTruthy();
+
+    const stage = await ctx.newPage();
+    const phone = await ctx.newPage();
+    await stage.goto(`${APP}/stage`);
+    await phone.goto(`${APP}/stage/break?token=${ADMIN}`);
+    const hero = stage.getByRole("heading", { name: /Step \d of 8/ });
+    await expect(hero).toContainText("Live", { timeout: 30_000 });
+
+    // The judge taps, with a name.
+    await phone.getByPlaceholder("First name").fill("Ava");
+    await phone.getByRole("button", { name: /Change how the billing app names the customer/ }).click();
+    await expect(hero).toContainText("Break confirmed", { timeout: 20_000 });
+    await expect(stage.getByText(/Ava broke it/)).toBeVisible();
+
+    // The workflow's next run posts its report, signed like the Sign node does.
+    const body = JSON.stringify({
+      execution: { id: `e2e-${Date.now()}`, status: "success" },
+      workflow: { id: WF, name: "Renewal alerts" },
+      node: "Compose alert",
+      items: [{
+        input: { renewal: { customer: { display_name: "Acme Gym" }, amount: "$1,200.00", due: "2026-12-31" } },
+        output: { message: "Renewal due: undefined · $1,200.00 · 2026-12-31" },
+      }],
+    });
+    const ts = String(Math.floor(Date.now() / 1000));
+    const nonce = `e2e-${randomUUID()}`;
+    const sig = `sha256=${createHmac("sha256", SECRET).update(`${ts}.${nonce}.${body}`).digest("hex")}`;
+    const posted = await ctx.request.post(`${APP}/api/ingest/n8n`, {
+      data: body,
+      headers: { "content-type": "application/json", "x-mend-signature": sig, "x-mend-timestamp": ts, "x-mend-nonce": nonce },
+    });
+    expect(posted.status(), "signed run report accepted").toBe(202);
+
+    // The silent break runs the pipeline on the big screen.
+    await expect(hero).toContainText("Bad message seen", { timeout: 60_000 });
+    await expect(hero).toContainText("Proof", { timeout: 90_000 });
+    await expect(hero).toContainText("Awaiting approval", { timeout: 60_000 });
+
+    // Approve the parked proof the way the phone card does.
+    let proofId = "";
+    for (let i = 0; i < 40 && !proofId; i++) {
+      const inc = await ctx.request.get(`${APP}/api/incidents/chg-mend-demo-vendor-v2`).then((r) => r.json()).catch(() => null);
+      proofId = inc?.state?.proof?._id ?? "";
+      if (!proofId) await new Promise((r) => setTimeout(r, 1500));
+    }
+    expect(proofId, "a proof parked for approval").toBeTruthy();
+    const approved = await ctx.request.post(`${APP}/api/approvals`, {
+      data: { proofId, by: "e2e" },
+      headers: { authorization: `Bearer ${TRIGGER}` },
+    });
+    expect(approved.ok(), "approval accepted").toBeTruthy();
+
+    // Mend publishes the patch to n8n; the projector verifies the live nodes.
+    await expect(hero).toContainText("Patch published", { timeout: 60_000 });
+    await expect(hero).toContainText("Verified", { timeout: 60_000 });
+  } finally {
+    n8n.close();
+    await ctx.close();
+  }
+});

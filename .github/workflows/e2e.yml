@@ -29,6 +29,11 @@ jobs:
       PORT: "3000"
       E2E_BASE_URL: http://localhost:3000
       MEND_TRIGGER_TOKEN: e2e-trigger-token
+      MEND_SESSION_SECRET: e2e-session-secret-e2e-session-secret
+      MEND_VENDOR_ADMIN_TOKEN: e2e-vendor-admin
+      N8N_WEBHOOK_SECRET: e2e-webhook-secret
+      N8N_API_URL: http://127.0.0.1:5678
+      N8N_API_KEY: e2e-n8n-key
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -51,6 +56,14 @@ jobs:
           cat server.log; exit 1
       - name: Run the storyline
         run: node --test --test-concurrency=1 test/e2e/*.test.ts
+      - name: Demo-loop guard (Playwright over the local server; fake n8n inside the spec)
+        working-directory: web
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test e2e/demo-loop.spec.ts
+        env:
+          CI: "true"
+          MEND_API_PROXY: http://localhost:3000
       - name: Job summary
         if: always()
         run: |
