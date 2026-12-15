@@ -1,29 +1,65 @@
-/* #668 — the slide: QR as big as the screen allows, link beneath. */
+/* #668 — the slide: QR as big as the screen allows, link beneath.
+   #833 — fills the projector screen, the paper card reads on either scheme. */
 .page {
-  min-height: 70vh;
+  /* ~ top bar + .wrap padding, so the slide centres in the real viewport. */
+  min-height: calc(100dvh - 160px);
   display: grid;
   place-items: center;
   align-content: center;
-  gap: 20px;
+  gap: 28px;
   text-align: center;
 }
 .h1 {
+  margin: 0;
   font: 800 var(--fs-4xl)/1.05 var(--sans);
   letter-spacing: -0.025em;
 }
+.lede {
+  /* Tucks under the headline inside the page gap. */
+  margin: -14px 0 0;
+  font: 600 var(--fs-lg)/1.4 var(--sans);
+  color: var(--ink-2);
+}
 .code {
-  /* At least 45% of screen height — about 30cm on a 1080p projector. */
-  width: min(85vw, max(45vh, 320px));
+  /* ~60% of screen height — the back row of a demo room can still scan it. */
+  width: min(84vw, 60vh, 560px);
   aspect-ratio: 1;
   border-radius: var(--r2);
+  /* The ring marks the quiet zone on the light ground; the lift works on both. */
+  box-shadow: 0 0 0 1px var(--rule), 0 24px 64px var(--scrim);
+  animation: qr-in var(--dur-land) var(--ease-out);
+}
+@keyframes qr-in {
+  from { opacity: 0; scale: 0.95; }
+  to { opacity: 1; scale: 1; }
 }
 .link {
-  font: 600 var(--fs-sm) var(--mono);
+  margin: 0;
+  font: 600 var(--fs-md) var(--mono);
   color: var(--ink-2);
   word-break: break-all;
   max-width: 60ch;
 }
 .err {
+  margin: 0;
   color: var(--torn);
   font: 600 var(--fs-md) var(--sans);
+}
+@media (max-width: 900px) {
+  .page {
+    /* Same chrome plus the taller phone padding in .wrap. */
+    min-height: calc(100dvh - 176px);
+  }
+  .link {
+    /* Keeps the fallback URL on one line at phone width. */
+    font-size: var(--fs-sm);
+  }
+}
+@media print {
+  /* Print drops the dark ground; keep the words ink-dark on the paper. */
+  .h1,
+  .lede,
+  .link {
+    color: var(--paper-ink);
+  }
 }
