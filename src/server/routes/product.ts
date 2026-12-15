@@ -21,9 +21,10 @@ import { clientRoutes } from "../../product/clients.ts";
 import { connectionRoutes } from "../../product/connections.ts";
 import { inviteRoutes } from "../../product/invites.ts";
 import { lifecycleRoutes } from "../../product/lifecycle/routes.ts";
-import { shareRoutes } from "../../share/routes.ts";
 import { workspaceRoutes } from "../../product/workspaces.ts";
 import { notificationSettingsRoutes } from "../../notify/settings.ts";
+import { reportRoutes } from "../../report/routes.ts";
+import { shareRoutes } from "../../share/routes.ts";
 import type { Ctx, ProductDeps, Route } from "../../product/route.ts";
 
 export type { Ctx, ProductDeps, Route } from "../../product/route.ts";
@@ -39,7 +40,7 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
 
 export function productRouter(deps: ProductDeps) {
   const env = deps.env ?? process.env;
-  const routes: Route[] = [...authRoutes, ...githubRoutes, ...workspaceRoutes, ...inviteRoutes, ...clientRoutes, ...connectionRoutes, ...auditRoutes, ...notificationSettingsRoutes, ...lifecycleRoutes, ...statsRoutes, ...scanRoutes, ...shareRoutes];
+  const routes: Route[] = [...authRoutes, ...githubRoutes, ...workspaceRoutes, ...inviteRoutes, ...clientRoutes, ...connectionRoutes, ...auditRoutes, ...notificationSettingsRoutes, ...lifecycleRoutes, ...statsRoutes, ...scanRoutes, ...reportRoutes, ...shareRoutes];
   return async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
     const url = new URL(req.url ?? "/", "http://mend");
     for (const [method, pattern, handler] of routes) {
