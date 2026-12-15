@@ -7,11 +7,11 @@ import { Home } from "./Home.tsx";
 vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
 
 /** jsdom has no EventSource — a minimal stub the tests can push frames through. */
+let lastSource: FakeEventSource | undefined;
 class FakeEventSource extends EventTarget {
-  static last!: FakeEventSource;
   constructor() {
     super();
-    FakeEventSource.last = this;
+    lastSource = this;
   }
   emit(stage: string, doc: unknown) {
     const frame: StageEvent = { stage, collection: stage, doc };
@@ -45,7 +45,7 @@ describe("Home", () => {
   it("lands a flagged break in the Needs you card and drops it from healthy", async () => {
     render(<MemoryRouter><Home /></MemoryRouter>);
     expect(screen.getAllByRole("listitem")).toHaveLength(1); // the one unaffected fixture workflow
-    FakeEventSource.last.emit("flagged", impact("wf-bronte-zapier"));
+    lastSource!.emit("flagged", impact("wf-bronte-zapier"));
     await waitFor(() => expect(screen.getByRole("heading", { name: /Order pings needs you/ })).toBeInTheDocument());
     expect(screen.queryByText("Order pings")).toBeInTheDocument();
     expect(screen.getAllByRole("listitem")).toHaveLength(0);
@@ -53,8 +53,8 @@ describe("Home", () => {
 
   it("morphs the message and settles the workflow after approve", async () => {
     render(<MemoryRouter><Home /></MemoryRouter>);
-    FakeEventSource.last.emit("proved", { fixId: "fix-1", workflowId: "wf-acme-n8n" });
-    FakeEventSource.last.emit("approved", { fixId: "fix-1", decision: "approved" });
+    lastSource!.emit("proved", { fixId: "fix-1", workflowId: "wf-acme-n8n" });
+    lastSource!.emit("approved", { fixId: "fix-1", decision: "approved" });
     await waitFor(() => expect(screen.getByText("Acme Ltd")).toBeInTheDocument());
     await waitFor(() => expect(screen.getByText("Send invoice")).toBeInTheDocument(), { timeout: 3000 });
     // "Send invoice" rejoins the healthy list once the morph beat ends.
