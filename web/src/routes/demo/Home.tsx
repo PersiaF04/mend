@@ -1,11 +1,14 @@
 import { Link } from "react-router-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Approval, Impact, Workflow } from "@core/types";
+import type { WatchRun } from "../../lib/hooks.ts";
 import { demoImpacts, demoWatch, demoWorkflows } from "../../fixtures/demo.ts";
 import { useImpacts, useMe, useWatchSummary, useWorkflows } from "../../lib/hooks.ts";
 import { useEvents, type StageEvent } from "../../lib/useEvents.ts";
 import { relativeTime } from "../../lib/time.ts";
 import styles from "./Home.module.css";
+
+const runKey = (r: WatchRun) => `${r.workflow}|${r.at}`;
 
 const plural = (n: number, word: string) =>
   `${new Intl.NumberFormat("en-GB").format(n)} ${new Intl.PluralRules("en-GB").select(n) === "one" ? word : `${word}s`}`;
@@ -95,8 +98,26 @@ export function Home() {
   const checkedAt = Math.max(lastEvent.current ?? 0, Date.parse(watch.lastCheckedAt) || 0);
   const checked = checkedAt === 0 ? "just now" : relativeTime(checkedAt, now);
 
-  // Chips only render when the run carries real message text (#723, lane P fills outputText).
-  const runs = watch.recent.filter((r) => r.outputText != null).slice(0, 5);
+  // Runs only render when they carry real message text (#723, lane P fills outputText).
+  const allRuns = watch.recent.filter((r) => r.outputText != null);
+  const railRuns = allRuns.slice(0, 8);
+  // Grouped by automation, newest group first — the threads RunThread (#809) will own.
+  const groups = useMemo(() => {
+    const m = new Map<string, WatchRun[]>();
+    for (const r of allRuns) {
+      const list = m.get(r.workflow) ?? [];
+      list.push(r);
+      m.set(r.workflow, list);
+    }
+    return [...m.entries()];
+  }, [watch.recent]);
+  const seen = useRef<Set<string> | null>(null);
+  if (seen.current === null) seen.current = new Set(allRuns.map(runKey));
+  const fresh = new Set(allRuns.map(runKey).filter((k) => !seen.current!.has(k)));
+  useEffect(() => {
+    const s = seen.current!;
+    for (const k of allRuns.map(runKey)) s.add(k);
+  });
   const shown = morphing ?? (open.length ? card(open[0], false) : null);
   const brokeMore = open.length - 1;
   // The "ran fine" count excludes the one that needs you — and only shows while
@@ -126,34 +147,16 @@ export function Home() {
             {shown && others > 0 ? ` The other ${plural(others, "automation")} ran fine today.` : ""}
           </p>
         </div>
-        <div className={styles.watch}>
-          {watchExample ? <p className={styles.watchEx}><span className="ex">Example data</span></p> : null}
-          <p className={styles.watchNums}>
-            <b>{watch.runsCheckedToday}</b> {watch.runsCheckedToday === 1 ? "run" : "runs"} checked today ·{" "}
-            <b>{watch.outputsCheckedToday}</b> {watch.outputsCheckedToday === 1 ? "output" : "outputs"} checked ·{" "}
-            <b className={watch.wrongToday === 0 ? styles.ok : styles.neg}>{watch.wrongToday} wrong</b>
-          </p>
-          <p className={styles.watchWhen}>Last checked {checked}</p>
-        </div>
+        <p className={styles.watchLine}>
+          Mend checked <b>{watch.runsCheckedToday}</b> {watch.runsCheckedToday === 1 ? "run" : "runs"} and{" "}
+          <b>{watch.outputsCheckedToday}</b> {watch.outputsCheckedToday === 1 ? "output" : "outputs"} today —{" "}
+          <b className={watch.wrongToday === 0 ? "" : styles.neg}>{watch.wrongToday} wrong</b> · Last checked {checked}
+          {watchExample ? <span className="ex">Example data</span> : null}
+        </p>
       </div>
 
       <div className={styles.cols}>
-        {runs.length > 0 && (
-          <section className={styles.recent} aria-labelledby="rec-t">
-            <h2 className={styles.section} id="rec-t">Recent activity</h2>
-            <ul className={styles.recentList}>
-              {runs.map((r) => (
-                <li key={`${r.workflow}-${r.at}`} className={`${styles.run} ${r.ok ? "" : styles.runBad}`}>
-                  <span className={styles.runText}>{r.outputText}</span>
-                  <span className={styles.runFoot}>
-                    <span className={styles.runMeta}>{r.workflow} · {r.client} · {relativeTime(r.at, now)}</span>
-                    <span className={styles.runOk}>{r.ok ? "output checked ✓" : "wrong ✗"}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        <div className={styles.main}>
         <section aria-labelledby="need-t">
           <h2 className={styles.section} id="need-t">Needs you</h2>
           {shown ? (
@@ -183,6 +186,30 @@ export function Home() {
             <p className={styles.quiet}>Nothing needs you · Mend read the last <b>{watch.outputsCheckedToday}</b> messages.</p>
           )}
         </section>
+        {groups.length > 0 && (
+          <section className={styles.recent} aria-labelledby="rec-t">
+            <h2 className={styles.section} id="rec-t">Recent activity</h2>
+            {groups.map(([wf, wr]) => (
+              <div key={wf}>
+                <p className={styles.groupHead}>
+                  <span className={styles.groupName}>{wf}</span>
+                  <span className={styles.groupClient}>{wr[0].client}</span>
+                </p>
+                <ul className={styles.groupRuns}>
+                  {wr.map((r) => (
+                    <li key={runKey(r)} className={`${styles.run} ${r.ok ? "" : styles.runBad}`}>
+                      <span className={styles.runText}>{r.outputText}</span>
+                      <span className={styles.runFoot}>
+                        <span className={styles.runMeta}>{relativeTime(r.at, now)}</span>
+                        <span className={styles.runOk}>{r.ok ? "output checked ✓" : "wrong ✗"}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </section>
+        )}
         <section aria-labelledby="ok-t">
           <h2 className={styles.section} id="ok-t">Everything else is fine</h2>
           <p className={styles.calmLine}>
@@ -191,6 +218,31 @@ export function Home() {
             <Link className="textlink" to="/workflows">View all</Link>
           </p>
         </section>
+        </div>
+        <aside className={styles.rail} aria-labelledby="rail-t">
+          <p className={styles.railHead}>
+            <span className={`${styles.railTitle} ${styles.live} ${stream === "live" ? styles.on : ""}`} id="rail-t">
+              <span className={styles.liveDot} aria-hidden="true" />
+              Mend is watching
+            </span>
+            {watchExample ? <span className="ex">Example data</span> : null}
+          </p>
+          {railRuns.length === 0 ? (
+            <p className={styles.quiet}>No runs yet.</p>
+          ) : (
+            <ol className={styles.railList}>
+              {railRuns.map((r) => (
+                <li key={runKey(r)} className={`${styles.railRun} ${fresh.has(runKey(r)) ? styles.fresh : ""}`}>
+                  <span className={styles.railRunText}>{r.outputText}</span>
+                  <span className={styles.railRunMeta}>
+                    <span>{r.workflow} · {r.client} · {relativeTime(r.at, now)}</span>
+                    <span className={`${styles.railRunMark} ${r.ok ? styles.held : styles.torn}`}>{r.ok ? "held" : "torn"}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </aside>
       </div>
     </section>
   );
