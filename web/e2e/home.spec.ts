@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { demoImpacts, demoWorkflows } from "../src/fixtures/demo.ts";
 
 /**
  * Home page, round-5 fidelity (#602): pixel screenshots at 390x844 and
@@ -20,9 +21,25 @@ async function gotoApp(page: Page, path: string) {
     }
     await route.fallback();
   });
-  // API probes fall back to page fixtures anyway; answer them so the shot is quiet.
+  // Registered first; the specific handlers below win (last match has priority).
   await page.route("**/api/**", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: "{}" }),
+  );
+  // useApi takes live JSON verbatim — a "{}" body would crash .filter, so the
+  // endpoints Home reads get the fixture arrays the page would fall back to.
+  await page.route("**/api/workflows", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(demoWorkflows) }),
+  );
+  await page.route("**/api/impacts", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(demoImpacts) }),
+  );
+  // A signed-in demo user keeps the greeting ("Evening, Persia.") deterministic.
+  await page.route("**/api/me", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ user: { login: "Persia" }, workspace: { name: "Mend" }, workspaces: [{ _id: "ws-mend", name: "Mend" }] }),
+    }),
   );
   await page.goto(path);
 }
