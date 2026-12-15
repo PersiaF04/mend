@@ -1,0 +1,6 @@
+/* #809 — the 8/4 split's right rail: today's honest counts above the live rail. */
+.aside { display: grid; gap: 20px; align-content: start; min-width: 0; }
+.today { background: var(--surface); border-radius: var(--r3); padding: 20px 24px; }
+.todayTitle { margin: 0 0 8px; font: 700 var(--fs-lg)/1.2 var(--sans); }
+.todaySum { margin: 0; color: var(--ink-2); font: 400 var(--fs-sm)/1.5 var(--sans); }
+.wrong { color: var(--torn); }
