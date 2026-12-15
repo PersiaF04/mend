@@ -1,4 +1,6 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { apiPost } from "../../lib/api.ts";
 import { demoProof } from "../../fixtures/demo.ts";
 import { ProofReplay } from "../../components/proof/ProofReplay.tsx";
 import styles from "./Landing.module.css";
@@ -7,6 +9,14 @@ import styles from "./Landing.module.css";
  *  No useApi here: a 401 would bounce the visitor to /sign-in before the page renders. */
 export function Landing() {
   const proof = demoProof;
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  // Same as the sign-in page's demo button (#640): sign in to the seeded demo workspace, then go home.
+  const tryDemo = async () => {
+    setBusy(true);
+    const ok = await apiPost("/api/auth/demo", {}).then(() => true, () => false);
+    navigate(ok ? "/" : "/onboarding/workspace");
+  };
 
   return (
     <section className={styles.page}>
@@ -27,9 +37,9 @@ export function Landing() {
         <Link className="btn primary" to="/sign-in">
           Sign in
         </Link>
-        <Link className="btn ghost" to="/onboarding/workspace">
+        <button type="button" className="btn ghost" onClick={tryDemo} disabled={busy}>
           Try the demo
-        </Link>
+        </button>
       </div>
     </section>
   );
