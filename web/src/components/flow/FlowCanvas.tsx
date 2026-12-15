@@ -14,7 +14,7 @@ export type FlowNode = {
  * pulse crosses it only when a real /api/events frame arrives (never on a timer).
  * An `approved` event flips it to held-green for good.
  */
-export function FlowCanvas({ nodes, failEdge }: { nodes: FlowNode[]; failEdge: number }) {
+export function FlowCanvas({ nodes, failEdge, note }: { nodes: FlowNode[]; failEdge: number; note?: string }) {
   const { events, state } = useEvents(12);
   const applied = events.some((e) => e.stage === "approved");
   const latest = events[0];
@@ -45,9 +45,9 @@ export function FlowCanvas({ nodes, failEdge }: { nodes: FlowNode[]; failEdge: n
       </div>
       <p className={`${styles.status} ${applied ? styles.fixed : ""}`}>
         {applied ? (
-          <><b>Fixed</b> — the {nodes[failEdge - 1]?.label} to {nodes[failEdge]?.label} edge carries clean data again.</>
+          <><b>Fixed</b> — it sends the right details again.</>
         ) : (
-          <>The <b>{nodes[failEdge - 1]?.label} to {nodes[failEdge]?.label}</b> edge carries the broken field — pulses mark real events crossing it now{state === "live" ? "" : " (reconnecting)"}.</>
+          <>{note ?? "This is where the details went missing."}{state === "live" ? "" : " (reconnecting)"}</>
         )}
       </p>
     </div>
