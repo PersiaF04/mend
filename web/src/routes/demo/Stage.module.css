@@ -227,6 +227,10 @@
 }
 .mkTodo .mkName { color: var(--ink-2); }
 
+@media (min-width: 901px) {
+  /* #800: the labelled time is must-read too — ~54px on the projector. */
+  .heroSub { font-size: var(--fs-5xl); }
+}
 @media (max-width: 1700px) {
   .hero { font-size: var(--fs-5xl); }
 }
