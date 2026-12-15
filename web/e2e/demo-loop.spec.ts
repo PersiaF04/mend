@@ -17,7 +17,7 @@ const WF = "e2e-stage-wf";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 test("the stage loop: tap → bad run → proof → approve → patch published", async ({ browser }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   const n8n = await startFakeN8n();
   const ctx = await browser.newContext();
   try {
@@ -60,6 +60,10 @@ test("the stage loop: tap → bad run → proof → approve → patch published"
     // later steps light up (the broke-it line itself scrolls away at step 3).
     await expect(phone.getByRole("heading", { name: "Field renamed." })).toBeVisible({ timeout: 10_000 });
     await expect(stage.getByRole("listitem", { name: /Break confirmed · Ava/ })).toBeVisible({ timeout: 20_000 });
+    // The phone's part is done — close it so the projector is the only (and
+    // therefore active) tab: Chrome slows a backgrounded page's 15s status
+    // poll, which is what the Patch-published marker waits on.
+    await phone.close();
 
     // The workflow's next run posts its report, signed like the Sign node does.
     const body = JSON.stringify({
