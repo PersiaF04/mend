@@ -23,12 +23,11 @@
 }
 
 /* Status is the 4px left edge PLUS words below — never colour alone. */
+/* Phone: mark + name/URL on one header row, status below, button aligned right. */
 .card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px 16px;
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 8px 16px;
   background: var(--surface);
   border-radius: var(--r2);
   border-left: 4px solid transparent;
@@ -45,6 +44,8 @@
 }
 
 .meta {
+  grid-column: 2;
+  grid-row: 1;
   min-width: 0;
 }
 .platform {
@@ -77,6 +78,8 @@
 
 /* the secondary button — ghost style from design/mend.css */
 .secondary {
+  grid-column: 1 / -1;
+  justify-self: end;
   font: 600 var(--fs-sm)/1 var(--sans);
   color: var(--ink);
   background: transparent;
@@ -102,12 +105,10 @@
 }
 
 /* Platform marks + status pills for the connections rebuild (#604). */
-.card {
-  align-items: flex-start;
-}
 
 .mark {
-  flex: 0 0 auto;
+  grid-column: 1;
+  grid-row: 1;
   width: 44px;
   height: 44px;
   border-radius: var(--r2);
@@ -158,4 +159,11 @@
   margin-top: 16px;
   font-size: var(--fs-xs);
   color: var(--ink-2);
+}
+
+@media (max-width: 520px) {
+  .secondary {
+    justify-self: stretch;
+    width: 100%;
+  }
 }

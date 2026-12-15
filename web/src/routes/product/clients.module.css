@@ -25,7 +25,7 @@
 .textlink { font: 600 var(--fs-sm) var(--sans); color: var(--ink); text-decoration: underline; text-decoration-color: var(--thread); text-decoration-thickness: 2px; text-underline-offset: 4px; min-height: 44px; display: inline-flex; align-items: center; }
 .need { background: var(--surface); border-radius: var(--r3); padding: 24px; box-shadow: inset 4px 0 0 var(--torn); margin-top: 24px; }
 .needName { font: 800 var(--fs-2xl)/1.2 var(--sans); }
-.nameLink { color: var(--ink); text-decoration: none; }
+.nameLink { color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
 .nameLink:hover { text-decoration: underline; text-decoration-color: var(--thread); text-underline-offset: 4px; }
 .needWhat { margin: 8px 0 16px; color: var(--ink-2); font-size: var(--fs-md); }
 .msg { background: var(--paper); color: var(--paper-ink); border-radius: var(--r3); padding: 16px 24px; display: grid; grid-template-columns: 40px 1fr; gap: 4px 12px; align-items: start; margin-bottom: 20px; }
@@ -40,11 +40,11 @@
 .clientBlock { margin-top: 20px; }
 .calmName { font: 700 var(--fs-lg)/1.2 var(--sans); }
 .autos { list-style: none; margin: 8px 0 0; padding: 0; }
-.auto { display: flex; align-items: baseline; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--rule); flex-wrap: wrap; }
+.auto { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "mark what" ". meta"; column-gap: 10px; row-gap: 2px; padding: 12px 0; min-height: 44px; border-bottom: 1px solid var(--rule); }
 .auto:last-child { border-bottom: 0; }
-.autoWhat { font-size: var(--fs-md); }
-.autoMeta { font-size: var(--fs-xs); color: var(--ink-2); }
-.mark_n8n, .mark_make, .mark_zapier { font: 800 var(--fs-xs)/1 var(--sans); }
+.autoWhat { grid-area: what; font-size: var(--fs-md); }
+.autoMeta { grid-area: meta; font-size: var(--fs-xs); color: var(--ink-2); }
+.mark_n8n, .mark_make, .mark_zapier { grid-area: mark; align-self: start; padding-top: 4px; font: 800 var(--fs-xs)/1 var(--sans); }
 .mark_n8n { color: var(--pf-n8n); }
 .mark_make { color: var(--pf-make); }
 .mark_zapier { color: var(--pf-zapier); }

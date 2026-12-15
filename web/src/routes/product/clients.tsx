@@ -110,7 +110,6 @@ export function ClientList({ clients, workflows, atRisk = AT_RISK }: { clients: 
           </article>
         );
       })}
-      {calm.length > 0 && <h2 className={styles.calmTitle}>Everyone else is fine</h2>}
       {calm.map((c) => (
         <section key={c._id} className={styles.clientBlock} aria-label={c.name}>
           <h3 className={styles.calmName}>

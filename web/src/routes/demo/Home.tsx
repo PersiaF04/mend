@@ -127,11 +127,11 @@ export function Home() {
           </p>
         </div>
         <div className={styles.watch}>
+          {watchExample ? <p className={styles.watchEx}><span className="ex">Example data</span></p> : null}
           <p className={styles.watchNums}>
             <b>{watch.runsCheckedToday}</b> {watch.runsCheckedToday === 1 ? "run" : "runs"} checked today ·{" "}
             <b>{watch.outputsCheckedToday}</b> {watch.outputsCheckedToday === 1 ? "output" : "outputs"} checked ·{" "}
             <b className={watch.wrongToday === 0 ? styles.ok : styles.neg}>{watch.wrongToday} wrong</b>
-            {watchExample ? <span className="ex">Example data</span> : null}
           </p>
           <p className={styles.watchWhen}>Last checked {checked}</p>
         </div>
@@ -145,8 +145,10 @@ export function Home() {
               {runs.map((r) => (
                 <li key={`${r.workflow}-${r.at}`} className={`${styles.run} ${r.ok ? "" : styles.runBad}`}>
                   <span className={styles.runText}>{r.outputText}</span>
-                  <span className={styles.runMeta}>{r.workflow} · {r.client} · {relativeTime(r.at, now)}</span>
-                  <span className={styles.runOk}>{r.ok ? "output checked ✓" : "wrong ✗"}</span>
+                  <span className={styles.runFoot}>
+                    <span className={styles.runMeta}>{r.workflow} · {r.client} · {relativeTime(r.at, now)}</span>
+                    <span className={styles.runOk}>{r.ok ? "output checked ✓" : "wrong ✗"}</span>
+                  </span>
                 </li>
               ))}
             </ul>
