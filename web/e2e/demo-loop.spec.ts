@@ -29,6 +29,7 @@ test("the stage loop: tap → bad run → proof → approve → patch published"
       data: { version: "v1", n8nWorkflowId: WF },
     });
     expect(reg.ok(), "vendor reset registers the live workflow").toBeTruthy();
+    expect((await reg.json()).registered, JSON.stringify(await reg.clone().json())).toBe(`wf-live-demo-n8n-${WF}`);
 
     const stage = await ctx.newPage();
     const phone = await ctx.newPage();
@@ -68,6 +69,10 @@ test("the stage loop: tap → bad run → proof → approve → patch published"
       headers: { "content-type": "application/json", "x-mend-signature": sig, "x-mend-timestamp": ts, "x-mend-nonce": nonce },
     });
     expect(posted.status(), "signed run report accepted").toBe(202);
+    const postedBody = (await posted.json()) as { stored?: boolean; unknownWorkflow?: string; silentBreak?: { failureId?: string; changeId?: string } };
+    expect(postedBody.stored, JSON.stringify(postedBody)).toBe(true);
+    expect(postedBody.silentBreak?.failureId, JSON.stringify(postedBody)).toBeTruthy();
+    expect(postedBody.silentBreak?.changeId, JSON.stringify(postedBody)).toBe("chg-mend-demo-vendor-v2");
 
     // The silent break runs the pipeline on the big screen and parks on approval.
     // (Bad-message-seen and Proof are transient hero states; Awaiting approval is stable.)
