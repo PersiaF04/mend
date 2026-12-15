@@ -96,3 +96,59 @@
   color: var(--ink-2);
   margin: -8px 0 16px;
 }
+
+/* #738 — LIVE pill, the server-driven progress list, ended state. */
+.pill {
+  display: inline-block;
+  justify-self: center;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: var(--r3);
+  border: 1px solid var(--rule);
+  font: 700 var(--fs-xs) var(--mono);
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+}
+.pill[data-live] {
+  color: var(--held-edge);
+  border-color: var(--held-edge);
+  background: var(--held-bg);
+}
+.progress {
+  margin: 0;
+  padding: 16px 18px;
+  list-style: none;
+  border: 1px solid var(--rule);
+  border-radius: var(--r3);
+  background: var(--surface);
+  display: grid;
+  gap: 10px;
+  text-align: left;
+}
+.tick, .wait {
+  font: 600 var(--fs-md)/1.4 var(--sans);
+}
+.tick {
+  color: var(--ink);
+  animation: tick-in var(--dur-hover) var(--ease-out);
+}
+.wait {
+  color: var(--ink-2);
+}
+@keyframes tick-in {
+  from { opacity: 0; translate: 0 4px; }
+  to { opacity: 1; translate: 0 0; }
+}
+.safety {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+.what {
+  font: 600 var(--fs-md) var(--sans);
+  color: var(--ink);
+  min-height: 44px;
+  display: inline-grid;
+  align-content: center;
+  justify-self: center;
+}
