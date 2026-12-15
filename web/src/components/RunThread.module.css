@@ -1,0 +1,85 @@
+/* #809 — the run thread: an automation's recent real runs as ticks on a line.
+   held = clean run, torn = the gap where it sent garbage, thread = the stitch
+   where Mend mended it. */
+.thread { margin: 0; }
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  list-style: none;
+  margin: 0;
+  padding: 6px 0;
+  min-height: 28px;
+}
+.row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--rule);
+}
+.cell { position: relative; display: flex; flex: 0 1 14px; min-width: 8px; }
+.tick { position: relative; width: 100%; height: 26px; cursor: default; }
+.tick::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 13px;
+  transform: translate(-50%, -50%);
+  border-radius: var(--r1);
+  background: var(--held);
+}
+.torn::before, .torn::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 5px;
+  height: 30%;
+  transform: translateX(-50%);
+  border-radius: var(--r1);
+  background: var(--torn);
+}
+.torn::before { top: 8%; }
+.torn::after { bottom: 8%; }
+.stitch::before {
+  height: 19px;
+  background: var(--thread);
+  transform: translate(-50%, -50%) rotate(24deg);
+}
+.enter { animation: tick-in 180ms var(--ease-out); }
+@keyframes tick-in {
+  from { transform: translateX(12px); opacity: 0; }
+}
+.tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  max-width: 240px;
+  padding: 6px 10px;
+  border-radius: var(--r2);
+  background: var(--paper);
+  color: var(--paper-ink);
+  font: 400 var(--fs-xs)/1.4 var(--sans);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--dur-hover) var(--ease-out);
+  pointer-events: none;
+}
+.cell:first-child .tip { left: 0; transform: none; }
+.cell:last-child .tip { left: auto; right: 0; transform: none; }
+.tick:hover .tip, .tick:focus-visible .tip { opacity: 1; visibility: visible; }
+.tick:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r1); }
+.sum { margin: 6px 0 0; color: var(--ink-2); font: 400 var(--fs-xs)/1.5 var(--sans); }
+.ex { font: 600 var(--fs-xs)/1 var(--sans); color: var(--on-thread); background: var(--ink-2); border-radius: var(--r1); padding: 2px 6px; white-space: nowrap; }
+.none { margin: 0; color: var(--ink-2); font: 400 var(--fs-sm)/1.5 var(--sans); }
+@media (prefers-reduced-motion: reduce) {
+  .enter { animation: none; }
+  .tip { transition: none; }
+}
