@@ -5,6 +5,7 @@ import styles from "./nav.module.css";
 const links = [
   { to: "/settings/members", name: "Members" },
   { to: "/settings/invite", name: "Invite link" },
+  { to: "/settings/notifications", name: "Notifications" },
   { to: "/settings/policy", name: "Approvals" },
   { to: "/settings/danger", name: "Danger zone" },
 ];
