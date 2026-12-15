@@ -150,16 +150,16 @@
   letter-spacing: -0.02em;
 }
 .mark_n8n {
-  background: #ea4b71;
-  color: #fff;
+  background: var(--pf-n8n);
+  color: var(--paper);
 }
 .mark_make {
-  background: #6d00cc;
-  color: #fff;
+  background: var(--pf-make);
+  color: var(--paper);
 }
 .mark_zapier {
-  background: #ff4a00;
-  color: #fff;
+  background: var(--pf-zapier);
+  color: var(--paper);
 }
 
 .pill {

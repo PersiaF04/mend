@@ -1,74 +1,165 @@
-import type { CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { demoImpacts, demoWorkflows } from "../../fixtures/demo.ts";
-import { useApi } from "../../lib/useApi.ts";
+import type { Workflow } from "@core/types";
+import { demoChange, demoImpacts, demoWorkflows } from "../../fixtures/demo.ts";
+import { useImpacts, useWorkflows } from "../../lib/hooks.ts";
+import { useEvents, useLive } from "../../lib/useEvents.ts";
 import styles from "./Map.module.css";
 
-const PLATFORMS = ["n8n", "make", "zapier"] as const;
+type Shown = "watching" | "hit" | "fixed";
+type ShownMap = Record<string, Shown>;
 
+const PLATFORM_MARK: Record<Workflow["platform"], string> = { n8n: "n8n", make: "Make", zapier: "Zapier" };
+
+const prefersReducedMotion = () =>
+  typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** /map — the blast-radius demo: a vendor change fans out to client automations.
+   Live flag/proved events from /api/events drive the roll; when the stream isn't
+   live the page replays the recorded break so the room still sees it move. */
 export function Map() {
-  const { data: workflows } = useApi("/api/workflows", demoWorkflows);
-  const { data: impacts } = useApi("/api/impacts", demoImpacts);
-  const hits = new Set(impacts.map((i) => i.workflowId));
-  const clients = [...new Set(workflows.map((w) => w.client))];
+  const { data: workflows } = useWorkflows(demoWorkflows);
+  const { data: impacts, reload } = useImpacts(demoImpacts);
+  useLive(reload);
+  const { events, state: stream } = useEvents();
+  const hits = useMemo(() => new Set(impacts.map((i) => i.workflowId)), [impacts]);
+  const clients = useMemo(() => [...new Set(workflows.map((w) => w.client))], [workflows]);
+
+  const [shown, setShown] = useState<ShownMap>(() =>
+    prefersReducedMotion() ? Object.fromEntries([...hits].map((id) => [id, "fixed" as Shown])) : {},
+  );
+  const [round, setRound] = useState(0);
+
+  // Real stream always wins: flagged turns a node torn, proved/approved heals it.
+  useEffect(() => {
+    setShown((prev) => {
+      const next = { ...prev };
+      for (const e of events) {
+        const id = (e.doc as { workflowId?: string }).workflowId;
+        if (!id) continue;
+        if (e.stage === "flagged" || e.stage === "matched") next[id] = "hit";
+        if (e.stage === "proved" || e.stage === "approved") next[id] = "fixed";
+      }
+      return next;
+    });
+  }, [events]);
+
+  // No live stream → replay the recorded break, staggered so it reads as a wave.
+  useEffect(() => {
+    if (stream === "live" || prefersReducedMotion()) return;
+    const order = [...hits];
+    const flagAt = (i: number) => 500 + i * 550;
+    const fixBase = 500 + order.length * 550 + 1000;
+    const timers = order.flatMap((id, i) => [
+      window.setTimeout(() => setShown((s) => ({ ...s, [id]: "hit" })), flagAt(i)),
+      window.setTimeout(() => setShown((s) => ({ ...s, [id]: "fixed" })), fixBase + i * 550),
+    ]);
+    return () => timers.forEach(clearTimeout);
+  }, [stream, round]);
+
+  // Edges: measured per layout — curves from the change card to each node dot.
+  const stageRef = useRef<HTMLDivElement>(null);
+  const changeRef = useRef<HTMLDivElement>(null);
+  const nodeRefs = useRef(new globalThis.Map<string, HTMLElement>());
+  const [edges, setEdges] = useState<{ id: string; d: string }[]>([]);
+  const measure = useCallback(() => {
+    const stage = stageRef.current, change = changeRef.current;
+    if (!stage || !change) return;
+    const s = stage.getBoundingClientRect();
+    const c = change.getBoundingClientRect();
+    const x1 = c.right - s.left;
+    const y1 = c.top - s.top + c.height / 2;
+    setEdges(
+      [...hits].flatMap((id) => {
+        const n = nodeRefs.current.get(id);
+        if (!n) return [];
+        const b = n.getBoundingClientRect();
+        const x2 = b.left - s.left, y2 = b.top - s.top + b.height / 2;
+        const bend = Math.max(60, (x2 - x1) / 2);
+        return [{ id, d: "M " + x1 + " " + y1 + " C " + (x1 + bend) + " " + y1 + ", " + (x2 - bend) + " " + y2 + ", " + x2 + " " + y2 }];
+      }),
+    );
+  }, [hits]);
+  useEffect(() => {
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [measure, workflows, shown]);
+
+  const flagCount = [...hits].filter((id) => shown[id]).length;
+  const replay = () => { setShown({}); setRound((r) => r + 1); };
 
   return (
     <section className={styles.page}>
       <div className={styles.head}>
-        <h1 className={styles.h1}>
-          Stripe's change will break {hits.size} of your client automations. Mend has a tested fix for all {hits.size}.
-        </h1>
-        <p className="lede">
-          Nothing has broken yet. Mend checked all {workflows.length} automations across your three clients
-          before Stripe's change reaches them.
+        <p className={styles.live} data-live={stream === "live"}>
+          <span className={styles.liveDot} aria-hidden="true" />
+          {stream === "live" ? "Live — watching real runs" : "Replaying a recorded break"}
         </p>
+        <h1 className={styles.h1}>
+          {flagCount === 0
+            ? "Stripe shipped a change. Mend is checking " + workflows.length + " client automations."
+            : "Stripe\u2019s change breaks " + flagCount + " of " + workflows.length + " client automations. Mend has the fix."}
+        </h1>
       </div>
 
-      <div className={styles.map} role="table" aria-label="Affected automations by client and platform">
-        {clients.map((client, ci) => (
-          <div className={styles.client} role="row" key={client}>
-            <h2 role="rowheader">{client}</h2>
-            {PLATFORMS.map((platform, pi) => {
-              const wf = workflows.find((w) => w.client === client && w.platform === platform);
-              const state = !wf ? "empty" : hits.has(wf._id) ? "hit" : "ok";
-              return (
-                <div
-                  className={`${styles.cell} ${styles[state]}`}
-                  role="cell"
-                  style={{ "--d": `${(ci * 3 + pi) * 0.1}s` } as CSSProperties}
-                  key={platform}
-                >
-                  <span className={styles.plat}>{platform}</span>
-                  <span className={styles.flow}>{wf?.name ?? "Not used"}</span>
-                  <span className={styles.st}>{state === "hit" ? "Will break" : state === "ok" ? "Fine" : "—"}</span>
-                </div>
-              );
-            })}
-          </div>
-        ))}
-      </div>
+      <div className={styles.stage} ref={stageRef}>
+        <svg className={styles.edges} aria-hidden="true">
+          {edges.map((e) => (
+            <path
+              key={e.id}
+              className={styles.edge + " " + (shown[e.id] === "fixed" ? styles.edgeFixed : shown[e.id] ? styles.edgeHit : "") + " " + (shown[e.id] ? styles.edgeDraw : "")}
+              pathLength={1}
+              d={e.d}
+            />
+          ))}
+        </svg>
 
-      <p className={styles.proof}>Tested on last month's real invoices: all {hits.size} come out right.</p>
+        <div className={styles.change} ref={changeRef}>
+          <p className={styles.changeVendor}>{demoChange.vendor} · {demoChange.version}</p>
+          <h2 className={styles.changeTitle}>{demoChange.title}</h2>
+          <p className={styles.changeField}>{demoChange.removedFieldPaths.join(", ")} — removed</p>
+        </div>
+
+        <ol className={styles.rail}>
+          {clients.map((client) => (
+            <li key={client}>
+              <h3 className={styles.groupName}>{client}</h3>
+              <ol className={styles.nodes}>
+                {workflows.filter((w) => w.client === client).map((w) => {
+                  const st = hits.has(w._id) ? (shown[w._id] ?? "watching") : "ok";
+                  return (
+                    <li
+                      key={w._id}
+                      className={styles.node + " " + (st === "hit" ? styles.nodeHit : st === "fixed" ? styles.nodeFixed : st === "ok" ? styles.nodeOk : "")}
+                      ref={(el) => { if (el) nodeRefs.current.set(w._id, el); }}
+                    >
+                      <span className={styles.nodeDot} aria-hidden="true" />
+                      <span className={styles.mark + " " + styles["mark_" + w.platform]}>{PLATFORM_MARK[w.platform]}</span>
+                      <span className={styles.nodeName}>{w.name}</span>
+                      <span className={styles.nodeState}>
+                        {st === "hit" ? "Will break" : st === "fixed" ? "Fixed" : st === "ok" ? "Fine" : "Watching"}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </li>
+          ))}
+        </ol>
+      </div>
 
       <div className={styles.go}>
         <Link className="btn primary" to="/break">See the fix Mend tested</Link>
-        <Link className={styles.qr} to="/ship">
-          <span className={styles.qrBox} aria-hidden="true">QR</span>
-          <span>Scan to ship the change<br /><small>the QR points here at showtime</small></span>
-        </Link>
+        <button type="button" className={styles.replay} onClick={replay}>Watch the break again</button>
       </div>
 
       <details>
         <summary className={styles.summary}>Details</summary>
-        <div className={styles.tech}>
-          <p>
-            Stripe API version <code>2025-03-31.basil</code> removed <code>invoice.subscription</code>.
-            Mend matched every workflow definition against the removed field.
-          </p>
-          <p>
-            n8n definitions come from the live n8n API; Make and Zapier are checked against recorded definitions for this demo.
-          </p>
-        </div>
+        <p className={styles.tech}>
+          Stripe {demoChange.version} removed <code>{demoChange.removedFieldPaths[0]}</code>. Mend matched every
+          workflow definition against the removed field and tested each fix on last month's real runs.
+        </p>
       </details>
     </section>
   );

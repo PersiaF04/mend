@@ -18,11 +18,11 @@ describe("the social card", () => {
     expect(svg).not.toMatch(/#[0-9a-f]{3,8}\b/i);
   });
 
-  it("ships a 1200x630 PNG that app.html points scrapers at", () => {
+  it("ships a 1200x630 PNG that index.html points scrapers at", () => {
     const png = read("../../public/og.png");
     expect(png.subarray(1, 4).toString()).toBe("PNG");
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
-    const html = read("../../app.html").toString();
+    const html = read("../../index.html").toString();
     for (const tag of ['property="og:image" content="/og.png"', 'property="og:title"', 'name="twitter:card" content="summary_large_image"'])
       expect(html).toContain(tag);
   });

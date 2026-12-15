@@ -6,14 +6,17 @@
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Db } from "mongodb";
+import { COLLECTIONS } from "../core/db.ts";
 import type { VendorChange } from "../core/types.ts";
 import { monitorDb, withServerTiming } from "../obs/timing.ts";
 import { createHandler } from "./app.ts";
 import { n8nWebhook } from "./ingest.ts";
 import type { Logger } from "./log.ts";
 import { productRouter } from "./routes/product.ts";
+import { enqueue, runOnce } from "./jobs.ts";
 import { EventHub } from "./sse.ts";
 import { mongoStore } from "./store.ts";
+import { vendorRoutes } from "./vendor.ts";
 import { wire } from "./wire.ts";
 
 export interface ApiOptions {
@@ -43,10 +46,20 @@ export async function createApi(db: Db, opts: ApiOptions) {
     product: productRouter({ db, env }),
   });
   // n8n's Error Trigger authenticates with its own shared secret, so it is served before the app's guards.
-  const webhook = n8nWebhook({ db, env, log: opts.log });
+  // A silent break (#637) runs the change's job the way a shipped change does: queued once, run once.
+  const onBreak = async (change: VendorChange) => {
+    // Every bad alert reports in; only the first opens the incident (the demo vendor's reset clears it).
+    if (await db.collection<{ _id: string }>(COLLECTIONS.incidents).findOne({ _id: change._id })) return;
+    if ((await enqueue(db, change._id)) === "running") return;
+    if (onShip) return onShip(change, wired);
+    await runOnce(db, change, async (c) => void (await wired.orchestrator.onChange(c)));
+  };
+  const webhook = n8nWebhook({ db, env, log: opts.log, onBreak });
+  // Mend's demo vendor (#637) is public like any vendor API; its admin toggle has its own token.
+  const vendor = vendorRoutes({ db, env });
   monitorDb(db.client);
   const handler = withServerTiming(async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
-    if (!(await webhook(req, res))) await app(req, res);
+    if (!(await webhook(req, res)) && !(await vendor(req, res))) await app(req, res);
   });
   return { handler, wired };
 }
