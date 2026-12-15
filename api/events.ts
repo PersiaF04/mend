@@ -3,11 +3,13 @@
  * change stream opened for this connection (#88). Each frame's id is the change's
  * resume token, so EventSource's Last-Event-ID resumes with nothing missed or repeated.
  * Stage names come from lane 8's STAGE_BY_COLLECTION, so frames match the local EventHub.
+ * Every write the stream sees is also an `atlas` frame (#667), the rail that shows Atlas at work.
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { ChangeStreamDocument, ResumeToken } from "mongodb";
 import { caller } from "../src/server/caller.ts";
 import { workspaceScope } from "../src/server/scope.ts";
+import { COLLECTIONS } from "../src/core/db.ts";
 import { STAGE_BY_COLLECTION } from "../src/server/streams.ts";
 import { db } from "./_lib/mongo.ts";
 
@@ -25,10 +27,24 @@ export function decodeToken(id: string | string[] | undefined): ResumeToken | un
   }
 }
 
-/** Pipeline stages only, of the caller's workspace (#291); the trigger token sees them all. */
+/** The stage collections, plus incidents and fixes for the Atlas rail (#667). */
+export const WATCHED = [...new Set([...Object.keys(STAGE_BY_COLLECTION), COLLECTIONS.incidents, COLLECTIONS.fixes])];
+
+/** Watched writes of the caller's workspace (#291); the trigger token sees them all. Fix vectors stay in Atlas. */
 export const eventsPipeline = (ws: string | undefined) => [
-  { $match: { "ns.coll": { $in: Object.keys(STAGE_BY_COLLECTION) }, operationType: { $in: ["insert", "update", "replace"] }, ...workspaceScope(ws, "fullDocument.") } },
+  { $match: { "ns.coll": { $in: WATCHED }, operationType: { $in: ["insert", "update", "replace"] }, ...workspaceScope(ws, "fullDocument.") } },
+  { $project: { "fullDocument.embedding": 0 } },
 ];
+
+export interface AtlasFrame { type: "atlas"; coll: string; op: string; id: string; at: string }
+
+/** One rail tick: which collection, which operation, which document, and when Atlas wrote it. */
+export function atlasFrame(ev: ChangeStreamDocument): AtlasFrame | undefined {
+  if (!("ns" in ev) || !("documentKey" in ev)) return undefined;
+  const wall = "wallTime" in ev && ev.wallTime instanceof Date ? ev.wallTime : undefined;
+  const at = wall ?? ("clusterTime" in ev && ev.clusterTime ? new Date(ev.clusterTime.getHighBits() * 1000) : new Date());
+  return { type: "atlas", coll: ev.ns.coll ?? "", op: ev.operationType, id: String((ev.documentKey as { _id?: unknown })._id), at: at.toISOString() };
+}
 
 export default async function events(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const who = caller(req, process.env.MEND_TRIGGER_TOKEN || undefined);
@@ -49,10 +65,14 @@ export default async function events(req: IncomingMessage, res: ServerResponse):
   });
   const send = (ev: ChangeStreamDocument) => {
     if (!("ns" in ev) || !("fullDocument" in ev)) return;
+    const id = `id: ${encodeToken(ev._id)}\n`;
+    const rail = atlasFrame(ev);
+    if (rail) res.write(`${id}event: atlas\ndata: ${JSON.stringify(rail)}\n\n`);
     const collection = ev.ns.coll ?? "";
     const stage = STAGE_BY_COLLECTION[collection];
+    if (!stage) return;
     const data = JSON.stringify({ stage, collection, doc: ev.fullDocument });
-    res.write(`id: ${encodeToken(ev._id)}\nevent: ${stage}\ndata: ${data}\n\n`);
+    res.write(`${id}event: ${stage}\ndata: ${data}\n\n`);
   };
   const heartbeat = setInterval(() => res.write(": heartbeat\n\n"), HEARTBEAT_MS);
   const stop = () => void stream.close().catch(() => {});
