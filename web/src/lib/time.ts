@@ -10,6 +10,6 @@ export function relativeTime(at: Date | string | number, now = Date.now()): stri
   const mins = Math.round(secs / 60);
   if (mins < 60) return `${mins} min ago`;
   const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours} h ago`;
+  if (hours < 36) return `${hours} h ago`;
   return `${Math.round(hours / 24)} d ago`;
 }
