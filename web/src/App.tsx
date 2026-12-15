@@ -1,23 +1,34 @@
 import { NavLink, Route, Routes } from "react-router-dom";
 import { Placeholder } from "./components/Placeholder.tsx";
 import { Activity } from "./routes/product/activity.tsx";
+import { ClientDetailPage } from "./routes/product/client-detail.tsx";
+import { Clients } from "./routes/product/clients.tsx";
 import { Connections } from "./routes/product/connections.tsx";
 import { ConnectionDetail } from "./routes/product/connections/detail.tsx";
+import { InviteAccept } from "./routes/product/InviteAccept.tsx";
+import { AddClient } from "./routes/product/onboarding/client.tsx";
 import { CreateWorkspace } from "./routes/product/onboarding/workspace.tsx";
+import { FirstScan } from "./routes/product/onboarding/scan.tsx";
 import { DangerZone } from "./routes/product/settings/danger.tsx";
+import { InviteLink } from "./routes/product/settings/invite.tsx";
+import { Notifications } from "./routes/product/settings/notifications.tsx";
+import { ApprovalPolicy } from "./routes/product/settings/policy.tsx";
+import { SignIn } from "./routes/product/sign-in.tsx";
+import { Workflows } from "./routes/product/workflows.tsx";
 import { Approve } from "./routes/demo/Approve.tsx";
+import { Approvals } from "./routes/demo/Approvals.tsx";
 import { Break } from "./routes/demo/Break.tsx";
 import { Fixed } from "./routes/demo/Fixed.tsx";
 import { Home } from "./routes/demo/Home.tsx";
 import { Map } from "./routes/demo/Map.tsx";
 import { Ship } from "./routes/demo/Ship.tsx";
 import styles from "./App.module.css";
-import { Workflows } from "./routes/product/workflows.tsx";
 
 /** Demo pages — devin ports the raw web/*.html versions into these slots. */
 const demoRoutes = [
   { path: "/", name: "Home", element: <Home /> },
   { path: "/approve", name: "Approve", element: <Approve /> },
+  { path: "/approvals", name: "Approvals", element: <Approvals /> },
   { path: "/break", name: "Break", element: <Break /> },
   { path: "/fixed", name: "Fixed", element: <Fixed /> },
   { path: "/map", name: "Blast radius", element: <Map /> },
@@ -30,17 +41,21 @@ const demoRoutes = [
  */
 const productRoutes = [
   { path: "/activity", name: "Activity", element: <Activity /> },
-  { path: "/clients", name: "Clients", element: <Placeholder name="Clients" /> },
+  { path: "/clients", name: "Clients", element: <Clients /> },
+  { path: "/clients/:id", name: "Client", element: <ClientDetailPage /> },
   { path: "/connections", name: "Connections", element: <Connections /> },
   { path: "/connections/:id", name: "Connection detail", element: <ConnectionDetail /> },
-  { path: "/onboarding/client", name: "Add a client", element: <Placeholder name="Add a client" /> },
+  { path: "/invite/:token", name: "Join workspace", element: <InviteAccept /> },
+  { path: "/onboarding/client", name: "Add a client", element: <AddClient /> },
   { path: "/onboarding/connect", name: "Connect a platform", element: <Placeholder name="Connect a platform" /> },
-  { path: "/onboarding/scan", name: "First scan", element: <Placeholder name="First scan" /> },
+  { path: "/onboarding/scan", name: "First scan", element: <FirstScan /> },
   { path: "/onboarding/workspace", name: "Create workspace", element: <CreateWorkspace /> },
   { path: "/settings/danger", name: "Danger zone", element: <DangerZone /> },
-  { path: "/settings/invite", name: "Invite link", element: <Placeholder name="Invite link" /> },
+  { path: "/settings/invite", name: "Invite link", element: <InviteLink /> },
   { path: "/settings/members", name: "Members", element: <Placeholder name="Members" /> },
-  { path: "/sign-in", name: "Sign in", element: <Placeholder name="Sign in" /> },
+  { path: "/settings/notifications", name: "Notifications", element: <Notifications /> },
+  { path: "/settings/policy", name: "Approval policy", element: <ApprovalPolicy /> },
+  { path: "/sign-in", name: "Sign in", element: <SignIn /> },
   { path: "/workflows", name: "Workflows", element: <Workflows /> },
 ];
 

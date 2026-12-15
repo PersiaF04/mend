@@ -3,7 +3,6 @@
  * Use `collections(db)` for typed handles; call `ensureIndexes(db)` once at startup (idempotent).
  */
 import { MongoClient, type Db, type IndexDescription, type SearchIndexDescription } from "mongodb";
-import { ensureProductIndexes } from "../product/db.ts";
 import { mongoClientOptions } from "./timeouts.ts";
 import type { Approval, ApprovalReceipt, Failure, Fix, Impact, Investigation, Match, Proof, Run, VendorChange, Workflow } from "./types.ts";
 
@@ -20,6 +19,9 @@ export const COLLECTIONS = {
   resumeClaims: "resume_claims",
   /** changeId → its incident thread and proof, so any instance finds a parked incident (#514). */
   incidents: "incidents",
+  /** Fixes proposed over HTTP, kept until approved, so any instance can approve them (#292). */
+  proposedFixes: "proposed_fixes",
+  phoneLinkNonces: "phone_link_nonces",
   matches: "matches",
   approvalReceipts: "approval_receipts",
 } as const;
@@ -34,6 +36,7 @@ export function collections(db: Db) {
     failures: db.collection<Failure>(c.failures),
     investigations: db.collection<Investigation>(c.investigations),
     fixes: db.collection<Fix>(c.fixes),
+    proposedFixes: db.collection<Fix>(c.proposedFixes),
     proofs: db.collection<Proof>(c.proofs),
     approvals: db.collection<Approval>(c.approvals),
     matches: db.collection<Match>(c.matches),
@@ -49,6 +52,7 @@ export const RUNS_TIMESERIES = { timeField: "startedAt", metaField: "workflowId"
  * then the range. The workspaceId-first compounds serve the #149 workspace-scoped reads.
  */
 export const INDEXES: Record<string, IndexDescription[]> = {
+  [COLLECTIONS.phoneLinkNonces]: [{ key: { expiresAt: 1 }, expireAfterSeconds: 0 }],
   [COLLECTIONS.workflows]: [
     { key: { fieldPaths: 1 } },
     { key: { client: 1, platform: 1 } },
@@ -66,6 +70,7 @@ export const INDEXES: Record<string, IndexDescription[]> = {
   [COLLECTIONS.failures]: [{ key: { workflowId: 1, occurredAt: -1 } }, { key: { workspaceId: 1, occurredAt: -1 } }],
   [COLLECTIONS.investigations]: [{ key: { failureId: 1 } }],
   [COLLECTIONS.incidents]: [{ key: { proofId: 1 } }],
+  [COLLECTIONS.proposedFixes]: [{ key: { workflowId: 1, createdAt: -1 } }],
   [COLLECTIONS.fixes]: [{ key: { workflowId: 1 } }, { key: { changeId: 1 } }, { key: { workspaceId: 1, workflowId: 1 } }],
   [COLLECTIONS.proofs]: [{ key: { fixId: 1, createdAt: -1 } }, { key: { workspaceId: 1, createdAt: -1 } }],
   [COLLECTIONS.approvals]: [
@@ -146,4 +151,36 @@ export async function waitForSearchIndexes(db: Db, timeoutMs = 120_000): Promise
     await new Promise((r) => setTimeout(r, 1000));
   }
   throw new Error(`search indexes not queryable after ${timeoutMs} ms`);
+}
+
+/** The product layer's collections (#149), named here so every collection lives in the db module (#294). */
+export const PRODUCT = {
+  workspaces: "workspaces",
+  members: "members",
+  invites: "invites",
+  clients: "clients",
+  connections: "connections",
+  audit: "audit_events",
+  rateLimits: "rate_limits",
+} as const;
+
+export const PRODUCT_INDEXES: Record<string, IndexDescription[]> = {
+  [PRODUCT.workspaces]: [{ key: { slug: 1 }, unique: true }],
+  [PRODUCT.members]: [{ key: { workspaceId: 1, userId: 1 }, unique: true }, { key: { userId: 1 } }],
+  [PRODUCT.invites]: [{ key: { workspaceId: 1 } }, { key: { workspaceId: 1, expiresAt: -1 } }],
+  [PRODUCT.clients]: [{ key: { workspaceId: 1, name: 1 } }],
+  [PRODUCT.connections]: [{ key: { workspaceId: 1, clientId: 1 } }],
+  [PRODUCT.audit]: [{ key: { workspaceId: 1, at: -1, _id: -1 } }, { key: { workspaceId: 1, action: 1, at: -1, _id: -1 } }],
+  [PRODUCT.rateLimits]: [{ key: { expiresAt: 1 }, expireAfterSeconds: 0 }],
+};
+
+const productReady = new WeakMap<Db, Promise<void>>();
+/** Creates the product indexes once per instance (idempotent; safe on every cold start). */
+export function ensureProductIndexes(db: Db): Promise<void> {
+  let p = productReady.get(db);
+  if (!p) {
+    p = Promise.all(Object.entries(PRODUCT_INDEXES).map(([name, specs]) => db.collection(name).createIndexes(specs))).then(() => {});
+    productReady.set(db, p);
+  }
+  return p;
 }

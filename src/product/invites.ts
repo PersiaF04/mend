@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 import { RoleSchema, type Invite } from "../core/types.ts";
-import type { Route } from "../server/routes/product.ts";
+import type { Route } from "./route.ts";
 import { sessionSecret, sign, verify } from "../auth/session.ts";
 import { recordAudit } from "./audit.ts";
 import { newId, productCollections } from "./db.ts";
