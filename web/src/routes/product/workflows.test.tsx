@@ -38,9 +38,9 @@ describe("workflows", () => {
 
   it("the at-risk toggle keeps only flagged workflows", () => {
     at();
-    fireEvent.click(screen.getByLabelText("At risk only"));
+    fireEvent.click(screen.getByLabelText("Need fixing only"));
     expect(screen.getByText("3 of 8 workflows")).toBeInTheDocument();
-    expect(screen.getAllByText("at risk")).toHaveLength(3);
+    expect(screen.getAllByRole("link", { name: "See the fix" })).toHaveLength(3);
     expect(screen.queryByText("Renewal reminder")).not.toBeInTheDocument();
   });
 
