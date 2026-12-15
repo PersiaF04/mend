@@ -22,38 +22,51 @@ export function CreateWorkspace() {
   };
 
   return (
-    <section className={styles.box}>
+    <section className={styles.page} aria-labelledby="workspace-title">
       <ResumeBanner />
       <p className={styles.step}>Step 1 of 4</p>
-      <h1 className={styles.title}>Create your workspace</h1>
+      <h1 id="workspace-title" className={styles.title}>
+        Create your workspace
+      </h1>
+      <p className={styles.lede}>
+        The home every client, connection and scan lives under.
+      </p>
       <form
         className={styles.form}
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
           create();
         }}
       >
-        <label className={styles.label} htmlFor="workspace-name">
-          Workspace name
-        </label>
-        <input
-          id="workspace-name"
-          className={styles.field}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          autoComplete="organization"
-          autoFocus
-        />
-        <p className={styles.slug} aria-live="polite">
-          mend will live at mend.app/w/{slug}
-        </p>
-        <button type="submit" className={styles.primary} disabled={!ready}>
-          Create workspace
-        </button>
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor="workspace-name">
+            Workspace name
+          </label>
+          <input
+            id="workspace-name"
+            className={styles.input}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="Acme Ops"
+            autoComplete="organization"
+            required
+            autoFocus
+            aria-describedby="workspace-name-slug"
+          />
+          <p id="workspace-name-slug" className={styles.slug} aria-live="polite">
+            mend will live at mend.app/w/{slug || "your-team"}
+          </p>
+        </div>
+        <div className={styles.actions}>
+          <button type="submit" className={styles.primary} disabled={!ready}>
+            Create workspace
+          </button>
+          <Link className={styles.demo} to="/sign-in">
+            I'll explore with the demo workspace
+          </Link>
+        </div>
       </form>
-      <Link className={styles.demo} to="/sign-in">
-        I'll explore with the demo workspace
-      </Link>
     </section>
   );
 }
