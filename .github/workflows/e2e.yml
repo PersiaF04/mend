@@ -94,6 +94,9 @@ jobs:
         run: npm ci
         working-directory: .
       - if: steps.web.outputs.ready
+        run: npx playwright install --with-deps chromium
+        working-directory: web
+      - if: steps.web.outputs.ready
         run: npx playwright test
         working-directory: web
         env:
