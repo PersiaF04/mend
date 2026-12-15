@@ -28,3 +28,10 @@ test("the analytics and report endpoints are in the spec, behind the session coo
   }
   for (const name of ["StatsOverview", "ClientReliability", "ClientReport", "UpcomingVendorChanges"]) assert.ok(spec.components.schemas[name], name);
 });
+
+test("GET /api/fixes/{id} returns a Fix or 404, the contract /approve reads (#924)", () => {
+  const spec = buildOpenApiSpec() as { paths: Record<string, { get?: { responses: Record<string, { content?: Record<string, { schema: unknown }> }> } }> };
+  const responses = spec.paths["/api/fixes/{id}"]?.get?.responses;
+  assert.deepEqual(responses?.["200"]?.content?.["application/json"]?.schema, { $ref: "#/components/schemas/Fix" });
+  assert.ok(responses?.["404"]);
+});

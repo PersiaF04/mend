@@ -6,6 +6,7 @@ import { versionInfo } from "../version.ts";
 import { issueSession } from "../auth/session.ts";
 import { createHandler, type ApiStore } from "./app.ts";
 import { EventHub } from "./sse.ts";
+import { FixSchema, type Fix } from "../core/types.ts";
 
 const shipped: unknown[] = [];
 const store: ApiStore = {
@@ -204,3 +205,32 @@ test("#858: asApiError lifts an old { error: sentence } body and leaves the rest
   assert.deepEqual(asApiError(202, { stored: true }), { stored: true });
   assert.deepEqual(asApiError(200, { error: "n8n unreachable" }), { error: "n8n unreachable" }, "a 200's status text isn't an error");
 });
+
+test("#924: GET /api/fixes/:id serves a Fix the /approve page can parse; unknown ids are 404", () => {
+  const fix: Fix = {
+    _id: "fix-stripe-basil-structural",
+    workspaceId: "ws-1",
+    workflowId: "wf-1",
+    kind: "structural",
+    summary: "Read the subscription from its new place",
+    searchText: "invoice.subscription stripe basil",
+    patches: [{ node: "Post to Slack", before: "invoice.subscription", after: "invoice.parent.subscription_details.subscription" }],
+    createdAt: new Date("2026-12-14T09:00:00Z"),
+  };
+  const asked: [string, string | undefined][] = [];
+  const fixes: ApiStore = { ...store, fix: async (id, ws) => (asked.push([id, ws]), id === fix._id ? fix : null) };
+  return withServer(async (base) => {
+    const cookie = issueSession({ uid: "u-1", login: "a", ws: "ws-1" }, env.MEND_SESSION_SECRET).split(";")[0]!;
+    const res = await fetch(`${base}/api/fixes/${fix._id}`, { headers: { cookie } });
+    assert.equal(res.status, 200);
+    assert.deepEqual(FixSchema.parse(await res.json()), fix);
+    assert.deepEqual(asked.at(-1), [fix._id, "ws-1"]);
+    assert.equal((await fetch(`${base}/api/fixes/nope`, { headers: auth })).status, 404);
+    assert.deepEqual(asked.at(-1), ["nope", undefined]);
+  }, { store: fixes });
+});
+
+test("#924: a store without fixes answers 404, not 500", () =>
+  withServer(async (base) => {
+    assert.equal((await fetch(`${base}/api/fixes/fix-1`, { headers: auth })).status, 404);
+  }));
