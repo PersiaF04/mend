@@ -11,10 +11,10 @@ import styles from "./Break.module.css";
 
 /* Fixture writes so the rail still drips on a stage with no live Atlas (#667). */
 const railFixture: AtlasFrame[] = [
-  { coll: "incidents", op: "update", id: "chg-stripe-basil", at: "09:14" },
-  { coll: "impacts", op: "insert", id: "impact-stripe", at: "09:15" },
-  { coll: "matches", op: "insert", id: "match-structural", at: "09:16" },
-  { coll: "proofs", op: "insert", id: "proof-stripe-basil", at: "09:19" },
+  { coll: "incidents", op: "update", id: "chg-stripe-basil", at: "2026-12-15T09:14:00Z" },
+  { coll: "impacts", op: "insert", id: "impact-stripe", at: "2026-12-15T09:15:00Z" },
+  { coll: "matches", op: "insert", id: "match-structural", at: "2026-12-15T09:16:00Z" },
+  { coll: "proofs", op: "insert", id: "proof-stripe-basil", at: "2026-12-15T09:19:00Z" },
 ];
 
 const memoryFixture: Memory = {
@@ -57,7 +57,7 @@ export function Break() {
         <h1 className={styles.h1}>Your renewal alerts have said “undefined” since Tuesday.</h1>
       </div>
 
-      <FlowCanvas nodes={nodes} failEdge={2} />
+      <FlowCanvas nodes={nodes} failEdge={2} note="This is where the subscription id went missing." />
 
       <div className={styles.grid}>
         <aside className={styles.inspector} aria-label="The field-level diff">

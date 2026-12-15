@@ -19,7 +19,7 @@ describe("FlowCanvas", () => {
     const { container } = render(<FlowCanvas nodes={nodes} failEdge={2} />);
     for (const n of ["Trigger", "Vendor API", "Format", "Slack"]) expect(screen.getByText(n)).toBeInTheDocument();
     expect(container.querySelectorAll("[class*='mark_']")).toHaveLength(2);
-    expect(screen.getByText(/Vendor API.*to.*Format|Vendor API to Format/)).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /Vendor API to Format/ })).toBeInTheDocument();
   });
 
   it("pulses nothing while no real events have crossed", () => {
