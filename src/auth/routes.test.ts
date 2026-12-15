@@ -15,6 +15,10 @@ test("demo sign-in: cookie, /api/me, read-only, sign out", { skip }, async () =>
     assert.ok(signIn.cookie?.startsWith("mend_session="));
     const seeded = await p.db.collection("workflows").countDocuments({ workspaceId: "ws-northlight" });
     assert.ok(seeded > 0, "a fresh Atlas gets the demo pipeline fixtures (#640)");
+    const watch = (await p.call("GET", "/api/watch/summary", undefined, signIn.cookie)).json;
+    assert.ok(watch.runsCheckedToday > 0 && watch.seeded, "the demo history is relative to now (#723)");
+    assert.ok(Date.now() - Date.parse(watch.lastCheckedAt) <= 300_000);
+    assert.ok(watch.recent.every((r: { outputText: string | null; seeded: boolean }) => r.outputText && r.seeded));
     await p.call("POST", "/api/auth/demo"); // idempotent
     assert.equal(await p.db.collection("workflows").countDocuments({ workspaceId: "ws-northlight" }), seeded, "a second sign-in doesn't reseed");
     assert.equal(await p.db.collection("workspaces").countDocuments(), 1);

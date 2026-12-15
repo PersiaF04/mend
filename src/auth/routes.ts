@@ -1,6 +1,7 @@
 /** Sign-in routes (#149): who am I, the demo workspace, sign out. GitHub OAuth is in github.ts. */
 import { FakeVoyage } from "../adapters/fakes.ts";
 import { voyageFromEnv } from "../adapters/voyage.ts";
+import { refreshDemoRuns } from "../demo/history.ts";
 import { ensureDemoPipeline } from "../demo/reset.ts";
 import type { Route } from "../product/route.ts";
 import { productCollections } from "../product/db.ts";
@@ -32,13 +33,16 @@ export const authRoutes: Route[] = [
   [
     "POST",
     /^\/api\/auth\/demo$/,
-    async ({ res, db, env }) => {
+    async ({ res, db, env, now }) => {
       if (env.MEND_DEMO_SIGNIN === "0") return sendJson(res, 404, { error: { code: "demo_disabled", message: "demo sign-in is off" } });
       const secret = sessionSecret(env);
       const ws = await seedDemoProduct(db, env);
       // Workflows, runs and the Stripe change, once per fresh Atlas; never blocks the sign-in.
       await ensureDemoPipeline(db, voyageFromEnv(env) ?? new FakeVoyage()).catch((err: Error) =>
         console.error(JSON.stringify({ level: "warn", msg: "demo pipeline seed failed", error: err.message })));
+      // The run history, relative to now (#723): a no-op while the newest seeded run is under 5 minutes old.
+      await refreshDemoRuns(db, now()).catch((err: Error) =>
+        console.error(JSON.stringify({ level: "warn", msg: "demo history refresh failed", error: err.message })));
       const cookie = issueSession({ uid: DEMO_USER, login: "demo", ws: ws._id }, secret, DEMO_TTL);
       sendJson(res, 200, { workspace: ws }, { "set-cookie": cookie });
     },
