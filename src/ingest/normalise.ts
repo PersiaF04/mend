@@ -43,6 +43,7 @@ export function toRun(exec: N8nExecution, wf: Workflow): Run {
   const run: Run = {
     _id: runId("n8n", exec.id),
     workflowId: wf._id,
+    ...(wf.workspaceId && { workspaceId: wf.workspaceId }),
     client: wf.client,
     platform: "n8n",
     startedAt: new Date(exec.startedAt),
@@ -66,6 +67,7 @@ export function toFailure(run: Run, wf: Workflow): Failure | undefined {
     _id: run._id.replace(/^run-/, "failure-"),
     runId: run._id,
     workflowId: wf._id,
+    ...(wf.workspaceId && { workspaceId: wf.workspaceId }),
     client: wf.client,
     platform: run.platform,
     node: run.error.node,

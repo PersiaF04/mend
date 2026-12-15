@@ -84,3 +84,9 @@ test("rollback stamps rolledBackAt only when every platform took the reverse pat
   await failing.rollback(second.approval, fix);
   assert.equal((await store.get("ap-rb2"))?.rolledBackAt, undefined);
 });
+
+test("the approval carries the fix's workspace (#291)", async () => {
+  const approver = makeApprover({ store: memoryStore(), newId: () => "ap-ws" });
+  const { approval } = await approver.decide({ ...input, fix: { ...fix, workspaceId: "ws-a" } });
+  assert.equal(approval.workspaceId, "ws-a");
+});

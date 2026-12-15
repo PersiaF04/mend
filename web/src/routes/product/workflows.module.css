@@ -5,7 +5,7 @@
 .select { min-height: 44px; font: 400 var(--fs-sm)/1.2 var(--sans); color: var(--ink); background: var(--sunk); border: 1px solid var(--rule); border-radius: var(--r2); padding: 10px 12px; }
 .select:focus { outline: 2px solid var(--focus); outline-offset: 2px; }
 .toggle { display: flex; align-items: center; gap: 8px; min-height: 44px; font: 600 var(--fs-sm)/1.2 var(--sans); }
-.toggle input { width: 20px; height: 20px; accent-color: var(--thread); }
+.toggle input { width: 24px; height: 24px; accent-color: var(--thread); }
 .list { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 12px; }
 .row, .rowRisk { background: var(--surface); border-radius: var(--r2); padding: 14px 16px; }
 .rowRisk { border-left: 4px solid var(--torn); }

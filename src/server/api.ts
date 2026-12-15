@@ -12,6 +12,7 @@ import { monitorDb, withServerTiming } from "../obs/timing.ts";
 import { createHandler } from "./app.ts";
 import { n8nWebhook } from "./ingest.ts";
 import type { Logger } from "./log.ts";
+import { createLimiter, mongoCounter, type CounterStore } from "./ratelimit/index.ts";
 import { productRouter } from "./routes/product.ts";
 import { enqueue, runOnce } from "./jobs.ts";
 import { EventHub } from "./sse.ts";
@@ -30,12 +31,16 @@ export interface ApiOptions {
   onShip?(change: VendorChange, wired: Awaited<ReturnType<typeof wire>>): Promise<void>;
   /** Wiring override for tests. */
   wire?: typeof wire;
+  /** Where the rate limiter counts (#349); Atlas TTL documents unless a test passes memoryCounter(). */
+  counter?: CounterStore;
 }
 
 export async function createApi(db: Db, opts: ApiOptions) {
   const env = opts.env ?? process.env;
   const wired = await (opts.wire ?? wire)(db, { uri: env.MONGODB_URI, dbName: opts.dbName ?? env.MONGODB_DB ?? "mend", env, log: opts.log });
   const onShip = opts.onShip;
+  // Per-route limits (#349), fail-open; MEND_RATELIMIT=0 turns them off. Routes no policy names never count.
+  const limit = createLimiter({ store: opts.counter ?? mongoCounter(db), env });
   const app = createHandler({
     store: mongoStore(db, onShip && { onShip: (change) => onShip(change, wired) }),
     hub: opts.hub ?? new EventHub(),
@@ -45,6 +50,7 @@ export async function createApi(db: Db, opts: ApiOptions) {
     log: opts.log,
     services: wired.services,
     product: productRouter({ db, env }),
+    limit,
   });
   // n8n's Error Trigger authenticates with its own shared secret, so it is served before the app's guards.
   // A silent break (#637) runs the change's job the way a shipped change does: queued once, run once.
@@ -61,6 +67,8 @@ export async function createApi(db: Db, opts: ApiOptions) {
   const stage = stageRoutes({ db, env });
   monitorDb(db.client);
   const handler = withServerTiming(async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
+    // The n8n webhook is served before the app, so ingest is limited here; the app limits everything else.
+    if (req.url?.startsWith("/api/ingest") && (await limit(req, res))) return void opts.log("warn", "rate limited", { path: req.url });
     if (!(await webhook(req, res)) && !(await vendor(req, res)) && !(await stage(req, res))) await app(req, res);
   });
   return { handler, wired };

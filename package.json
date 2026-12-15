@@ -20,7 +20,8 @@
     "load": "k6 run test/load/api.k6.js",
     "changelog": "node src/release/cli.ts",
     "mcp": "node src/mcp/main.ts",
-    "demo:check": "node scripts/demo-check.ts"
+    "demo:check": "node scripts/demo-check.ts",
+    "vendors:diff": "node src/vendors/diff/cli.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

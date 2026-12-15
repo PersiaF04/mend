@@ -89,3 +89,36 @@ test("#411 regression: POST /api/changes on Vercel writes impacts before its 202
     await new Promise((r) => server.close(r));
   }
 });
+
+test("createApi rate limits demo sign-in and the n8n webhook with 429 + Retry-After; MEND_RATELIMIT=0 turns it off (#349)", async () => {
+  const { memoryCounter } = await import("./ratelimit/index.ts");
+  const tight = { MEND_TRIGGER_TOKEN: "t0k", MEND_RL_DEMO_SIGNIN: "1/0/60", MEND_RL_INGEST: "1/0/60" };
+  for (const env of [tight, { ...tight, MEND_RATELIMIT: "0" }] as NodeJS.ProcessEnv[]) {
+    const { handler } = await createApi(db, { log: () => {}, env, wire: fakeWire, counter: memoryCounter() });
+    const server = createServer(handler);
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    try {
+      const twice = async (path: string) => {
+        const first = await fetch(`${base}${path}`, { method: "POST", body: "{}" });
+        await first.arrayBuffer();
+        return [first, await fetch(`${base}${path}`, { method: "POST", body: "{}" })] as const;
+      };
+      for (const path of ["/api/auth/demo", "/api/ingest/n8n"]) {
+        const [first, second] = await twice(path);
+        assert.notEqual(first.status, 429, `${path}: the first request goes through`);
+        if (env.MEND_RATELIMIT === "0") {
+          assert.notEqual(second.status, 429, `${path}: off when MEND_RATELIMIT=0`);
+          continue;
+        }
+        assert.equal(second.status, 429, `${path}: over the limit`);
+        assert.ok(Number(second.headers.get("retry-after")) >= 1);
+        assert.equal(((await second.json()) as { error: { code: string } }).error.code, "rate_limited");
+      }
+      assert.equal((await fetch(`${base}/api/version`)).status, 200, "unlimited routes are untouched");
+    } finally {
+      server.closeAllConnections();
+      await new Promise((r) => server.close(r));
+    }
+  }
+});

@@ -41,3 +41,18 @@ test("upsert keeps a seeded workflow's _id and adds the definition", { skip: !ur
     await client.close();
   }
 });
+
+test("#291: an import that knows its workspace never enriches another workspace's workflow", { skip: !uri && "MONGODB_TEST_URI not set", timeout: 60_000 }, async () => {
+  const { client, db } = await connect(uri, `mend_import_ws_${Date.now()}`);
+  try {
+    const [make] = await loadRecordedWorkflows(FIXTURES);
+    await collections(db).workflows.insertOne((({ definition: _d, ...rest }) => ({ ...rest, _id: "wf-other-agency", workspaceId: "ws-a" }))(make!));
+    await upsertWorkflows(db, [{ ...make!, workspaceId: "ws-b" }]);
+    const other = await collections(db).workflows.findOne({ _id: "wf-other-agency" });
+    assert.ok(!other?.definition, "ws-a's workflow is untouched");
+    assert.equal(await collections(db).workflows.countDocuments({ workspaceId: "ws-b" }), 1);
+  } finally {
+    await db.dropDatabase();
+    await client.close();
+  }
+});

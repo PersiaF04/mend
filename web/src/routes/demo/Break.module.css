@@ -205,7 +205,10 @@
   border-radius: var(--r2);
   font: 500 var(--fs-md)/1.7 var(--mono);
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+}
+.diff span {
+  display: block;
 }
 .diff .minus {
   color: var(--torn);
@@ -214,19 +217,33 @@
   color: var(--held);
 }
 
-.payload {
-  margin: 0;
+/* #744 — each payload version in its own labelled box; labels never run into the JSON. */
+.payloads {
+  display: grid;
+  gap: 8px;
+}
+.payloadBox {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  background: var(--sunk);
+  border-radius: var(--r2);
+}
+.payloadLabel {
+  font: 600 var(--fs-xs)/1.4 var(--sans);
+  color: var(--ink-2);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.payloadBox code {
   font: 400 var(--fs-sm)/1.7 var(--mono);
   color: var(--ink-2);
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
-.payload b {
+.payloadBox b {
   color: var(--torn);
-}
-.payload i {
-  color: var(--held);
-  font-style: normal;
+  font-weight: 700;
 }
 
 .wall {

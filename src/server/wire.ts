@@ -21,11 +21,12 @@ import { rememberFix } from "../memory/remember.ts";
 import { interactivityHandler } from "../notify/slack/interactivity.ts";
 import { similar, toMatches, type Embedder, type SimilarResult } from "../memory/similar.ts";
 import type { Logger } from "./log.ts";
-import { createOrchestrator, mongoIncidents, stagePorts } from "./orchestrator.ts";
+import { createOrchestrator, mongoIncidents, stagePorts, UnknownIncident } from "./orchestrator.ts";
 import { inputsFrom, proposeFix, proveFix } from "./proofs.ts";
 import { incidentGate } from "./autofix.ts";
 import { secondBreak } from "./second.ts";
 import { HttpError, type Services } from "./routes.ts";
+import { workspaceScope } from "./scope.ts";
 import { DEMO_WORKSPACE_ID } from "../product/demo.ts";
 import { approvalMessage } from "../notify/slack/message.ts";
 import { postToSlack } from "../notify/slack/post.ts";
@@ -130,14 +131,18 @@ export async function wire(db: Db, opts: WireOptions) {
     r.hits.map((h) => ({ ...h.fix, score: h.score, scoreDetails: { ...h.scoreDetails, method: r.method } }));
 
   const services: Services = {
-    search: async (q) => results(await similar({ message: q, ...(/\w\.\w/.test(q) && { fieldPath: q }) }, { fixes: c.fixes, embedder })),
-    async failureMatches(id) {
-      const failure = await c.failures.findOne({ _id: id });
+    // A session sees only its own workspace's fixes; an unstamped fix is the demo's (#291).
+    search: async (q, ws) => results(await similar({ message: q, ...(/\w\.\w/.test(q) && { fieldPath: q }) }, { fixes: c.fixes, embedder }))
+      .filter((f) => ws === undefined || (f.workspaceId ?? DEMO_WORKSPACE_ID) === ws),
+    async failureMatches(id, ws) {
+      const failure = await c.failures.findOne({ _id: id, ...workspaceScope(ws) });
       if (!failure) throw new HttpError(404, `no failure ${id}`);
       return results(await similar(failure, { fixes: c.fixes, embedder, eligible: eligible(failure) }));
     },
     async prove({ workflowId, fix: kind }) {
-      const fix = proposeFix(workflowId, kind);
+      // Stamped with the workflow's workspace, so the proof and its approval are scoped too (#291).
+      const ws = (await c.workflows.findOne({ _id: workflowId }, { projection: { workspaceId: 1 } }))?.workspaceId;
+      const fix = proposeFix(workflowId, kind, new Date(), ws);
       // In Atlas, not memory: the approve request may land on another instance (#88, #292).
       await c.proposedFixes.replaceOne({ _id: fix._id }, fix, { upsert: true });
       const proof = proveFix(fix, inputsFrom(await c.runs.find({ workflowId }).sort({ startedAt: 1 }).toArray()));
@@ -145,7 +150,7 @@ export async function wire(db: Db, opts: WireOptions) {
       await c.proofs.replaceOne({ _id: doc._id }, doc, { upsert: true }); // → "proved" over SSE
       return proof;
     },
-    approvals: () => c.approvals.find().sort({ decidedAt: -1 }).toArray(),
+    approvals: (ws) => c.approvals.find(workspaceScope(ws)).sort({ decidedAt: -1 }).toArray(),
     async approve({ proofId, by, channel = "app" }) {
       // A parked incident waiting on this proof resumes; it records the approval itself.
       const changeId = await orchestrator.changeForProof(proofId);
@@ -171,7 +176,13 @@ export async function wire(db: Db, opts: WireOptions) {
       return resetDemo(db, embedder);
     },
     // The auto-fix safety gate rides on the incident (#729): `gate`, `autoApply`, `blockedBy`.
-    incident: async (changeId, ws) => ({ ...((await orchestrator.incident(changeId)) as object), ...(await incidentGate(db, changeId, ws)) }),
+    incident: async (changeId, ws) => {
+      // Another workspace's incident answers like an unknown one (#291); an unstamped incident is the demo's.
+      if (ws !== undefined && !(await db.collection<{ _id: string }>(COLLECTIONS.incidents).findOne({ _id: changeId, ...workspaceScope(ws) }, { projection: { _id: 1 } }))) {
+        throw new UnknownIncident(`no incident for change ${changeId}`);
+      }
+      return { ...((await orchestrator.incident(changeId)) as object), ...(await incidentGate(db, changeId, ws)) };
+    },
     decide: (changeId, decision) => orchestrator.decide(changeId, decision),
     // Phone approve with a signed link (#299). Closed (501) until MEND_PHONE_LINK_KEY is set.
     ...(env.MEND_PHONE_LINK_KEY && {

@@ -53,3 +53,18 @@ test("ingests failed executions once, keyed on the execution id", { skip: !uri &
     await client.close();
   }
 });
+
+test("#291: with the caller's workspace, another agency's workflow with the same n8n id is not matched", { skip: !uri && "MONGODB_TEST_URI not set", timeout: 60_000 }, async () => {
+  const { client, db } = await connect(uri, `mend_ingest_ws_${Date.now()}`);
+  try {
+    const c = collections(db);
+    await c.workflows.insertMany([{ ...wf, workspaceId: "ws-a" }, { ...wf, _id: "wf-b-send-invoice", workspaceId: "ws-b" }]);
+    const n8n = new FakeN8n([], [exec("7001")]);
+    const r = await ingestN8nFailures(n8n, db, { workspaceId: "ws-b" });
+    assert.deepEqual([r.failures[0]?.workflowId, r.failures[0]?.workspaceId], ["wf-b-send-invoice", "ws-b"]);
+    assert.equal((await c.runs.findOne({ _id: "run-n8n-7001" }))?.workspaceId, "ws-b");
+  } finally {
+    await db.dropDatabase();
+    await client.close();
+  }
+});

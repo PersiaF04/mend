@@ -37,7 +37,7 @@ export function SignIn() {
         >
           Try the demo workspace
         </button>
-        <a className={`${styles.button} ${styles.secondary}`} href="/api/auth/github">
+        <a className={`${styles.button} ${styles.secondary}`} href="/api/auth/github/start">
           Sign in with GitHub
         </a>
       </div>

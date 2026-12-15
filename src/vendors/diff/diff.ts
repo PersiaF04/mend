@@ -28,6 +28,29 @@ function fieldChanges(path: string, old: FieldInfo, now: FieldInfo): SpecChange[
   return out;
 }
 
+const leaf = (path: string) => path.split(".").at(-1)!.replace(/\[\]$/, "");
+const words = (s = "") => new Set(s.toLowerCase().match(/[a-z0-9_]+/g) ?? []);
+
+/** Jaccard similarity of two descriptions' words; 0 when either has none. */
+export function similarity(a?: string, b?: string): number {
+  const x = words(a), y = words(b);
+  const shared = [...x].filter((w) => y.has(w)).length;
+  return shared ? shared / (x.size + y.size - shared) : 0;
+}
+
+/**
+ * Where a removed field moved to: a field new in this version with the same name. One such
+ * field is the move; among several, the clear best description match, else none.
+ */
+function moveTarget(path: string, was: FieldInfo, added: Map<string, FieldInfo>): string | undefined {
+  const scored = [...added].filter(([p]) => leaf(p) === leaf(path) && !p.startsWith(`${path}.`))
+    .map(([p, f]) => ({ p, score: similarity(was.description, f.description) }))
+    .sort((a, b) => b.score - a.score || a.p.localeCompare(b.p));
+  if (scored.length === 1) return scored[0]!.p;
+  const [best, next] = scored;
+  return best && best.score >= 0.3 && best.score > next!.score ? best.p : undefined;
+}
+
 /**
  * Classify the breaking changes between two versions of a vendor's OpenAPI spec.
  * Additions are not breaking and are not reported. A removed object reports once,
@@ -43,12 +66,16 @@ export function diffSpecs(before: OpenApiSpec, after: OpenApiSpec): SpecChange[]
   }
 
   const removed = new Set([...old.fields.keys()].filter((p) => !now.fields.has(p)));
+  const added = new Map([...now.fields].filter(([p]) => !old.fields.has(p)));
   for (const path of [...old.fields.keys()].sort()) {
     const was = old.fields.get(path) as FieldInfo;
     const is = now.fields.get(path);
     if (is) changes.push(...fieldChanges(path, was, is));
     else if (!ancestors(path).some((a) => removed.has(a))) {
-      changes.push({ kind: "field-removed", fieldPath: path, before: was.type, after: null, severity: "high" });
+      const to = moveTarget(path, was, added);
+      changes.push(to
+        ? { kind: "field-moved", fieldPath: path, before: path, after: to, severity: "high" }
+        : { kind: "field-removed", fieldPath: path, before: was.type, after: null, severity: "high" });
     }
   }
   return changes;
