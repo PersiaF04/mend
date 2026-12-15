@@ -1,8 +1,12 @@
 import { Link, useSearchParams } from "react-router-dom";
 import type { Client, Workflow } from "@core/types";
-import { useClients, useImpacts, useWorkflows } from "../../lib/hooks.ts";
+import { useClients, useImpacts, useWorkflows, useWatchSummary, type WatchRun } from "../../lib/hooks.ts";
 import { useLive } from "../../lib/useEvents.ts";
+import { relativeTime } from "../../lib/time.ts";
+import { demoThreads, demoWatch } from "../../fixtures/demo.ts";
 import { NewWorkspaceEmpty } from "../../components/product/NewWorkspaceEmpty.tsx";
+import { RunThread } from "../../components/RunThread.tsx";
+import { WatchAside } from "../../components/product/WatchAside.tsx";
 import { ClientDetail } from "./client-detail.tsx";
 import styles from "./clients.module.css";
 
@@ -54,21 +58,31 @@ const BROKEN: Record<string, { where: string; text: string; bad: string }> = {
 
 export const PLATFORM: Record<Workflow["platform"], string> = { n8n: "n8n", make: "Make", zapier: "Zapier" };
 
-/** One automation: its platform's mark, what it does in the client's words, last ran, health. */
-export function Automation({ w, risky }: { w: Workflow; risky: boolean }) {
+/** One automation: its platform's mark, what it does in the client's words, its run thread, health. */
+export function Automation({ w, risky, runs }: { w: Workflow; risky: boolean; runs?: WatchRun[] }) {
+  const newest = runs?.length ? [...runs].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0] : undefined;
   return (
     <li className={styles.auto}>
       <span className={styles["mark_" + w.platform]}>{PLATFORM[w.platform]}</span>
       <span className={styles.autoWhat}>{SAYS[w._id] ?? w.name}</span>
       <span className={styles.autoMeta}>
-        Last ran {LAST_RAN[w._id] ?? "today"} · <b className={risky ? styles.tornTxt : styles.heldTxt}>{risky ? "Needs fixing" : "Healthy"}</b>
+        {newest ? `Last ran ${relativeTime(newest.at)}` : `Last ran ${LAST_RAN[w._id] ?? "today"}`} · <b className={risky ? styles.tornTxt : styles.heldTxt}>{risky ? "Needs fixing" : "Healthy"}</b>
       </span>
+      <span className={styles.autoThread}><RunThread runs={runs ?? []} /></span>
     </li>
   );
 }
 
+/** One honest summary line for the client's header, counted from its real threads. */
+function clientLine(wfs: Workflow[], threads: Record<string, WatchRun[]>): string {
+  const rs = wfs.flatMap((w) => threads[w._id] ?? []);
+  const wrong = rs.filter((r) => !r.ok).length;
+  const autos = `${wfs.length} automation${wfs.length === 1 ? "" : "s"}`;
+  return rs.length === 0 ? `${autos} · no runs this week` : `${autos} · ${rs.length} runs this week${wrong ? `, ${wrong} wrong` : ""}`;
+}
+
 /** One client; the one that needs you gets the message the team saw and the fix button. */
-export function ClientList({ clients, workflows, atRisk = AT_RISK }: { clients: Client[]; workflows: Workflow[]; atRisk?: ReadonlySet<string> }) {
+export function ClientList({ clients, workflows, atRisk = AT_RISK, threads = {} }: { clients: Client[]; workflows: Workflow[]; atRisk?: ReadonlySet<string>; threads?: Record<string, WatchRun[]> }) {
   if (clients.length === 0)
     return (
       <p className={styles.empty}>
@@ -79,7 +93,8 @@ export function ClientList({ clients, workflows, atRisk = AT_RISK }: { clients: 
   const needing = clients.filter((c) => forClient(c).some((w) => atRisk.has(w._id)));
   const calm = clients.filter((c) => !needing.includes(c));
   return (
-    <>
+    // One real element — a fragment would flatten into `.split`'s grid items.
+    <div>
       {needing.map((c, idx) => {
         const wfs = forClient(c);
         const brokeWf = wfs.find((w) => BROKEN[w._id]);
@@ -90,7 +105,7 @@ export function ClientList({ clients, workflows, atRisk = AT_RISK }: { clients: 
               <Link className={styles.nameLink} to={`/clients?id=${c._id}`}>{c.name}</Link>
             </h2>
             <p className={styles.needWhat}>
-              1 automation broke{wfs.length > 1 ? ` — the other ${wfs.length - 1} ran fine` : ""}.
+              {clientLine(wfs, threads)}. 1 automation broke{wfs.length > 1 ? ` — the other ${wfs.length - 1} ran fine` : ""}.
               {broke && ` It has sent this in ${broke.where} since Tuesday:`}
             </p>
             {broke && (
@@ -105,22 +120,25 @@ export function ClientList({ clients, workflows, atRisk = AT_RISK }: { clients: 
               <p className={styles.note}>Already tested on 20 past invoices.</p>
             </div>
             <ul className={styles.autos}>
-              {wfs.map((w) => <Automation key={w._id} w={w} risky={atRisk.has(w._id)} />)}
+              {wfs.map((w) => <Automation key={w._id} w={w} risky={atRisk.has(w._id)} runs={threads[w._id]} />)}
             </ul>
           </article>
         );
       })}
-      {calm.map((c) => (
-        <section key={c._id} className={styles.clientBlock} aria-label={c.name}>
-          <h3 className={styles.calmName}>
-            <Link className={styles.nameLink} to={`/clients?id=${c._id}`}>{c.name}</Link>
-          </h3>
-          <ul className={styles.autos}>
-            {forClient(c).map((w) => <Automation key={w._id} w={w} risky={atRisk.has(w._id)} />)}
-          </ul>
-        </section>
-      ))}
-    </>
+      <div className={styles.clientGrid}>
+        {calm.map((c) => (
+          <section key={c._id} className={styles.clientBlock} aria-label={c.name}>
+            <h3 className={styles.calmName}>
+              <Link className={styles.nameLink} to={`/clients?id=${c._id}`}>{c.name}</Link>
+            </h3>
+            <p className={styles.clientSum}>{clientLine(forClient(c), threads)}</p>
+            <ul className={styles.autos}>
+              {forClient(c).map((w) => <Automation key={w._id} w={w} risky={atRisk.has(w._id)} runs={threads[w._id]} />)}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -129,6 +147,7 @@ export function Clients() {
   const { data: liveClients, state } = useClients(CLIENTS);
   const { data: liveWorkflows, state: wfState } = useWorkflows(WORKFLOWS);
   const { data: impacts, state: impactState, reload } = useImpacts([]);
+  const { data: watch } = useWatchSummary(demoWatch);
   useLive(reload);
   const atRisk: ReadonlySet<string> = impactState === "live" ? new Set(impacts.map((i) => i.workflowId)) : AT_RISK;
   const example = state === "fixture" || wfState === "fixture";
@@ -137,6 +156,9 @@ export function Clients() {
   // whole example workspace, labelled.
   const clients = example ? CLIENTS : liveClients;
   const workflows = example ? WORKFLOWS : liveWorkflows;
+  // Same rule for the watch summary: a live read with fixture workflows would key
+  // threads by ids that don't exist on the page — show the whole example world.
+  const shownWatch = example ? demoWatch : watch;
   const anyNeed = clients.some((c) => workflows.some((w) => w.client === c.name && atRisk.has(w._id)));
   const client = clients.find((c) => c._id === params.get("id"));
   if (client)
@@ -155,7 +177,10 @@ export function Clients() {
         </div>
         <Link className={styles.textlink} {...(!anyNeed ? { "data-primary": true } : {})} to="/onboarding/client">Add a client</Link>
       </header>
-      <ClientList clients={clients} workflows={workflows} atRisk={atRisk} />
+      <div className={styles.split}>
+        <ClientList clients={clients} workflows={workflows} atRisk={atRisk} threads={example ? demoThreads : watch?.threads ?? {}} />
+        <WatchAside watch={shownWatch} />
+      </div>
     </section>
   );
 }

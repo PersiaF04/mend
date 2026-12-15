@@ -1,7 +1,10 @@
 import { Link, useSearchParams } from "react-router-dom";
 import type { Platform, Workflow } from "@core/types";
-import { useImpacts, useWorkflows } from "../../lib/hooks.ts";
+import { useImpacts, useWatchSummary, useWorkflows, type WatchRun, type WatchSummary } from "../../lib/hooks.ts";
 import { useLive } from "../../lib/useEvents.ts";
+import { demoThreads, demoWatch } from "../../fixtures/demo.ts";
+import { RunThread } from "../../components/RunThread.tsx";
+import { WatchAside } from "../../components/product/WatchAside.tsx";
 import { PLATFORM } from "./clients.tsx";
 import listStyles from "./clients.module.css";
 import styles from "./workflows.module.css";
@@ -49,7 +52,7 @@ const BROKEN: Record<string, { where: string; text: string; bad: string }> = {
 };
 
 /** One automation; a broken one shows the message the team saw and the fix. */
-function Row({ w, risky, first }: { w: Workflow; risky: boolean; first: boolean }) {
+function Row({ w, risky, first, runs }: { w: Workflow; risky: boolean; first: boolean; runs?: WatchRun[] }) {
   const broken = BROKEN[w._id];
   if (!risky)
     return (
@@ -59,6 +62,7 @@ function Row({ w, risky, first }: { w: Workflow; risky: boolean; first: boolean 
         <span className={listStyles.autoMeta}>
           {w.client} · Last ran {LAST_RAN[w._id] ?? "today"} · <b className={listStyles.heldTxt}>Healthy</b>
         </span>
+        <span className={listStyles.autoThread}><RunThread runs={runs ?? []} /></span>
       </li>
     );
   return (
@@ -78,12 +82,13 @@ function Row({ w, risky, first }: { w: Workflow; risky: boolean; first: boolean 
         <Link className={listStyles.primary} {...(first ? { "data-primary": true } : {})} to="/approve">See the fix</Link>
         <p className={listStyles.note}>Mend has already tested it on recorded runs.</p>
       </div>
+      <div className={styles.needThread}><RunThread runs={runs ?? []} /></div>
     </li>
   );
 }
 
 /** Workflow list — platform, client and at-risk filters live in the URL so a filtered view is shareable. */
-export function Workflows({ workflows = WORKFLOWS, atRisk = AT_RISK, example = true }: { workflows?: Workflow[]; atRisk?: ReadonlySet<string>; example?: boolean }) {
+export function Workflows({ workflows = WORKFLOWS, atRisk = AT_RISK, example = true, threads = {}, watch = demoWatch }: { workflows?: Workflow[]; atRisk?: ReadonlySet<string>; example?: boolean; threads?: Record<string, WatchRun[]>; watch?: WatchSummary | null }) {
   const [params, setParams] = useSearchParams();
   const platform = params.get("platform") ?? "";
   const client = params.get("client") ?? "";
@@ -140,16 +145,19 @@ export function Workflows({ workflows = WORKFLOWS, atRisk = AT_RISK, example = t
       {rows.length === 0 ? (
         <p className={styles.empty}>No workflows match these filters.</p>
       ) : (
-        <>
-          {needing.length > 0 && <h2 className={listStyles.calmTitle}>Need fixing</h2>}
-          <ul className={listStyles.autos}>
-            {needing.map((w, i) => <Row key={w._id} w={w} risky first={i === 0} />)}
-          </ul>
-          {calm.length > 0 && <h2 className={listStyles.calmTitle}>Ran fine</h2>}
-          <ul className={listStyles.autos}>
-            {calm.map((w) => <Row key={w._id} w={w} risky={false} first={false} />)}
-          </ul>
-        </>
+        <div className={styles.split}>
+          <div>
+            {needing.length > 0 && <h2 className={listStyles.calmTitle}>Need fixing</h2>}
+            <ul className={listStyles.autos}>
+              {needing.map((w, i) => <Row key={w._id} w={w} risky first={i === 0} runs={threads[w._id]} />)}
+            </ul>
+            {calm.length > 0 && <h2 className={listStyles.calmTitle}>Ran fine</h2>}
+            <ul className={listStyles.autos}>
+              {calm.map((w) => <Row key={w._id} w={w} risky={false} first={false} runs={threads[w._id]} />)}
+            </ul>
+          </div>
+          <WatchAside watch={watch} />
+        </div>
       )}
     </section>
   );
@@ -159,7 +167,10 @@ export function Workflows({ workflows = WORKFLOWS, atRisk = AT_RISK, example = t
 export function WorkflowsPage() {
   const { data: workflows, state } = useWorkflows(WORKFLOWS);
   const { data: impacts, state: impactState, reload } = useImpacts([]);
+  const { data: watch } = useWatchSummary(demoWatch);
   useLive(reload);
   const atRisk = impactState === "live" ? new Set(impacts.map((i) => i.workflowId)) : AT_RISK;
-  return <Workflows workflows={workflows} atRisk={atRisk} example={state === "fixture"} />;
+  const example = state === "fixture";
+  const shownWatch = example ? demoWatch : watch;
+  return <Workflows workflows={workflows} atRisk={atRisk} example={example} threads={example ? demoThreads : watch?.threads ?? {}} watch={shownWatch} />;
 }

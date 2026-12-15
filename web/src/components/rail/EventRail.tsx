@@ -23,6 +23,7 @@ export function EventRail({ fixture = [] }: { fixture?: AtlasFrame[] }) {
   const seen = useRef(new Set<string>());
 
   useEffect(() => {
+    if (typeof EventSource === "undefined") return;
     const src = new EventSource("/api/events");
     src.addEventListener("atlas", (e) => {
       const f = JSON.parse((e as MessageEvent).data) as AtlasFrame;
