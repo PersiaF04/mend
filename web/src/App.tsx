@@ -1,6 +1,5 @@
 import { Route, Routes } from "react-router-dom";
 import { BottomNav, TopBar } from "./components/shell/Shell.tsx";
-import { Placeholder } from "./components/Placeholder.tsx";
 import { Activity } from "./routes/product/activity.tsx";
 import { ClientDetailPage } from "./routes/product/client-detail.tsx";
 import { Clients } from "./routes/product/clients.tsx";
