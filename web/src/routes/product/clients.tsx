@@ -1,9 +1,11 @@
 import { Link, useSearchParams } from "react-router-dom";
 import type { Client, Workflow } from "@core/types";
+import { useClients, useImpacts, useWorkflows } from "../../lib/hooks.ts";
+import { useLive } from "../../lib/useEvents.ts";
 import { ClientDetail } from "./client-detail.tsx";
 import styles from "./clients.module.css";
 
-// TODO: wire GET /api/clients
+// Fixtures, shown only when the API is unreachable (#640); live reads come from the hooks.
 const CLIENTS: Client[] = [
   { _id: "cl-acme", workspaceId: "ws-northlight", name: "Acme Gym", contactEmail: "sam@acmegym.co", reportEmail: "reports@northlight.agency", createdAt: new Date("2026-01-05") },
   { _id: "cl-bloom", workspaceId: "ws-northlight", name: "Bloom Dental", contactEmail: "pat@bloomdental.co", createdAt: new Date("2026-01-12") },
@@ -65,7 +67,7 @@ export function Automation({ w, risky }: { w: Workflow; risky: boolean }) {
 }
 
 /** One client; the one that needs you gets the message the team saw and the fix button. */
-export function ClientList({ clients, workflows }: { clients: Client[]; workflows: Workflow[] }) {
+export function ClientList({ clients, workflows, atRisk = AT_RISK }: { clients: Client[]; workflows: Workflow[]; atRisk?: ReadonlySet<string> }) {
   if (clients.length === 0)
     return (
       <p className={styles.empty}>
@@ -73,7 +75,7 @@ export function ClientList({ clients, workflows }: { clients: Client[]; workflow
       </p>
     );
   const forClient = (c: Client) => workflows.filter((w) => w.client === c.name);
-  const needing = clients.filter((c) => forClient(c).some((w) => AT_RISK.has(w._id)));
+  const needing = clients.filter((c) => forClient(c).some((w) => atRisk.has(w._id)));
   const calm = clients.filter((c) => !needing.includes(c));
   return (
     <>
@@ -102,7 +104,7 @@ export function ClientList({ clients, workflows }: { clients: Client[]; workflow
               <p className={styles.note}>Already tested on 20 past invoices.</p>
             </div>
             <ul className={styles.autos}>
-              {wfs.map((w) => <Automation key={w._id} w={w} risky={AT_RISK.has(w._id)} />)}
+              {wfs.map((w) => <Automation key={w._id} w={w} risky={atRisk.has(w._id)} />)}
             </ul>
           </article>
         );
@@ -114,7 +116,7 @@ export function ClientList({ clients, workflows }: { clients: Client[]; workflow
             <Link className={styles.nameLink} to={`/clients?id=${c._id}`}>{c.name}</Link>
           </h3>
           <ul className={styles.autos}>
-            {forClient(c).map((w) => <Automation key={w._id} w={w} risky={AT_RISK.has(w._id)} />)}
+            {forClient(c).map((w) => <Automation key={w._id} w={w} risky={atRisk.has(w._id)} />)}
           </ul>
         </section>
       ))}
@@ -124,21 +126,27 @@ export function ClientList({ clients, workflows }: { clients: Client[]; workflow
 
 export function Clients() {
   const [params] = useSearchParams();
-  const client = CLIENTS.find((c) => c._id === params.get("id"));
+  const { data: clients, state } = useClients(CLIENTS);
+  const { data: workflows, state: wfState } = useWorkflows(WORKFLOWS);
+  const { data: impacts, state: impactState, reload } = useImpacts([]);
+  useLive(reload);
+  const atRisk: ReadonlySet<string> = impactState === "live" ? new Set(impacts.map((i) => i.workflowId)) : AT_RISK;
+  const example = state === "fixture" || wfState === "fixture";
+  const client = clients.find((c) => c._id === params.get("id"));
   if (client)
-    return <ClientDetail client={client} workflows={WORKFLOWS.filter((w) => w.client === client.name)} atRisk={AT_RISK} />;
+    return <ClientDetail client={client} workflows={workflows.filter((w) => w.client === client.name)} atRisk={atRisk} />;
   return (
     <section>
       <header className={styles.head}>
         <div>
           <h1 className={styles.title}>Clients</h1>
           <p className={styles.lede}>
-            Who Mend looks after, and what each of their automations is doing. <span className={styles.ex}>Example data</span>
+            Who Mend looks after, and what each of their automations is doing.{example ? <> <span className={styles.ex}>Example data</span></> : null}
           </p>
         </div>
         <Link className={styles.textlink} to="/onboarding/client">Add a client</Link>
       </header>
-      <ClientList clients={CLIENTS} workflows={WORKFLOWS} />
+      <ClientList clients={clients} workflows={workflows} atRisk={atRisk} />
     </section>
   );
 }
