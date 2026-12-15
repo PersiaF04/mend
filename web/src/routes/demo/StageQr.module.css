@@ -12,7 +12,8 @@
   letter-spacing: -0.025em;
 }
 .code {
-  width: min(70vmin, 480px);
+  /* At least 45% of screen height — about 30cm on a 1080p projector. */
+  width: min(85vw, max(45vh, 320px));
   aspect-ratio: 1;
   border-radius: var(--r2);
 }
