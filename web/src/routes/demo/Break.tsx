@@ -7,6 +7,7 @@ import { FlowCanvas } from "../../components/flow/FlowCanvas.tsx";
 import { EvidenceTimeline } from "../../components/evidence/EvidenceTimeline.tsx";
 import { EventRail, type AtlasFrame } from "../../components/rail/EventRail.tsx";
 import { ShowQuery, type Memory } from "../../components/query/ShowQuery.tsx";
+import { GateChips, type FixGate } from "../../components/gate/GateChips.tsx";
 import styles from "./Break.module.css";
 
 /* Fixture writes so the rail still drips on a stage with no live Atlas (#667). */
@@ -33,6 +34,9 @@ const memoryFixture: Memory = {
 export function Break() {
   const { data: workflows } = useApi("/api/workflows", demoWorkflows);
   const { data: impacts } = useApi("/api/impacts", demoImpacts);
+  // #729: the auto-fix gate rides on the incident doc; no fixture — until the
+  // engine sends one, the card below renders nothing.
+  const { data: incident } = useApi<{ gate?: FixGate }>(`/api/incidents/${demoChange._id}`, {});
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const approve = async () => {
@@ -85,6 +89,7 @@ since Tuesday      {"{ \"invoice.subscription\": "}<b>undefined</b>{" }"}
         <section className={styles.wall} aria-label="Mend fixing it, live">
           <EvidenceTimeline />
           <EventRail fixture={railFixture} />
+          <GateChips gate={incident.gate} />
           <div className={styles.actions}>
             <button className="btn primary" type="button" onClick={approve} disabled={busy}>
               {busy ? "Applying…" : "Approve fix"}

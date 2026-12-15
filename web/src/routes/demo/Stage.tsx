@@ -7,6 +7,7 @@ import { FlowCanvas, type FlowNode } from "../../components/flow/FlowCanvas.tsx"
 import { EvidenceTimeline } from "../../components/evidence/EvidenceTimeline.tsx";
 import { EventRail } from "../../components/rail/EventRail.tsx";
 import { ProofReplay } from "../../components/proof/ProofReplay.tsx";
+import { GateChips, type FixGate } from "../../components/gate/GateChips.tsx";
 import styles from "./Stage.module.css";
 
 const LAST_GOOD = "Acme Gym · $1,200.00";
@@ -26,7 +27,16 @@ export function Stage() {
   const [status, setStatus] = useState<RunStatus | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [resetKey, setResetKey] = useState(0);
-  const { state } = useEvents(50, (e) => setLog((l) => [...l, { e, at: Date.now() }].slice(-200)));
+  // #729: the auto-fix gate arrives on the SSE `autofix` frame (doc.gate, or the
+  // doc itself carrying the fields) — absent until lane Q's engine lands.
+  const [gate, setGate] = useState<FixGate | null>(null);
+  const { state } = useEvents(50, (e) => {
+    setLog((l) => [...l, { e, at: Date.now() }].slice(-200));
+    if (e.stage === "autofix") {
+      const d = e.doc as (FixGate & { gate?: FixGate }) | undefined;
+      setGate(d?.gate ?? (d && ("sameVendor" in d || "sameFieldSignature" in d || "undoReady" in d) ? d : null));
+    }
+  });
 
   // Atlas writes (incidents/fixes are not stage frames) — patch-published and
   // verified light up only when the write actually lands.
@@ -68,6 +78,7 @@ export function Stage() {
       setAtlas([]);
       setBreakEvt(null);
       setStatus(null);
+      setGate(null);
       setResetKey((n) => n + 1);
     };
     window.addEventListener("keydown", onKey);
@@ -112,7 +123,6 @@ export function Stage() {
 
   return (
     <section className={styles.page}>
-      <p className={styles.mark} aria-hidden="true">Mend</p>
       <ol className={styles.strip} aria-label="Where the demo is">
         {([
           ["LIVE", state === "live", state === "live" ? "events connected" : "connecting…"],
@@ -134,7 +144,7 @@ export function Stage() {
       <div className={styles.story} key={resetKey}>
         <h1 className={styles.h1}>{heading}</h1>
 
-        <FlowCanvas nodes={nodes} failEdge={flagged.length || fixed ? 2 : 0} note={flagged.length ? "This is where the customer name went missing." : ""} />
+        <FlowCanvas nodes={nodes} failEdge={flagged.length || fixed ? 2 : 0} note="This is where the customer name went missing." />
 
         <div className={styles.beat}>
           <div className={styles.msgCard}>
@@ -167,6 +177,8 @@ export function Stage() {
               </svg>
             </div>
           ) : null}
+
+          {repeatFlag ? <GateChips gate={gate} /> : null}
 
           {repeatFlag ? (
             <dl className={styles.watch} aria-label="First fix versus repeat fix">
