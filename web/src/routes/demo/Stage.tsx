@@ -8,6 +8,7 @@ import { EvidenceTimeline } from "../../components/evidence/EvidenceTimeline.tsx
 import { EventRail } from "../../components/rail/EventRail.tsx";
 import { ProofReplay } from "../../components/proof/ProofReplay.tsx";
 import { GateChips, type FixGate } from "../../components/gate/GateChips.tsx";
+import { StageClocks, type StageTimings } from "./StageClocks.tsx";
 import styles from "./Stage.module.css";
 
 const LAST_GOOD = "Acme Gym · $1,200.00";
@@ -19,7 +20,7 @@ const LAST_GOOD = "Acme Gym · $1,200.00";
  * memory closer, timed in real seconds from event arrivals — never a timer. */
 type AtlasTick = { coll: string; op: string; at: number };
 
-interface RunStatus { intervalSec?: number; lastExecutionAt?: string; nextRunAt?: string; patchPublished?: boolean }
+interface RunStatus { intervalSec?: number; lastExecutionAt?: string; nextRunAt?: string; patchPublished?: boolean; checkedAt?: string; stageTimings?: StageTimings | null }
 
 export function Stage() {
   const [log, setLog] = useState<{ e: StageEvent; at: number }[]>([]);
@@ -195,18 +196,7 @@ export function Stage() {
 
           {repeatFlag ? <GateChips gate={gate} /> : null}
 
-          {repeatFlag ? (
-            <dl className={styles.watch} aria-label="First fix versus repeat fix">
-              <div className={styles.watchCell}>
-                <dt>First fix — found to approved</dt>
-                <dd>{approveds[0] && flagged[0] ? secs(flagged[0], approveds[0]) : "—"}</dd>
-              </div>
-              <div className={styles.watchCell}>
-                <dt>Repeat fix — Mend already knew it</dt>
-                <dd>{repeatFix ? secs(repeatFlag, repeatFix) : "fixing…"}</dd>
-              </div>
-            </dl>
-          ) : null}
+          <StageClocks timings={status?.stageTimings} checkedAt={status?.checkedAt} />
         </div>
       </div>
 
