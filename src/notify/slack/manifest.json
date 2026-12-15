@@ -20,7 +20,7 @@
   "settings": {
     "interactivity": {
       "is_enabled": true,
-      "request_url": "https://mend.example.com/api/slack/actions"
+      "request_url": "https://mend.example.com/api/slack/interactions"
     },
     "org_deploy_enabled": false
   }

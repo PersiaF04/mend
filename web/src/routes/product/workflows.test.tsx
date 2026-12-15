@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, it } from "vitest";
-import { Workflows } from "./workflows.tsx";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { Workflows, WorkflowsPage } from "./workflows.tsx";
 
 afterEach(cleanup); // vitest globals are off, so RTL's auto-cleanup doesn't run
 
@@ -44,5 +44,20 @@ describe("workflows", () => {
   it("shows an empty state when no workflow matches", () => {
     at("/workflows?platform=zapier&risk=1");
     expect(screen.getByText("No workflows match these filters.")).toBeInTheDocument();
+  });
+});
+
+describe("workflows on the API (#640)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("lists the workspace's workflows, flags impacted ones, no Example data", async () => {
+    const body: Record<string, unknown> = {
+      "/api/workflows": [{ _id: "wf-live-1", client: "Pine Yoga", name: "Class reminder", platform: "zapier" }],
+      "/api/impacts": [{ _id: "im-1", workflowId: "wf-live-1" }],
+    };
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(body[url]))));
+    render(<MemoryRouter initialEntries={["/workflows"]}><WorkflowsPage /></MemoryRouter>);
+    expect(await screen.findByText("Class reminder")).toBeInTheDocument();
+    expect(screen.queryByText("Example data")).toBeNull();
   });
 });

@@ -1,6 +1,9 @@
 import { Link } from "react-router-dom";
-import { demoImpacts, demoWorkflows } from "../../fixtures/demo.ts";
-import { useApi } from "../../lib/useApi.ts";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Approval, Impact, Workflow } from "@core/types";
+import { demoApproval, demoImpacts, demoWorkflows } from "../../fixtures/demo.ts";
+import { useApprovals, useImpacts, useMe, useWorkflows } from "../../lib/hooks.ts";
+import { useEvents, type StageEvent } from "../../lib/useEvents.ts";
 import styles from "./Home.module.css";
 
 const plural = (n: number, word: string) =>
@@ -14,56 +17,134 @@ const greeting = (login?: string) => {
   return `${part}${name}.`;
 };
 
-type Me = { user?: { login?: string } };
+const FIXTURE_FIXED = [demoApproval, { ...demoApproval, _id: "ap-2" }, { ...demoApproval, _id: "ap-3" }];
+
+type Card = { workflow: Pick<Workflow, "_id" | "name" | "client">; impact: Impact; fixed: boolean };
+
+/** SSE frames → the impacts a break just landed and the workflowIds Approve settled. */
+function livePipeline(events: StageEvent[]) {
+  const landed = new Map<string, Impact>();
+  const fixFor = new Map<string, string>(); // matched/proved docs carry fixId → workflowId
+  const settled = new Set<string>();
+  for (const e of [...events].reverse()) {
+    const d = e.doc as Partial<Impact & Approval & { workflowId?: string }>;
+    if (e.stage === "flagged" && d.workflowId) landed.set(d.workflowId, d as Impact);
+    if ((e.stage === "matched" || e.stage === "proved") && d.fixId && d.workflowId) fixFor.set(d.fixId, d.workflowId);
+    if (e.stage === "approved" && d.decision === "approved" && d.fixId) {
+      const w = fixFor.get(d.fixId);
+      if (w) settled.add(w);
+    }
+  }
+  return { landed, settled };
+}
 
 export function Home() {
-  const { data: workflows } = useApi("/api/workflows", demoWorkflows);
-  const { data: impacts } = useApi("/api/impacts", demoImpacts);
-  const { data: me } = useApi<Me | null>("/api/me", null);
-  const affected = new Set(impacts.map((i) => i.workflowId));
-  const healthy = workflows.filter((w) => !affected.has(w._id));
-  const first = impacts.length ? workflows.find((w) => w._id === impacts[0].workflowId) : undefined;
+  const { data: workflows, state } = useWorkflows(demoWorkflows);
+  const { data: impacts, state: impactState, reload } = useImpacts(demoImpacts);
+  const { data: fixed, state: fixedState, reload: reloadFixed } = useApprovals(FIXTURE_FIXED);
+  const { data: me } = useMe();
+  // A flagged impact or a new approval on the stream refreshes the page in place;
+  // the same frames drive the landing/morph below.
+  const { events, state: stream } = useEvents(50, () => (reload(), reloadFixed()));
+  const { landed, settled } = useMemo(() => livePipeline(events), [events]);
+  const example = state === "fixture" || impactState === "fixture";
+  const byId = useMemo(() => new Map(impacts.map((i) => [i.workflowId, i])), [impacts]);
+
+  const card = (id: string, isFixed: boolean): Card => {
+    const impact = landed.get(id) ?? byId.get(id)!;
+    const workflow = workflows.find((w) => w._id === id) ?? { _id: id, name: impact.node, client: impact.client };
+    return { workflow, impact, fixed: isFixed };
+  };
+  // Live landings lead — the newest break is the story. Fixture impacts queue behind.
+  const needs = [...new Set([...[...landed.keys()].reverse(), ...byId.keys()])].filter((id) => !settled.has(id));
+
+  // An approved break morphs in place for a beat, then the workflow settles
+  // back into the healthy list.
+  const [morphing, setMorphing] = useState<Card | null>(null);
+  const morphed = useRef(new Set<string>());
+  useEffect(() => {
+    if (morphing) return;
+    const id = [...settled].find((w) => !morphed.current.has(w));
+    if (id && (byId.has(id) || landed.has(id))) {
+      morphed.current.add(id);
+      setMorphing(card(id, true));
+    }
+  });
+  useEffect(() => {
+    if (!morphing) return;
+    const t = setTimeout(() => setMorphing(null), 1600);
+    return () => clearTimeout(t);
+  }, [morphing]);
+
+  // "checked Ns ago" ticks off real events.
+  const [now, setNow] = useState(() => Date.now());
+  const lastEvent = useRef<number | null>(null);
+  const head = events[0];
+  useEffect(() => {
+    if (head) lastEvent.current = Date.now();
+  }, [head]);
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const checked = lastEvent.current === null ? "just now" : `${Math.round((now - lastEvent.current) / 1000)}s ago`;
+
+  const shown = morphing ?? (needs.length ? card(needs[0], false) : null);
+  const healthy = workflows.filter((w) => !needs.includes(w._id));
+  const brokeMore = needs.length - 1;
 
   return (
     <section>
       <p className={styles.meta}>
-        Watching {plural(workflows.length, "automation")} · checked just now <span className="ex">Example data</span>
+        <span className={`${styles.live} ${stream === "live" ? styles.on : ""}`}>
+          <span className={styles.liveDot} aria-hidden="true" />
+          Watching {plural(workflows.length, "automation")} · checked {checked}
+        </span>{" "}
+        {example && <span className="ex">Example data</span>}
       </p>
       <div className={styles.hello}>
         <div>
           <h1 className={styles.h1}>
-            {affected.size
-              ? `${greeting(me?.user?.login)} ${affected.size === 1 ? "One" : affected.size} of your automations broke. Mend has the fix.`
+            {shown
+              ? `${greeting(me?.user?.login)} ${shown.workflow.name} needs you — Mend has the fix.`
               : `${greeting(me?.user?.login)} Everything ran fine today.`}
           </h1>
           <p className="lede">
             Mend looks after the {plural(workflows.length, "automation")} that do jobs for you on their own,
             like posting alerts and sending reminders.
-            {affected.size ? ` The other ${plural(healthy.length, "automation")} ran fine today.` : ""}
+            {brokeMore > 0 ? ` ${brokeMore} more broke too — this one needs you first.` : ""}
+            {healthy.length ? ` The other ${plural(healthy.length, "automation")} ran fine today.` : ""}
           </p>
         </div>
         <div>
           <div className={styles.tally}>
-            <div className={styles.m}><b>3</b><span>Mend fixed</span></div>
+            <div className={styles.m}><b>{fixed.approvals.length}</b><span>Mend fixed</span></div>
             <div><b>0</b><span>You fixed</span></div>
           </div>
-          <p className={styles.note}>This month · <span className="ex">Example data</span></p>
+          <p className={styles.note}>This month{fixedState === "fixture" ? <> · <span className="ex">Example data</span></> : null}</p>
         </div>
       </div>
 
       <div className={styles.cols}>
         <section aria-labelledby="need-t">
           <h2 className={styles.section} id="need-t">Needs you</h2>
-          {first ? (
-            <article className={styles.need}>
-              <h2 className={styles.title}>{first.name}</h2>
+          {shown ? (
+            <article className={`${styles.need} ${styles.land}`} key={shown.workflow._id}>
+              <h2 className={styles.title}>{shown.workflow.name}</h2>
               <p className={styles.what}>
                 Since Tuesday it has posted this in Slack <b>#renewals</b> every morning:
               </p>
-              <div className="msg" role="img" aria-label="Slack message from Renewals alert: Renewal due: undefined">
+              <div className="msg" role="img" aria-label={`Slack message from Renewals alert: Renewal due: ${shown.fixed ? shown.impact.client : "undefined"}`}>
                 <span className="av" aria-hidden="true">R</span>
                 <p className="who">Renewals alert <small>Today 8:00 am</small></p>
-                <p className="say">Renewal due: <span className="bad">undefined</span></p>
+                <p className="say">
+                  Renewal due:{" "}
+                  {shown.fixed ? (
+                    <span className="good">{shown.impact.client}</span>
+                  ) : (
+                    <span className={`bad ${landed.has(shown.workflow._id) ? styles.pulse : ""}`}>undefined</span>
+                  )}
+                </p>
               </div>
               <div className={styles.row}>
                 <Link className="btn primary" to="/break">See the fix</Link>
@@ -78,7 +159,7 @@ export function Home() {
           <h2 className={styles.section} id="ok-t">Everything else is fine</h2>
           <ul className={styles.calm}>
             {healthy.map((w) => (
-              <li key={w._id}>
+              <li key={w._id} className={settled.has(w._id) ? styles.settle : undefined}>
                 <span>{w.name}<span className={styles.when}>{w.client}</span></span>
                 <span className={styles.st}><span className="dot ok" aria-hidden="true"></span>Healthy</span>
               </li>

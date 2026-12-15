@@ -24,5 +24,7 @@ export function timeoutMs(name: TimeoutName, env: NodeJS.ProcessEnv = process.en
 export function mongoClientOptions(env: NodeJS.ProcessEnv = process.env): MongoClientOptions {
   const ms = timeoutMs("MONGO_TIMEOUT_MS", env);
   // monitorCommands feeds the Server-Timing `db` figure (src/obs/timing.ts).
-  return { serverSelectionTimeoutMS: ms, connectTimeoutMS: ms, appName: "mend", monitorCommands: true };
+  // Atlas M0 allows 500 connections in all. Every Vercel instance holds its own pools, so keep
+  // them small and close idle sockets instead of parking 100 per client (#atlas-connections).
+  return { serverSelectionTimeoutMS: ms, connectTimeoutMS: ms, appName: "mend", monitorCommands: true, maxPoolSize: 5, minPoolSize: 0, maxIdleTimeMS: 30_000 };
 }

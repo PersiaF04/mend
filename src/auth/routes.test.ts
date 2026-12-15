@@ -13,7 +13,10 @@ test("demo sign-in: cookie, /api/me, read-only, sign out", { skip }, async () =>
     assert.equal(signIn.status, 200);
     assert.equal(signIn.json.workspace.slug, "northlight");
     assert.ok(signIn.cookie?.startsWith("mend_session="));
+    const seeded = await p.db.collection("workflows").countDocuments({ workspaceId: "ws-northlight" });
+    assert.ok(seeded > 0, "a fresh Atlas gets the demo pipeline fixtures (#640)");
     await p.call("POST", "/api/auth/demo"); // idempotent
+    assert.equal(await p.db.collection("workflows").countDocuments({ workspaceId: "ws-northlight" }), seeded, "a second sign-in doesn't reseed");
     assert.equal(await p.db.collection("workspaces").countDocuments(), 1);
     const me = await p.call("GET", "/api/me", undefined, signIn.cookie);
     assert.equal(me.json.user.demo, true);
