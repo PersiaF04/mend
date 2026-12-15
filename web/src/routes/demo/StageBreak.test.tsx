@@ -6,31 +6,49 @@ import { StageBreak } from "./StageBreak.tsx";
 const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><StageBreak /></MemoryRouter>);
 
 describe("/stage/break", () => {
-  it("posts the vendor toggle with the link's token, in the judge's words", async () => {
+  it("posts the vendor toggle with the link's token and the judge's name", async () => {
     const f = vi.fn(async () => new Response("{}", { status: 200 }));
     vi.stubGlobal("fetch", f);
+    const vibe = vi.fn();
+    vi.stubGlobal("navigator", { ...navigator, vibrate: vibe });
     at("/stage/break?token=sekrit");
+    fireEvent.change(screen.getByPlaceholderText("First name"), { target: { value: "Alex" } });
     fireEvent.click(screen.getByRole("button", { name: /billing app names the customer/ }));
-    await screen.findByText("Done. Watch the screen.");
+    expect(await screen.findByText("Field renamed ✓")).toBeInTheDocument();
+    expect(screen.getByText("customer_name")).toBeInTheDocument();
     expect(f).toHaveBeenCalledWith("/api/vendor/admin", expect.objectContaining({
       method: "POST",
       headers: expect.objectContaining({ "x-vendor-admin-token": "sekrit" }),
-      body: JSON.stringify({ version: "v2" }),
+      body: JSON.stringify({ version: "v2", by: "Alex" }),
     }));
+    expect(vibe).toHaveBeenCalledWith(40);
   });
 
-  it("shows no error until a tap fails — even with no token", async () => {
+  it("disables the button and says Sending while the post is in flight", async () => {
+    let resolve: (r: Response) => void = () => {};
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((res) => { resolve = res; })));
+    at("/stage/break?token=sekrit");
+    const btn = screen.getByRole("button", { name: /billing app names the customer/ });
+    fireEvent.click(btn);
+    expect(await screen.findByRole("button", { name: "Sending…" })).toBeDisabled();
+    resolve(new Response("{}", { status: 200 }));
+    await screen.findByText("Field renamed ✓");
+  });
+
+  it("never shows a tick until the server confirms — even with no token", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 401 })));
     at("/stage/break");
-    expect(screen.queryByText(/doesn't open the switch/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Not confirmed/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Field renamed ✓")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /billing app names the customer/ }));
-    await screen.findByText(/doesn't open the switch/);
+    await screen.findByText("Not confirmed — use the backup phone.");
+    expect(screen.queryByText("Field renamed ✓")).not.toBeInTheDocument();
   });
 
-  it("shows the honest error on a bad token", async () => {
+  it("shows the failure line on a bad token", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 401 })));
     at("/stage/break?token=wrong");
     fireEvent.click(screen.getByRole("button", { name: /billing app names the customer/ }));
-    await screen.findByText(/doesn't open the switch/);
+    await screen.findByText("Not confirmed — use the backup phone.");
   });
 });

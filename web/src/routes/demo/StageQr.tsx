@@ -27,7 +27,7 @@ export function StageQr() {
       ) : (
         <p className={styles.err}>This slide needs its token — open /stage/qr?token=…</p>
       )}
-      <p className={styles.link}>{link}</p>
+      <p className={styles.link}>{window.location.host}/stage/break</p>
     </section>
   );
 }
