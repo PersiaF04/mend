@@ -114,6 +114,7 @@ export function buildOpenApiSpec(): Record<string, unknown> {
       },
       "/api/failures/{id}": { get: { parameters: idParam, responses: { "200": res("Failure", ref("Failure")), "404": err("Not found") } } },
       "/api/failures/{id}/matches": { get: { parameters: idParam, responses: { "200": res("Matching fixes", wrap("results", "RankedFix")) } } },
+      "/api/fixes/{id}": { get: { parameters: idParam, responses: { "200": res("Fix", ref("Fix")), "404": err("Not found") } } },
       "/api/proofs/{id}": { get: { parameters: idParam, responses: { "200": res("Proof", ref("Proof")), "404": err("Not found") } } },
       "/api/proofs": {
         post: {

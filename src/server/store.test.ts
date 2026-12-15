@@ -41,6 +41,12 @@ test("mongoStore ships, re-ships and filters impacts", { skip: !uri && "MONGODB_
     assert.equal(await store.failure("f-b", "ws-a"), null);
     assert.equal(await store.proof("p-b", "ws-a"), null);
     assert.ok(await store.proof("p-b", "ws-b"));
+    // #924: a proposed fix wins over the remembered one; scoped, and without the embedding.
+    await db.collection("fixes").insertOne({ _id: "fx-b", workspaceId: "ws-b", summary: "kept", embedding: [1] } as never);
+    await db.collection("proposed_fixes").insertOne({ _id: "fx-p", workspaceId: "ws-b", summary: "pending" } as never);
+    assert.equal(await store.fix!("fx-b", "ws-a"), null);
+    assert.deepEqual(await store.fix!("fx-b", "ws-b"), { _id: "fx-b", workspaceId: "ws-b", summary: "kept" });
+    assert.equal(((await store.fix!("fx-p", "ws-b")) as { summary: string }).summary, "pending");
     assert.equal((await store.impacts({ ws: "ws-a" })).length, 0);
     assert.equal((await store.impacts({ changeId: BASIL._id, ws: DEMO_WORKSPACE_ID })).length, 1);
   } finally {

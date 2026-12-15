@@ -59,7 +59,7 @@ test("#204: anonymous reads are refused, and a forged cookie is not a session", 
   }));
 
 test("#291: pipeline reads are scoped to the session's workspace; the token reads all", () => {
-  const owned: Record<string, string> = { "wf-a": "ws-a", "f-b": "ws-b", "p-b": "ws-b" };
+  const owned: Record<string, string> = { "wf-a": "ws-a", "f-b": "ws-b", "p-b": "ws-b", "fix-b": "ws-b" };
   const mine = (id: string, ws?: string) => (ws === undefined || owned[id] === ws ? { id } : null);
   const scoped: ApiStore = {
     ...store,
@@ -67,6 +67,7 @@ test("#291: pipeline reads are scoped to the session's workspace; the token read
     impacts: async (f) => [{ ws: f?.ws ?? "all" }],
     failure: async (id, ws) => mine(id, ws),
     proof: async (id, ws) => mine(id, ws),
+    fix: async (id, ws) => mine(id, ws),
   };
   return withServer(async (base) => {
     const cookie = issueSession({ uid: "u-a", login: "a", ws: "ws-a" }, env.MEND_SESSION_SECRET).split(";")[0]!;
@@ -76,6 +77,10 @@ test("#291: pipeline reads are scoped to the session's workspace; the token read
     assert.equal((await get("/api/failures/f-b")).status, 404);
     assert.equal((await get("/api/proofs/p-b")).status, 404);
     assert.equal((await get("/api/proofs/p-b", auth)).status, 200);
+    // #924: a fix from another workspace is a 404; the token reads it.
+    assert.equal((await get("/api/fixes/fix-b")).status, 404);
+    assert.deepEqual(await (await get("/api/fixes/fix-b", auth)).json(), { id: "fix-b" });
+    assert.equal((await get("/api/fixes/fix-b", {})).status, 401);
   }, { store: scoped });
 });
 

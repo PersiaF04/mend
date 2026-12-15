@@ -36,6 +36,12 @@ export function mongoStore(db: Db, opts: { onShip?(change: VendorChange): Promis
     change: (id) => c.vendorChanges.findOne({ _id: id }),
     failure: (id, ws) => c.failures.findOne({ _id: id, ...workspaceScope(ws) }),
     proof: (id, ws) => c.proofs.findOne({ _id: id, ...workspaceScope(ws) }),
+    async fix(id, ws) {
+      // Pending first, as wire.ts approves it; the 1024-float embedding is never needed by the UI.
+      const q = { _id: id, ...workspaceScope(ws) };
+      const opts = { projection: { embedding: 0 } };
+      return (await c.proposedFixes.findOne(q, opts)) ?? (await c.fixes.findOne(q, opts));
+    },
     async memory(id, ws) {
       // Written by toMatches on the best match at match time: the real query, not a reconstruction (#667).
       const best = await c.matches.findOne(

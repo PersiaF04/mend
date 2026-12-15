@@ -1418,6 +1418,22 @@ paths:
                       $ref: "#/components/schemas/RankedFix"
                 required:
                   - results
+  /api/fixes/{id}:
+    get:
+      parameters: *a1
+      responses:
+        "200":
+          description: Fix
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Fix"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /api/proofs/{id}:
     get:
       parameters: *a1
