@@ -1,10 +1,11 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Activity, EVENTS, PAGE_SIZE } from "./activity.tsx";
 
 afterEach(cleanup); // vitest runs globals:false, so RTL's auto-cleanup never registers
 
-const rows = () => screen.getAllByRole("listitem");
+// the fix-chain rail is a second list — scope row counting to the timeline
+const rows = () => within(screen.getByRole("list", { name: "Activity timeline" })).getAllByRole("listitem");
 const loadMore = () => fireEvent.click(screen.getByRole("button", { name: "Load more" }));
 
 describe("the activity log", () => {

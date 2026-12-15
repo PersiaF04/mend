@@ -1,6 +1,50 @@
 .page {
-  max-width: 560px;
+  max-width: 74rem; /* #811: 8/4 split — the timeline left, fix chains right */
   padding: 24px 0 48px;
+}
+.cols { display: grid; gap: 28px; }
+@media (min-width: 1024px) {
+  .cols { grid-template-columns: 2fr 1fr; align-items: start; }
+}
+.rail {
+  background: var(--surface);
+  border-radius: var(--r2);
+  padding: 20px;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.railTitle {
+  margin: 0;
+  font: 700 var(--fs-md)/1.2 var(--sans);
+}
+.chainList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.chainName {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+.chainSteps {
+  margin: 4px 0 0;
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+.chainLink {
+  color: var(--ink);
+  text-decoration-color: var(--rule);
+  text-underline-offset: 3px;
+}
+.chainLink:hover { text-decoration-color: var(--ink-2); }
+.railNote {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
 }
 
 .title {
