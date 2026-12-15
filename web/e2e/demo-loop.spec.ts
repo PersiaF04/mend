@@ -118,7 +118,7 @@ test("the stage loop: tap → bad run → proof → approve → patch published"
       // so a scoped-out workflow or a route error shows up in the failure text.
       status = await ctx.request
         .get(`${APP}/api/stage/status`)
-        .then((r) => (r.ok ? r.json() : null))
+        .then((r) => (r.ok() ? r.json() : null))
         .catch(() => null);
       if (!status?.patchPublished) await sleep(1500);
     }
