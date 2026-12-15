@@ -24,7 +24,7 @@ import { Approve } from "./routes/demo/Approve.tsx";
 import { Approvals } from "./routes/demo/Approvals.tsx";
 import { Break } from "./routes/demo/Break.tsx";
 import { Fixed } from "./routes/demo/Fixed.tsx";
-import { Home } from "./routes/demo/Home.tsx";
+import { Root } from "./routes/demo/Root.tsx";
 import { Map } from "./routes/demo/Map.tsx";
 import { Report } from "./routes/demo/Report.tsx";
 import { Ship } from "./routes/demo/Ship.tsx";
@@ -34,7 +34,7 @@ import styles from "./App.module.css";
 
 /** Demo pages — devin ports the raw web/*.html versions into these slots. */
 const demoRoutes = [
-  { path: "/", name: "Home", element: <Home /> },
+  { path: "/", name: "Home", element: <Root /> },
   { path: "/approve", name: "Approve", element: <Approve /> },
   { path: "/approvals", name: "Approvals", element: <Approvals /> },
   { path: "/break", name: "Break", element: <Break /> },
