@@ -29,6 +29,9 @@ jobs:
       MEND_SEED_FIXTURE: "1"
       PORT: "3000"
       BASE_URL: http://localhost:3000
+      # Reads need a session or the trigger token (#734): without it every request is a 401.
+      # A throwaway value: it only guards this job's own localhost server.
+      MEND_TRIGGER_TOKEN: ci-load-${{ github.run_id }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -46,7 +49,7 @@ jobs:
           for i in $(seq 30); do curl -s -o /dev/null "$BASE_URL/healthz" && break; sleep 2; done
       - name: Wait for the search index
         run: |
-          for i in $(seq 60); do curl -sf -o /dev/null "$BASE_URL/api/search?q=invoice.subscription" && exit 0; sleep 2; done
+          for i in $(seq 60); do curl -sf -o /dev/null -H "authorization: Bearer $MEND_TRIGGER_TOKEN" "$BASE_URL/api/search?q=invoice.subscription" && exit 0; sleep 2; done
           cat server.log; exit 1
       - run: npm run load
       - name: Job summary
