@@ -7,8 +7,8 @@ import { FIXES_SEARCH_INDEX, FIXES_VECTOR_INDEX, VECTOR_DIMENSIONS } from "../co
 import { MatchSchema, type Failure, type Fix, type Match } from "../core/types.ts";
 import type { InputType } from "../adapters/voyage.ts";
 import {
-  exactTokens, isRankFusionUnavailable, lexicalPipeline, rankFusionPipeline, ranksFromScoreDetails, semanticPipeline,
-  type Document, type LexicalQuery, type SemanticQuery,
+  eligibleMql, eligibleSearch, exactTokens, ineligible, isFilterNotIndexed, isRankFusionUnavailable, lexicalPipeline, rankFusionPipeline,
+  ranksFromScoreDetails, semanticPipeline, withoutPreFilter, type Document, type Eligibility, type LexicalQuery, type SemanticQuery,
 } from "./pipelines.ts";
 import { DEFAULT_WEIGHTS, explain, fuse, scoreDetails, type PipelineName, type ScoreDetails, type Weights } from "./rrf.ts";
 
@@ -76,6 +76,24 @@ export function failureQuery(f: Pick<Failure, "message" | "fieldPath" | "vendor"
   return [f.message, f.fieldPath, f.vendor].filter(Boolean).join(" ");
 }
 
+/** Runs each aggregate; while an index predates the pre-filter's fields, runs it unfiltered and drops ineligible rows here (#707). */
+function guarded(store: FixStore, e: Eligibility | undefined, degraded: () => void): FixStore {
+  if (!e) return store;
+  return {
+    aggregate: (p) => ({
+      toArray: async () => {
+        try {
+          return await store.aggregate(p).toArray();
+        } catch (err) {
+          if (!isFilterNotIndexed(err)) throw err;
+          degraded();
+          return (await store.aggregate(withoutPreFilter(p)).toArray()).filter((d) => !ineligible(d, e));
+        }
+      },
+    }),
+  };
+}
+
 const newest = (f: Fix) => new Date(f.approvedAt ?? f.createdAt ?? 0).getTime() || 0;
 
 /**
@@ -94,38 +112,43 @@ export function newestOnTies(hits: SimilarHit[], weights: Weights = DEFAULT_WEIG
 
 export async function similar(
   failure: Pick<Failure, "message" | "fieldPath" | "vendor">,
-  deps: { fixes: FixStore; embedder: Embedder; limit?: number; weights?: Weights },
+  deps: { fixes: FixStore; embedder: Embedder; limit?: number; weights?: Weights; eligible?: Eligibility },
 ): Promise<SimilarResult> {
   const limit = deps.limit ?? 5;
+  const e = deps.eligible;
+  let late = false;
+  const fixes = guarded(deps.fixes, e, () => (late = true));
+  const said = (note: string) => (late ? `${note} The index is still taking the eligibility fields, so ineligible fixes were dropped after the search.` : note);
   const weights = deps.weights ?? DEFAULT_WEIGHTS;
   const text = failureQuery(failure);
   const tokens = [...new Set([...(failure.fieldPath ? [failure.fieldPath] : []), ...exactTokens(text)])];
   const lexical: LexicalQuery = {
     index: FIXES_SEARCH_INDEX.name!, text, textPaths: ["searchText", "summary"], tokens, tokenPaths: ["searchText"], limit: limit * 2,
+    ...(e && { filter: eligibleSearch(e) }),
   };
   // Voyage down or slow must not break the memory step on stage: exact tokens still find the fix.
   const vector = await deps.embedder.embed([text], "query").then(([v]) => v, (err: unknown) => err as Error);
   if (!Array.isArray(vector)) {
     const pipeline = [...lexicalPipeline(lexical), { $project: Object.fromEntries(HIDE.map((f) => [f, 0])) }];
-    const docs = await deps.fixes.aggregate(pipeline).toArray();
+    const docs = await fixes.aggregate(pipeline).toArray();
     const hits = docs.slice(0, limit).map((doc, i) => {
       const details = scoreDetails({ ranks: { lexical: i + 1 }, fused: i + 1 }, weights);
       return { fix: doc as Fix, score: details.value, fused: i + 1, ranks: details.ranks, label: details.label, scoreDetails: details };
     });
-    const note = `Embeddings unavailable (${(vector?.message ?? "no vector").slice(0, 120)}); matched on Atlas Search alone.`;
+    const note = said(`Embeddings unavailable (${(vector?.message ?? "no vector").slice(0, 120)}); matched on Atlas Search alone.`);
     return { method: "text-only", note, hits: record(hits, { method: "text-only", note, text }, { lexical: pipeline }) };
   }
-  const semantic: SemanticQuery = { index: FIXES_VECTOR_INDEX.name!, path: "embedding", vector, limit: limit * 2 };
+  const semantic: SemanticQuery = { index: FIXES_VECTOR_INDEX.name!, path: "embedding", vector, limit: limit * 2, ...(e && { filter: eligibleMql(e) }) };
 
   try {
     const pipeline = rankFusionPipeline(lexical, semantic, limit, HIDE, weights);
-    const docs = await deps.fixes.aggregate(pipeline).toArray();
+    const docs = await fixes.aggregate(pipeline).toArray();
     const hits = docs.map(({ _score, _scoreDetails, ...fix }, i) => {
       const ranks = ranksFromScoreDetails(_scoreDetails);
       const details = scoreDetails({ ranks, fused: i + 1 }, weights);
       return { fix: fix as Fix, score: Number(_score ?? 0), fused: i + 1, ranks, label: details.label, scoreDetails: details };
     });
-    const note = "Fused on Atlas by $rankFusion (MongoDB 8.0+): Atlas Search with the field path boosted, Vector Search on the symptom.";
+    const note = said("Fused on Atlas by $rankFusion (MongoDB 8.0+): Atlas Search with the field path boosted, Vector Search on the symptom.");
     return { method: "rankFusion", note, hits: record(newestOnTies(hits, weights), { method: "rankFusion", note, text }, { rankFusion: pipeline }, semantic) };
   } catch (err) {
     if (!isRankFusionUnavailable(err)) throw err;
@@ -133,16 +156,16 @@ export async function similar(
 
   const hide = { $project: Object.fromEntries(HIDE.map((f) => [f, 0])) };
   const ran = { lexical: [...lexicalPipeline(lexical), hide], semantic: [...semanticPipeline(semantic), hide] };
-  const [lex, sem] = await Promise.allSettled([deps.fixes.aggregate(ran.lexical).toArray(), deps.fixes.aggregate(ran.semantic).toArray()]);
+  const [lex, sem] = await Promise.allSettled([fixes.aggregate(ran.lexical).toArray(), fixes.aggregate(ran.semantic).toArray()]);
   if (lex.status === "rejected") throw lex.reason;
   // A vector index still building (or missing) must not hide the exact-token match.
   const vectorOk = sem.status === "fulfilled";
   const hits = fuse({ lexical: lex.value, semantic: vectorOk ? sem.value : [] }, (d) => String(d._id), weights)
     .slice(0, limit)
     .map((r) => ({ fix: r.doc as Fix, score: r.score, fused: r.fused, ranks: r.ranks, label: explain(r), scoreDetails: scoreDetails(r, weights) }));
-  const note = vectorOk
+  const note = said(vectorOk
     ? "$rankFusion unavailable here; ran Atlas Search and Vector Search, fused in the app (RRF, k = 60)."
-    : `$rankFusion unavailable and Vector Search failed (${String((sem.reason as Error)?.message ?? sem.reason).slice(0, 120)}); matched on Atlas Search alone.`;
+    : `$rankFusion unavailable and Vector Search failed (${String((sem.reason as Error)?.message ?? sem.reason).slice(0, 120)}); matched on Atlas Search alone.`);
   const method = vectorOk ? "app-rrf" : "text-only";
   return { method, note, hits: record(newestOnTies(hits, weights), { method, note, text }, ran, semantic) };
 }

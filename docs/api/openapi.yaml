@@ -255,6 +255,12 @@ components:
         approvedAt:
           type: string
           format: date-time
+        vendor:
+          type: string
+        approved:
+          type: boolean
+        rolledBack:
+          type: boolean
       required:
         - _id
         - workflowId
@@ -323,6 +329,12 @@ components:
         approvedAt:
           type: string
           format: date-time
+        vendor:
+          type: string
+        approved:
+          type: boolean
+        rolledBack:
+          type: boolean
         score:
           type: number
         scoreDetails:

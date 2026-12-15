@@ -25,6 +25,7 @@ import { createOrchestrator, mongoIncidents, stagePorts } from "./orchestrator.t
 import { inputsFrom, proposeFix, proveFix } from "./proofs.ts";
 import { secondBreak } from "./second.ts";
 import { HttpError, type Services } from "./routes.ts";
+import { DEMO_WORKSPACE_ID } from "../product/demo.ts";
 import { approvalMessage } from "../notify/slack/message.ts";
 import { postToSlack } from "../notify/slack/post.ts";
 
@@ -48,12 +49,19 @@ export async function wire(db: Db, opts: WireOptions) {
     },
     appliers: platformAppliers(env),
   });
-  // The flywheel: an approved fix becomes searchable for the next break.
-  const remember = (fix: Fix) =>
-    rememberFix(fix, { fixes: c.fixes, embedder, timeoutMs: 10_000 }).then(
-      () => {},
+  /** Reuse only an approved, not rolled back fix of the break's own workspace and vendor (#707); unstamped docs are the demo's (#291). */
+  const eligible = (f: { workspaceId?: string; vendor?: string } | null) => ({ workspaceId: f?.workspaceId ?? DEMO_WORKSPACE_ID, ...(f?.vendor && { vendor: f.vendor }) });
+  // The flywheel: an approved fix becomes searchable for the next break, under its change's vendor (#707).
+  /** Whose API the fix is for: its own, its change's, else its workflow's first vendor (an HTTP-proposed fix has no change). */
+  const vendorOf = async (fix: Fix) =>
+    fix.vendor ?? (fix.changeId ? (await c.vendorChanges.findOne({ _id: fix.changeId }))?.vendor : undefined)
+    ?? (await c.workflows.findOne({ _id: fix.workflowId }, { projection: { vendors: 1 } }))?.vendors[0];
+  const remember = async (fix: Fix) => {
+    const vendor = await vendorOf(fix).catch(() => undefined);
+    await rememberFix({ ...fix, ...(vendor && { vendor }) }, { fixes: c.fixes, embedder, timeoutMs: 10_000 }).catch(
       (err: Error) => opts.log("warn", "fix not remembered yet", { fixId: fix._id, error: err.message }),
     );
+  };
 
   const changeOf = new Map<string, string>(); // investigationId → changeId
   /** Fix memory for the incident: the "matches 2 past breaks" beat, one `matches` doc per hit. */
@@ -61,7 +69,7 @@ export async function wire(db: Db, opts: WireOptions) {
     const failure = inv.failureId ? await c.failures.findOne({ _id: inv.failureId }) : null;
     const query = failure ?? { message: `${inv.question} ${inv.answer}`, fieldPath: /\b[a-z_]+(?:\.[a-z_]+)+\b/.exec(inv.question)?.[0] };
     try {
-      const { hits } = await similar(query, { fixes: c.fixes, embedder });
+      const { hits } = await similar(query, { fixes: c.fixes, embedder, eligible: eligible(failure) });
       const docs = toMatches(hits, { investigationId: inv._id, failureId: inv.failureId, changeId: changeOf.get(inv._id) });
       if (docs.length) await c.matches.bulkWrite(docs.map((d) => ({ replaceOne: { filter: { _id: d._id }, replacement: d, upsert: true } })));
       return hits.map((h) => h.fix);
@@ -116,7 +124,7 @@ export async function wire(db: Db, opts: WireOptions) {
     async failureMatches(id) {
       const failure = await c.failures.findOne({ _id: id });
       if (!failure) throw new HttpError(404, `no failure ${id}`);
-      return results(await similar(failure, { fixes: c.fixes, embedder }));
+      return results(await similar(failure, { fixes: c.fixes, embedder, eligible: eligible(failure) }));
     },
     async prove({ workflowId, fix: kind }) {
       const fix = proposeFix(workflowId, kind);

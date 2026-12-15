@@ -135,3 +135,35 @@ test("toMatches turns each hit into a contract `matches` doc (#161)", () => {
   );
   assert.deepEqual(m, { _id: "match-inv-chg-fix-old-1", changeId: "chg", fixId: "fix-old-1", workflowId: "wf-bloom", label: "lexical #1 · semantic #2 → fused #1", ranks: { lexical: 1, semantic: 2 }, fused: 1, score: 0.03, createdAt: now });
 });
+
+test("the same eligibility pre-filter goes on both hybrid branches (#707)", async () => {
+  const fixes = store(() => []);
+  const eligible = { workspaceId: "ws-a", vendor: "stripe" };
+  await similar(failure, { fixes, embedder: embedder([]), eligible });
+  const stage = fixes.calls[0]![0] as any;
+  const search = stage.$rankFusion.input.pipelines.lexical[0].$search.compound.filter;
+  const vector = stage.$rankFusion.input.pipelines.semantic[0].$vectorSearch.filter;
+  const paths = [["approved", true], ["rolledBack", false], ["workspaceId", "ws-a"], ["vendor", "stripe"]];
+  assert.deepEqual(search, paths.map(([path, value]) => ({ equals: { path, value } })));
+  assert.deepEqual(vector, { $and: paths.map(([p, v]) => ({ [p as string]: { $eq: v } })) });
+  const open = store(() => []);
+  await similar(failure, { fixes: open, embedder: embedder([]) });
+  assert.equal((open.calls[0]![0] as any).$rankFusion.input.pipelines.lexical[0].$search.compound.filter, undefined, "no filter unless asked");
+});
+
+test("while the index rebuilds, the query runs unfiltered and ineligible fixes are dropped after (#707)", async () => {
+  const rows = [
+    { ...fix("other-ws"), workspaceId: "ws-b", vendor: "stripe", approved: true, rolledBack: false },
+    { ...fix("ok"), workspaceId: "ws-a", vendor: "stripe", approved: true },
+    { ...fix("unapproved"), workspaceId: "ws-a", vendor: "stripe" },
+  ];
+  const fixes = store((p) => {
+    if (JSON.stringify(p).includes('"filter"')) throw new Error("Path 'workspaceId' needs to be indexed as filter");
+    return rows.map((r, i) => ({ ...r, _score: 1 / (i + 61), _scoreDetails: { details: [{ inputPipelineName: "lexical", rank: i + 1 }] } }));
+  });
+  const res = await similar(failure, { fixes, embedder: embedder([]), eligible: { workspaceId: "ws-a", vendor: "stripe" } });
+  assert.deepEqual(res.hits.map((h) => h.fix._id), ["ok"]);
+  assert.equal(res.hits[0]!.fused, 1);
+  assert.match(res.note, /dropped after the search/);
+  assert.equal(fixes.calls.length, 2);
+});

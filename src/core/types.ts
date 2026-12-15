@@ -158,6 +158,10 @@ export const FixSchema = z.object({
   createdAt: when,
   approvedBy: z.string().optional(),
   approvedAt: when.optional(),
+  /** The memory eligibility fields (#707): whose API it fixed, approved by a person, not rolled back since. */
+  vendor: z.string().optional(),
+  approved: z.boolean().optional(),
+  rolledBack: z.boolean().optional(),
 });
 export type Fix = z.infer<typeof FixSchema>;
 

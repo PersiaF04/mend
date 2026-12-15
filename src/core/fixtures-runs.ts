@@ -56,6 +56,7 @@ function fixes(handFixed: Workflow[]): Fix[] {
     searchText: `stripe 2025-03-31.basil ${OLD_PATH} undefined ${i ? "Cannot read properties of undefined (reading 'subscription')" : "subscription id is empty"} -> ${NEW_PATH} invoice.parent.type subscription_details one-off invoice`,
     patches: [{ node: "Map fields", before: `{{ ${inv}.subscription }}`, after }],
     createdAt: new Date(NOW - (40 - i * 9) * 86400_000), approvedBy: "Persia", approvedAt: new Date(NOW - (40 - i * 9) * 86400_000 + 3600_000),
+    vendor: BASIL.vendor, approved: true, rolledBack: false,
   }));
 }
 
