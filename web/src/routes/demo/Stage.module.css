@@ -48,7 +48,12 @@
   font: 500 var(--fs-lg)/1.4 var(--sans);
 }
 .msgText b { font-weight: 700; }
-.msgBad { color: var(--torn); }
+.msgBad {
+  background: var(--torn);
+  color: var(--paper);
+  padding: 0 8px;
+  border-radius: var(--r1);
+}
 .msgGood { color: var(--held); }
 
 /* Beat 2 — every dashboard still says it worked. */
@@ -131,46 +136,85 @@
   .rail { max-height: 40dvh; }
 }
 
-/* #706 milestone strip — one row, each step lit by a server-confirmed event. */
-.strip {
-  grid-column: 1 / -1;
+/* #728 hero — one line the back row reads, one change per event. */
+.heroWrap { display: grid; gap: 4px; }
+.hero {
+  margin: 0;
+  font: 800 var(--fs-hero)/1.05 var(--sans);
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  animation: hero-in var(--dur-hover) var(--ease-out);
+}
+.heroSub {
+  margin: 0;
+  color: var(--ink-2);
+  font: 500 var(--fs-3xl)/1.2 var(--sans);
+  font-variant-numeric: tabular-nums;
+  min-height: 1.2em;
+}
+@keyframes hero-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero { animation: none; }
+}
+
+/* Numbered markers — filled for done, ring for now, outline for next. */
+.marks {
   display: flex;
   flex-wrap: nowrap;
-  gap: 8px;
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.step,
-.stepOn {
-  display: grid;
-  gap: 2px;
-  flex: 1 1 0;
+.mk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
-  padding: 8px 10px;
-  background: var(--surface);
-  border-radius: var(--r2);
+}
+.mkDot {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid var(--rule);
   color: var(--ink-2);
+  font: 700 var(--fs-xs)/1 var(--sans);
+  flex: 0 0 auto;
 }
-.step b,
-.stepOn b {
-  font: 600 var(--fs-xs)/1.3 var(--sans);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+.mkDone .mkDot {
+  border-color: var(--held-edge);
+  background: var(--held-bg);
+  color: var(--held);
 }
-.step span,
-.stepOn span {
-  font: 600 var(--fs-sm)/1.3 var(--sans);
+.mkCur .mkDot {
+  border-color: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 0 0 3px var(--sunk);
+}
+.mkWarn .mkDot { border-color: var(--warn-edge); }
+.mkWarn.mkDone .mkDot { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-edge); }
+.mkOk.mkDone .mkDot { background: var(--held); color: var(--on-thread); border-color: var(--held); }
+.mkName {
+  font: 600 var(--fs-sm)/1.2 var(--sans);
+  color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  max-width: 180px;
 }
-.stepOn {
-  color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--held-edge);
-  background: var(--held-bg);
+.mkTodo .mkName { color: var(--ink-2); }
+
+@media (max-width: 900px) {
+  .hero { font-size: var(--fs-3xl); }
+  .heroSub { font-size: var(--fs-lg); }
+  .mkName { max-width: 110px; }
 }
-.stepOn b { color: var(--held); }
 
 /* Tiny mark — the only chrome on the projector screen. */
 .mark {
