@@ -55,7 +55,7 @@ describe("the sign-in page", () => {
   it("links to the real GitHub auth path as the secondary action", () => {
     renderSignIn();
     const link = screen.getByRole("link", { name: "Sign in with GitHub" });
-    expect(link).toHaveAttribute("href", "/api/auth/github");
+    expect(link).toHaveAttribute("href", "/api/auth/github/start");
     expect(link.className).not.toContain("primary");
   });
 });
