@@ -36,6 +36,7 @@ export const WorkflowSchema = z.object({
   fieldPaths: z.array(z.string()), // union of node field paths, for indexed impact lookups
   nodes: z.array(WorkflowNodeSchema),
   definition: z.unknown().optional(), // raw platform JSON (n8n workflow JSON), patched by fixes
+  sample: z.boolean().optional(), // onboarding sample data; DELETE /api/workspaces/sample removes it (#855)
 });
 export type Workflow = z.infer<typeof WorkflowSchema>;
 
@@ -61,6 +62,7 @@ export const RunSchema = z.object({
   error: z.object({ node: z.string(), message: z.string() }).optional(),
   seeded: z.boolean().optional(), // seeded demo history, labelled "Example data" on screen (#705)
   outputText: z.string().optional(), // the message the run posted, when recorded with it (#723)
+  sample: z.boolean().optional(), // onboarding sample data (#855)
 });
 export type Run = z.infer<typeof RunSchema>;
 
@@ -281,8 +283,31 @@ export const ClientSchema = z.object({
   contactEmail: z.email().optional(),
   reportEmail: z.email().optional(),
   createdAt: when,
+  sample: z.boolean().optional(), // onboarding sample data (#855)
 });
 export type Client = z.infer<typeof ClientSchema>;
+
+// ---- Onboarding sample data (#855): POST /api/workspaces {sample: true}, DELETE /api/workspaces/sample ----
+
+/** POST /api/workspaces. `sample: true` also seeds 2 sample clients, their workflows and run history. */
+export const CreateWorkspaceRequestSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  slug: WorkspaceSchema.shape.slug.optional(),
+  sample: z.boolean().optional(),
+});
+export type CreateWorkspaceRequest = z.infer<typeof CreateWorkspaceRequestSchema>;
+
+/** How many `sample: true` documents were seeded or removed. */
+export const SampleCountsSchema = z.object({ clients: z.number().int().nonnegative(), workflows: z.number().int().nonnegative(), runs: z.number().int().nonnegative() });
+export type SampleCounts = z.infer<typeof SampleCountsSchema>;
+
+/** 201 from POST /api/workspaces: the workspace, plus `sample` counts when it was asked for. */
+export const CreateWorkspaceResponseSchema = WorkspaceSchema.extend({ sample: SampleCountsSchema.optional() });
+export type CreateWorkspaceResponse = z.infer<typeof CreateWorkspaceResponseSchema>;
+
+/** 200 from DELETE /api/workspaces/sample (owner): what was removed; all zeros when there was none. */
+export const RemoveSampleResponseSchema = z.object({ removed: SampleCountsSchema });
+export type RemoveSampleResponse = z.infer<typeof RemoveSampleResponseSchema>;
 
 /** An AES-256-GCM envelope (src/crypto/envelope.ts); base64 fields, `v` is the key version. */
 export const SealedSecretSchema = z.object({ v: z.number().int().positive(), iv: z.string(), tag: z.string(), data: z.string() });

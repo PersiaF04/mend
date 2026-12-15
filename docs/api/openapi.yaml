@@ -68,6 +68,8 @@ components:
               - fieldPaths
             additionalProperties: false
         definition: {}
+        sample:
+          type: boolean
       required:
         - _id
         - platform
@@ -1197,6 +1199,101 @@ components:
       required:
         - withinDays
         - changes
+      additionalProperties: false
+    CreateWorkspaceRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        slug:
+          type: string
+          pattern: ^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$
+        sample:
+          type: boolean
+      required:
+        - name
+      additionalProperties: false
+    CreateWorkspaceResponse:
+      type: object
+      properties:
+        _id:
+          type: string
+          minLength: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        slug:
+          type: string
+          pattern: ^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$
+        plan:
+          default: free
+          type: string
+          enum:
+            - demo
+            - free
+            - team
+        demo:
+          default: false
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        sample:
+          type: object
+          properties:
+            clients:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            workflows:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            runs:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+          required:
+            - clients
+            - workflows
+            - runs
+          additionalProperties: false
+      required:
+        - _id
+        - name
+        - slug
+        - plan
+        - demo
+        - createdAt
+      additionalProperties: false
+    RemoveSampleResponse:
+      type: object
+      properties:
+        removed:
+          type: object
+          properties:
+            clients:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            workflows:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            runs:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+          required:
+            - clients
+            - workflows
+            - runs
+          additionalProperties: false
+      required:
+        - removed
       additionalProperties: false
     ProductError:
       type: object
