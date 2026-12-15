@@ -102,7 +102,8 @@ try {
   assert.ok(impacts.length > 0, "the change flagged workflows");
 
   // Reconnect: every impact written while away arrives once, in order.
-  const missed = await readFrames(impacts.length + 1, ready!.id);
+  // Atlas rail frames (#667) share the stream; count only the ready and flagged frames under test.
+  const missed = await readFrames(impacts.length + 1, ready!.id, undefined, (f) => f.event === "ready" || f.event === "flagged");
   const flagged = missed.filter((f) => f.event === "flagged");
   assert.equal(flagged.length, impacts.length, "no frame missed");
   assert.equal(new Set(flagged.map(docId)).size, impacts.length, "no frame repeated");
