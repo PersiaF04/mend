@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router-dom";
+import { useTheme } from "../../lib/theme.ts";
+import { CommandPalette } from "../palette/CommandPalette.tsx";
 import styles from "./shell.module.css";
 
 /**
@@ -64,6 +66,7 @@ function Menu({ label, aria, className, items }: { label: ReactNode; aria?: stri
 
 export function TopBar() {
   const me = useMe();
+  const [theme, setTheme] = useTheme();
 
   const switchWorkspace = async (workspaceId: string) => {
     const r = await fetch("/api/session/workspace", {
@@ -134,12 +137,14 @@ export function TopBar() {
           </NavLink>
         ))}
       </nav>
+      <CommandPalette />
       <Menu
         aria="Account menu"
         className={styles.user}
         label={userLabel}
         items={[
           { to: "/profile", name: "Profile" },
+          { name: theme === "dark" ? "Light theme" : "Dark theme", action: () => setTheme(theme === "dark" ? "light" : "dark") },
           { name: "Sign out", action: signOut },
         ]}
       />
