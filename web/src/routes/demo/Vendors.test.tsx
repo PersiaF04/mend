@@ -15,4 +15,12 @@ describe("/vendors", () => {
     expect(screen.getByText("Fine")).toBeInTheDocument();
     expect(await screen.findByText(/Example data/)).toBeInTheDocument();
   });
+
+  it("links a change that matches workspace impacts to the at-risk workflows", async () => {
+    render(<MemoryRouter><Vendors /></MemoryRouter>);
+    // The Stripe fixture entry carries demoChange._id; the fixture impacts name 7 workflows.
+    const link = await screen.findByRole("link", { name: "7 automations would break" });
+    expect(link).toHaveAttribute("href", "/workflows?risk=1");
+    expect(screen.queryByRole("link", { name: /1 automation would break/ })).not.toBeInTheDocument();
+  });
 });
