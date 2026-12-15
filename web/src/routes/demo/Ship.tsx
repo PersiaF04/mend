@@ -47,7 +47,7 @@ export function Ship() {
           <span className={styles.date}>31 Mar 2025</span>
         </div>
         <p className={styles.cardTitle}>{demoChange.title}</p>
-        <pre className={styles.diff} aria-label="Field path before and after">
+        <pre className={styles.diff} aria-label="What changed, before and after">
 <span className={styles.minus}>- <Mono text={demoChange.removedFieldPaths[0]} /></span>
 <span className={styles.plus}>+ <Mono text={demoChange.replacements[0].to} /></span>
         </pre>
