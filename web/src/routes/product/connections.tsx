@@ -57,7 +57,7 @@ export function Connections() {
     <section className={styles.page}>
       <h1 className={styles.title}>Connections</h1>
       <p className={styles.lede}>The platforms your client workflows run on. Test a key to confirm Mend can still reach it.</p>
-      {state === "fixture" ? <p className={styles.note}>Example data — your connections will appear here once the API is reachable.</p> : null}
+      {state !== "live" ? <p className={styles.note}>Example data — your connections will appear here once the API is reachable.</p> : null}
       {list.length === 0 ? (
         <div className={styles.empty}>
           <p>No connections yet</p>

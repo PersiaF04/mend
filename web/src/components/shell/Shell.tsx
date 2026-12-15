@@ -84,8 +84,8 @@ export function TopBar() {
   );
   const userLabel = (
     <>
-      <span className={styles.avatar} aria-hidden="true">{(me?.user.login ?? "m")[0].toUpperCase()}</span>
-      <span className={styles.userName}>{me?.user.login ?? "Account"}</span>
+      <span className={styles.avatar} aria-hidden="true">{(me?.user?.login ?? "m")[0].toUpperCase()}</span>
+      <span className={styles.userName}>{me?.user?.login ?? "Account"}</span>
       <span className={styles.switcherCaret} aria-hidden="true">▾</span>
     </>
   );
