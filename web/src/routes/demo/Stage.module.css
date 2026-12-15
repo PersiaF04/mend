@@ -119,3 +119,43 @@
   .qr { width: 200px; }
   .rail { max-height: 40dvh; }
 }
+
+/* #706 milestone strip — one row, each step lit by a server-confirmed event. */
+.strip {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step,
+.stepOn {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 14px;
+  background: var(--surface);
+  border-radius: var(--r2);
+  color: var(--ink-2);
+}
+.step b,
+.stepOn b {
+  font: 600 var(--fs-xs)/1.3 var(--sans);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.step span,
+.stepOn span {
+  font: 400 var(--fs-xs)/1.4 var(--mono);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stepOn {
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--held-edge);
+  background: var(--held-bg);
+}
+.stepOn b { color: var(--held); }
