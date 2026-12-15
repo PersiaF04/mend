@@ -3,6 +3,7 @@ import type { Approval } from "@core/types";
 import { demoApproval } from "../../fixtures/demo.ts";
 import { apiPost } from "../../lib/api.ts";
 import { useApi } from "../../lib/useApi.ts";
+import { RequireRole } from "../../components/product/RoleGate.tsx";
 import styles from "./Approvals.module.css";
 
 /** One fix Mend has proved and is waiting on a person for. */
@@ -63,14 +64,17 @@ export function Approvals() {
           <p className={styles.proof}>
             Tested on recorded runs: <b>{p.passed}/{p.runs} come out right.</b>
           </p>
-          <div className={styles.actions}>
-            <button className="btn primary" type="button" disabled={busy === p.proofId} onClick={() => decide(p, true)}>
-              {busy === p.proofId ? "Sending…" : "Approve"}
-            </button>
-            <button className="btn ghost" type="button" disabled={busy === p.proofId} onClick={() => decide(p, false)}>
-              Reject
-            </button>
-          </div>
+          {/* Viewers see the queue; only engineer+ decides (#259). */}
+          <RequireRole min="engineer">
+            <div className={styles.actions}>
+              <button className="btn primary" type="button" disabled={busy === p.proofId} onClick={() => decide(p, true)}>
+                {busy === p.proofId ? "Sending…" : "Approve"}
+              </button>
+              <button className="btn ghost" type="button" disabled={busy === p.proofId} onClick={() => decide(p, false)}>
+                Reject
+              </button>
+            </div>
+          </RequireRole>
         </div>
       ))}
 

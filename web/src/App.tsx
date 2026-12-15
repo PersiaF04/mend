@@ -15,6 +15,7 @@ import { FirstScan } from "./routes/product/onboarding/scan.tsx";
 import { DangerZone } from "./routes/product/settings/danger.tsx";
 import { NotFound } from "./routes/product/NotFound.tsx";
 import { ErrorBoundary } from "./components/ErrorBoundary.tsx";
+import { RoleProvider } from "./components/product/RoleGate.tsx";
 import { Profile } from "./routes/product/Profile.tsx";
 import { InviteLink } from "./routes/product/settings/invite.tsx";
 import { Members } from "./routes/product/settings/members.tsx";
@@ -87,6 +88,8 @@ export function App() {
       {!stage && <TopBar />}
       <main id="main" className={stage ? styles.wrapStage : styles.wrap}>
         <ErrorBoundary>
+        {/* One /api/me read for every role gate on the pages below (#259). */}
+        <RoleProvider>
         <Routes>
           {demoRoutes.map((r) => (
             <Route key={r.path} path={r.path} element={r.element} />
@@ -96,6 +99,7 @@ export function App() {
           ))}
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </RoleProvider>
         </ErrorBoundary>
       </main>
       {/* Demo pages whose own action bar pins to the viewport bottom — the tab bar would cover them. */}
