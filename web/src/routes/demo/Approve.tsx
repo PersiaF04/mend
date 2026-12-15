@@ -43,7 +43,7 @@ export function Approve() {
         {decision === "pending" ? (
           <div className={styles.actions}>
             <button className="btn primary" type="button" disabled={busy || !armed} onClick={() => decide(true)}>
-              {busy ? "Sending…" : armed ? "Approve" : "Approve — replaying the proof"}
+              {busy ? "Sending…" : armed ? "Approve" : "Approve — checking the proof first"}
             </button>
             <button className="btn ghost" type="button" disabled={busy} onClick={() => decide(false)}>
               Reject
