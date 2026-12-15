@@ -19,14 +19,10 @@ const renderScan = () =>
     </MemoryRouter>,
   );
 
-/* Each phase's timer is only scheduled once the previous phase's state update
-   has flushed, so the clock advances one 600ms beat at a time. */
-const beat = () => act(() => vi.advanceTimersByTime(600));
-const finishScan = () => {
-  beat();
-  beat();
-  beat();
-};
+/* The scan ticks every 150ms; each phase completes at a fixed beat count
+   (4, 8 and 12), so the clock advances one beat at a time. */
+const beat = (n = 1) => act(() => vi.advanceTimersByTime(150 * n));
+const finishScan = () => beat(12);
 
 describe("onboarding step 4 — first scan", () => {
   beforeEach(() => vi.useFakeTimers());
@@ -48,15 +44,19 @@ describe("onboarding step 4 — first scan", () => {
     expect(screen.getByText("reads invoice.subscription, which Stripe removed")).toBeInTheDocument();
   });
 
-  it("marks each phase done as it finishes", () => {
+  it("counts checked workflows live and marks each phase done as it finishes", () => {
     renderScan();
-    expect(screen.getAllByText("pending")).toHaveLength(3);
-    beat();
+    expect(screen.getByText("0 of 42 workflows checked")).toBeInTheDocument();
+    expect(screen.getAllByText("pending")).toHaveLength(2);
+    expect(screen.getAllByText("in progress")).toHaveLength(1);
+    beat(4);
     expect(screen.getAllByText("done")).toHaveLength(1);
-    beat();
-    beat();
+    beat(4);
+    expect(screen.getAllByText("done")).toHaveLength(2);
+    beat(4);
     expect(screen.getAllByText("done")).toHaveLength(3);
     expect(screen.queryByText("pending")).not.toBeInTheDocument();
+    expect(screen.getByText("42 of 42 workflows checked")).toBeInTheDocument();
   });
 
   it('"See the fix" navigates to the client detail page', () => {
