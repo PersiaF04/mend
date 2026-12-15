@@ -564,10 +564,14 @@ components:
             - slack
             - app
             - phone
+            - auto
         decidedAt:
           type: string
           format: date-time
         appliedAt:
+          type: string
+          format: date-time
+        rolledBackAt:
           type: string
           format: date-time
       required:
@@ -607,10 +611,14 @@ components:
             - slack
             - app
             - phone
+            - auto
         decidedAt:
           type: string
           format: date-time
         appliedAt:
+          type: string
+          format: date-time
+        rolledBackAt:
           type: string
           format: date-time
         applied:

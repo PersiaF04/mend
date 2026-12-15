@@ -5,9 +5,14 @@ import { Approve } from "./Approve.tsx";
 
 vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
 
+// Real clock: vitest 3 + React 19 stalls fake-timer effect→setTimeout cascades.
+// 50 fixture runs at 120ms a beat — Approve only arms when the last flips (~6s).
 describe("Approve", () => {
-  it("renders the fixture page with its primary action", () => {
+  it("keeps Approve dimmed until the proof replays, then lights it", async () => {
     render(<MemoryRouter><Approve /></MemoryRouter>);
-    expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument()
-  });
+    expect(screen.getByRole("button", { name: "Approve — replaying the proof" })).toBeDisabled();
+    expect(
+      await screen.findByRole("button", { name: "Approve" }, { timeout: 10000 }),
+    ).toBeEnabled();
+  }, 12000);
 });
