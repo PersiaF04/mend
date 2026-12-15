@@ -10,11 +10,10 @@ const system = (): Theme =>
  *  tokens in styles/tokens.css do the actual re-skinning. */
 export function useTheme(): [Theme, (t: Theme) => void] {
   const [theme, setTheme] = useState<Theme>(() =>
-    (typeof localStorage !== "undefined" && localStorage.getItem(KEY) === "light") || (!localStorage.getItem?.(KEY) && system() === "light") ? "light" : "dark");
+    typeof localStorage !== "undefined" && localStorage.getItem(KEY) ? (localStorage.getItem(KEY) as Theme) : system());
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    localStorage.setItem(KEY, theme);
   }, [theme]);
-  const set = useCallback((t: Theme) => setTheme(t), []);
+  const set = useCallback((t: Theme) => { localStorage.setItem(KEY, t); setTheme(t); }, []);
   return [theme, set];
 }
