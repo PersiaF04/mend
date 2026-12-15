@@ -94,7 +94,7 @@ export function StageBreak() {
   if (ended)
     return (
       <section className={styles.page}>
-        <h1 className={styles.h1}>This demo ran at {clock(sentAt)}.</h1>
+        <h1 className={`${styles.h1} ${styles.done}`}>This demo ran at {clock(sentAt)}.</h1>
         <Link className={styles.what} to="/">Here’s what happened →</Link>
       </section>
     );
@@ -105,7 +105,7 @@ export function StageBreak() {
         <p className={styles.pill} data-live={live || undefined}>{live ? "● LIVE · on the big screen" : "◌ connecting…"}</p>
         <h1 className={styles.h1}>Field renamed.</h1>
         <p className={styles.lede}>Mend catches it, proves a fix on real runs, and asks for one tap. Watch it happen:</p>
-        <ol className={styles.progress} aria-label="What the demo is doing">
+        <ol className={styles.progress} aria-label="What the demo is doing" aria-live="polite">
           {steps.map((s) => (
             <li key={s.text} className={s.done ? styles.tick : styles.wait} data-done={s.done || undefined}>
               {s.done ? "✓" : "◌"} {s.text}
@@ -126,7 +126,7 @@ export function StageBreak() {
         but the message goes wrong. It’s on the big screen in front of you.
       </p>
       <label className={styles.who}>
-        Who’s breaking it? <span className={styles.opt}>(optional)</span>
+        <span className={styles.whoText}>Who’s breaking it? <span className={styles.opt}>(optional)</span></span>
         <input
           className={styles.name}
           type="text"
