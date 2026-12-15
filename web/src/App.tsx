@@ -79,7 +79,8 @@ const productRoutes = [
 ];
 
 export function App() {
-  const stage = useLocation().pathname === "/stage";
+  // Projector slides (/stage, /stage/qr) show no app chrome; /stage/break is the judge phone page and keeps it.
+  const stage = ["/stage", "/stage/qr"].includes(useLocation().pathname);
   return (
     <div className={styles.app}>
       <a className={styles.skip} href="#main">
