@@ -201,7 +201,65 @@
           "invoice.amount_paid"
         ]
       }
-    ]
+    ],
+    "definition": {
+      "name": "Renewal reminder",
+      "flow": [
+        {
+          "id": 1,
+          "module": "stripe:watchEvents",
+          "label": "Watch events",
+          "version": 1,
+          "parameters": {
+            "__IMTHOOK__": 4211,
+            "eventTypes": [
+              "invoice.paid"
+            ]
+          },
+          "mapper": {}
+        },
+        {
+          "id": 2,
+          "module": "builtin:SetVariables",
+          "label": "Map fields",
+          "version": 1,
+          "mapper": {
+            "variables": [
+              {
+                "name": "subscription_id",
+                "value": "{{1.data.object.subscription}}"
+              },
+              {
+                "name": "invoice_id",
+                "value": "{{1.data.object.id}}"
+              },
+              {
+                "name": "amount",
+                "value": "{{formatNumber(1.data.object.amount_paid / 100; 2)}}"
+              }
+            ],
+            "scope": "roundtrip"
+          }
+        },
+        {
+          "id": 3,
+          "module": "email:ActionSendEmail",
+          "label": "Send",
+          "version": 2,
+          "mapper": {
+            "to": "members@acmegym.example",
+            "subject": "Renewal for {{2.subscription_id}}"
+          }
+        }
+      ],
+      "metadata": {
+        "version": 1,
+        "scenario": {
+          "roundtrips": 1,
+          "autoCommit": true
+        }
+      }
+    }
   },
   {
     "_id": "wf-acme-zapier-member-churn-alert",
@@ -235,7 +293,43 @@
           "invoice.amount_paid"
         ]
       }
-    ]
+    ],
+    "definition": {
+      "title": "Member churn alert",
+      "steps": [
+        {
+          "id": "1",
+          "title": "New event",
+          "app": "StripeCLIAPI",
+          "action": "new_invoice",
+          "params": {
+            "event": "invoice.paid"
+          }
+        },
+        {
+          "id": "2",
+          "title": "Map fields",
+          "app": "FormatterCLIAPI",
+          "action": "utilities",
+          "params": {
+            "transform": "line_itemizer",
+            "subscription_id": "{{1__subscription}}",
+            "invoice_id": "{{1__id}}",
+            "amount": "{{1__amount_paid}}"
+          }
+        },
+        {
+          "id": "3",
+          "title": "Send",
+          "app": "SlackCLIAPI",
+          "action": "channel_message",
+          "params": {
+            "channel": "#churn",
+            "text": "Churn risk on {{2__output__subscription_id}}"
+          }
+        }
+      ]
+    }
   },
   {
     "_id": "wf-bloom-n8n-plan-invoice-to-xero",
@@ -303,7 +397,43 @@
           "invoice.amount_paid"
         ]
       }
-    ]
+    ],
+    "definition": {
+      "title": "Patient plan renewal email",
+      "steps": [
+        {
+          "id": "1",
+          "title": "New event",
+          "app": "StripeCLIAPI",
+          "action": "new_invoice",
+          "params": {
+            "event": "invoice.paid"
+          }
+        },
+        {
+          "id": "2",
+          "title": "Map fields",
+          "app": "FormatterCLIAPI",
+          "action": "utilities",
+          "params": {
+            "transform": "line_itemizer",
+            "subscription_id": "{{1__subscription}}",
+            "invoice_id": "{{1__id}}",
+            "amount": "{{1__amount_paid}}"
+          }
+        },
+        {
+          "id": "3",
+          "title": "Send",
+          "app": "GmailCLIAPI",
+          "action": "send_email",
+          "params": {
+            "to": "frontdesk@bloomdental.example",
+            "body": "Plan {{2__output__subscription_id}} renewed"
+          }
+        }
+      ]
+    }
   },
   {
     "_id": "wf-kite-make-mrr-to-google-sheets",
@@ -337,7 +467,68 @@
           "invoice.amount_paid"
         ]
       }
-    ]
+    ],
+    "definition": {
+      "name": "MRR to Google Sheets",
+      "flow": [
+        {
+          "id": 1,
+          "module": "stripe:watchEvents",
+          "label": "Watch events",
+          "version": 1,
+          "parameters": {
+            "__IMTHOOK__": 4211,
+            "eventTypes": [
+              "invoice.paid"
+            ]
+          },
+          "mapper": {}
+        },
+        {
+          "id": 2,
+          "module": "builtin:SetVariables",
+          "label": "Map fields",
+          "version": 1,
+          "mapper": {
+            "variables": [
+              {
+                "name": "subscription_id",
+                "value": "{{1.data.object.subscription}}"
+              },
+              {
+                "name": "invoice_id",
+                "value": "{{1.data.object.id}}"
+              },
+              {
+                "name": "amount",
+                "value": "{{formatNumber(1.data.object.amount_paid / 100; 2)}}"
+              }
+            ],
+            "scope": "roundtrip"
+          }
+        },
+        {
+          "id": 3,
+          "module": "google-sheets:addRow",
+          "label": "Send",
+          "version": 2,
+          "mapper": {
+            "values": {
+              "0": "{{2.invoice_id}}",
+              "1": "{{2.subscription_id}}",
+              "2": "{{2.amount}}"
+            }
+          }
+        }
+      ],
+      "metadata": {
+        "version": 1,
+        "scenario": {
+          "roundtrips": 1,
+          "autoCommit": true
+        }
+      }
+    }
   },
   {
     "_id": "wf-kite-zapier-seat-change-to-hubspot",
@@ -371,7 +562,42 @@
           "invoice.amount_paid"
         ]
       }
-    ]
+    ],
+    "definition": {
+      "title": "Seat change to HubSpot",
+      "steps": [
+        {
+          "id": "1",
+          "title": "New event",
+          "app": "StripeCLIAPI",
+          "action": "new_invoice",
+          "params": {
+            "event": "invoice.paid"
+          }
+        },
+        {
+          "id": "2",
+          "title": "Map fields",
+          "app": "FormatterCLIAPI",
+          "action": "utilities",
+          "params": {
+            "transform": "line_itemizer",
+            "subscription_id": "{{1__subscription}}",
+            "invoice_id": "{{1__id}}",
+            "amount": "{{1__amount_paid}}"
+          }
+        },
+        {
+          "id": "3",
+          "title": "Send",
+          "app": "HubSpotCLIAPI",
+          "action": "update_deal",
+          "params": {
+            "deal": "{{2__output__subscription_id}}"
+          }
+        }
+      ]
+    }
   },
   {
     "_id": "wf-kite-n8n-invoice-to-hubspot-deal",

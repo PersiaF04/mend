@@ -30,6 +30,11 @@ export const SCOPED: readonly Scoped[] = [
   byField(COLLECTIONS.fixes),
   byField(COLLECTIONS.proofs),
   byField(COLLECTIONS.approvals),
+  byField(COLLECTIONS.proposedFixes),
+  byField(COLLECTIONS.matches),
+  byField(COLLECTIONS.autofixEvents),
+  byField("notification_settings"),
+  byField("autofix_settings", "_id"), // one document per workspace, keyed by its id
   byField("run_daily", "meta.workspaceId"), // 90-day history (src/history)
   byField("past_changes"),
   byField("incidents"),
@@ -55,4 +60,12 @@ export async function exportWorkspace(db: Db, ws: string): Promise<Record<string
   const out: Record<string, unknown[]> = {};
   for (const s of SCOPED) out[s.name] = (await db.collection(s.name).find(s.filter(ws)).toArray()).map(redact);
   return out;
+}
+
+/** Deletes every scoped document for `ws` (#375), the workspace document last. Returns the count per collection. */
+export async function deleteWorkspaceData(db: Db, ws: string): Promise<Record<string, number>> {
+  const counts: Record<string, number> = {};
+  const order = [...SCOPED.slice(1), SCOPED[0]!]; // the workspace row goes last, so a failure leaves it findable for a retry
+  for (const s of order) counts[s.name] = (await db.collection(s.name).deleteMany(s.filter(ws))).deletedCount;
+  return counts;
 }

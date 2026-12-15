@@ -1,0 +1,40 @@
+/* #466 — the vendor-changes calendar. */
+.page { max-width: 640px; margin: 0 auto; padding: 32px 20px 96px; }
+.h1 { font: 800 var(--fs-3xl)/1.1 var(--sans); letter-spacing: -0.025em; margin: 0 0 12px; }
+.lede { font-size: var(--fs-md); color: var(--ink-2); margin: 0 0 28px; }
+.lede .ex, .lede span { display: inline-block; }
+.day { margin-bottom: 28px; }
+.date {
+  font: 700 var(--fs-xs) var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  margin: 0 0 10px;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 8px;
+}
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.row {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--r2);
+}
+.badge {
+  flex: none;
+  min-width: 76px;
+  text-align: center;
+  padding: 5px 10px;
+  border-radius: var(--r1);
+  font: 700 var(--fs-xs) var(--sans);
+}
+.badge[data-sev="high"] { color: var(--torn-edge); background: var(--torn-bg); }
+.badge[data-sev="medium"] { color: var(--warn-edge); background: var(--warn-bg); }
+.badge[data-sev="low"] { color: var(--held-edge); background: var(--held-bg); }
+.main { min-width: 0; }
+.vendor { font: 700 var(--fs-sm) var(--sans); margin: 0 0 2px; }
+.title { font: 400 var(--fs-sm)/1.4 var(--sans); margin: 0 0 6px; }
+.note { font-size: var(--fs-xs); color: var(--ink-2); margin: 0; }

@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { saveProgress } from "./progress.ts";
+import { ResumeBanner } from "./ResumeBanner.tsx";
 import styles from "./workspace.module.css";
 
 /** Lowercase, spaces to hyphens, strip everything outside a-z 0-9 -. */
@@ -14,12 +16,14 @@ export function CreateWorkspace() {
   const ready = name.trim() !== "";
 
   const create = () => {
-    // TODO: wire POST /api/workspaces
+    // TODO: wire POST /api/workspaces — then carry its id on progress.workspaceId.
+    saveProgress({ step: 2 });
     navigate("/onboarding/client");
   };
 
   return (
     <section className={styles.box}>
+      <ResumeBanner />
       <p className={styles.step}>Step 1 of 4</p>
       <h1 className={styles.title}>Create your workspace</h1>
       <form

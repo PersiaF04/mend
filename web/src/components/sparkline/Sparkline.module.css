@@ -1,0 +1,5 @@
+/* #468 — the 30-day reliability line. */
+.spark { width: 100%; max-width: 320px; height: 48px; display: block; }
+.line { fill: none; stroke: var(--held-edge); stroke-width: 2; }
+.dip { fill: var(--torn); }
+.break { stroke: var(--torn); stroke-width: 1.5; stroke-dasharray: 3 3; }

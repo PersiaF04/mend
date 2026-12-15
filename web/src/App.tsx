@@ -34,6 +34,7 @@ import { Ship } from "./routes/demo/Ship.tsx";
 import { StageBreak } from "./routes/demo/StageBreak.tsx";
 import { StageQr } from "./routes/demo/StageQr.tsx";
 import { Stage } from "./routes/demo/Stage.tsx";
+import { Vendors } from "./routes/demo/Vendors.tsx";
 import styles from "./App.module.css";
 
 /** Demo pages — devin ports the raw web/*.html versions into these slots. */
@@ -49,6 +50,7 @@ const demoRoutes = [
   { path: "/stage", name: "Stage", element: <Stage /> },
   { path: "/stage/break", name: "Break it live", element: <StageBreak /> },
   { path: "/stage/qr", name: "Judge QR", element: <StageQr /> },
+  { path: "/vendors", name: "Vendor changes", element: <Vendors /> },
 ];
 
 /**

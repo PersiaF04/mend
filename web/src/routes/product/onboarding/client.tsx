@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { saveProgress } from "./progress.ts";
 import styles from "./client.module.css";
 
 const looksLikeEmail = (value: string) => value.includes("@");
@@ -25,6 +26,8 @@ export function AddClient() {
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     // TODO(#174): POST /api/clients { name, contactEmail: contact, reportEmail: report || contact }
+    // — then carry the id on progress.clientId.
+    saveProgress({ step: 3 });
     navigate("/onboarding/connect");
   }
 
@@ -105,7 +108,11 @@ export function AddClient() {
           <button className={styles.primary} type="submit" disabled={!ready}>
             Add client
           </button>
-          <Link className={styles.skip} to="/onboarding/connect">
+          <Link
+            className={styles.skip}
+            to="/onboarding/connect"
+            onClick={() => saveProgress({ step: 3 })}
+          >
             Skip for now
           </Link>
         </div>
