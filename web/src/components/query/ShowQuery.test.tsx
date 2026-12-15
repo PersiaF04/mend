@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ShowQuery } from "./ShowQuery.tsx";
+import { ShowQuery, type Memory } from "./ShowQuery.tsx";
 
-const mem = {
+const mem: Memory = {
   incidentId: "chg-1", method: "rankFusion" as const,
   note: "Fused on Atlas by $rankFusion.",
   pipelines: { rankFusion: [{ $rankFusion: {} }, { $limit: 5 }] },
