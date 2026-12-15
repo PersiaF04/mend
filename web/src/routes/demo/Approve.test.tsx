@@ -12,7 +12,7 @@ describe("Approve", () => {
     render(<MemoryRouter><Approve /></MemoryRouter>);
     expect(screen.getByRole("button", { name: "Approve — replaying the proof" })).toBeDisabled();
     expect(
-      await screen.findByRole("button", { name: "Approve" }, { timeout: 9000 }),
+      await screen.findByRole("button", { name: "Approve" }),
     ).toBeEnabled();
-  });
+  }, 12000);
 });
