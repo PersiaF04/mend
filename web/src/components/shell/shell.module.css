@@ -204,3 +204,17 @@
     font: 600 var(--fs-xs)/1 var(--sans);
   }
 }
+
+/* Signed-out visitors get a plain link instead of account chrome. */
+.signinLink {
+  margin-left: auto;
+  font: 600 var(--fs-sm)/1 var(--sans);
+  color: var(--ink);
+  text-decoration: none;
+  padding: 8px 14px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r2);
+}
+.signinLink:hover {
+  background: var(--surface);
+}
