@@ -20,6 +20,19 @@ const TABS: (Item & { icon: string })[] = [
 
 type Me = { user: { login: string }; workspace: { name: string } | null; workspaces: { _id: string; name: string }[] };
 
+/** Signed-in account, or null for a visitor. Refetches on every navigation. */
+function useMe(): Me | null {
+  const [me, setMe] = useState<Me | null>(null);
+  const { pathname } = useLocation();
+  useEffect(() => {
+    fetch("/api/me")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`GET /api/me → ${r.status}`))))
+      .then(setMe)
+      .catch(() => setMe(null));
+  }, [pathname]);
+  return me;
+}
+
 /** Shared popover behaviour for the switcher and user menus. */
 function Menu({ label, aria, className, items }: { label: ReactNode; aria?: string; className: string; items: Item[] }) {
   const [open, setOpen] = useState(false);
@@ -50,15 +63,7 @@ function Menu({ label, aria, className, items }: { label: ReactNode; aria?: stri
 }
 
 export function TopBar() {
-  const [me, setMe] = useState<Me | null>(null);
-  // Refetch on every navigation so joins and sign-outs elsewhere update the menus.
-  const { pathname } = useLocation();
-  useEffect(() => {
-    fetch("/api/me")
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`GET /api/me → ${r.status}`))))
-      .then(setMe)
-      .catch(() => setMe(null));
-  }, [pathname]);
+  const me = useMe();
 
   const switchWorkspace = async (workspaceId: string) => {
     const r = await fetch("/api/session/workspace", {
@@ -74,6 +79,21 @@ export function TopBar() {
     await fetch("/api/auth/signout", { method: "POST" });
     window.location.assign("/sign-in");
   };
+
+  if (!me?.user) {
+    return (
+      <header className={styles.topbar}>
+        <NavLink to="/" className={styles.logo} aria-label="Mend home">
+          <svg className={styles.logoMark} viewBox="0 0 30 30" aria-hidden="true">
+            <path d="M3 15h24" stroke="var(--ink-2)" strokeWidth="4" strokeLinecap="round" />
+            <path d="M9 9l4 12M15 9l4 12" stroke="var(--thread)" strokeWidth="3" strokeLinecap="round" />
+          </svg>
+          Mend
+        </NavLink>
+        <NavLink to="/sign-in" className={styles.signinLink}>Sign in</NavLink>
+      </header>
+    );
+  }
 
   const switcherLabel = (
     <>
@@ -130,7 +150,8 @@ export function TopBar() {
 /** Fixed bottom tab bar — CSS hides it above 900px and on `exclude`d routes. */
 export function BottomNav({ exclude }: { exclude: string[] }) {
   const { pathname } = useLocation();
-  if (exclude.includes(pathname)) return null;
+  const me = useMe();
+  if (exclude.includes(pathname) || !me?.user) return null;
   return (
     <nav className={styles.bottomnav} aria-label="Product">
       {TABS.map((t) => (
