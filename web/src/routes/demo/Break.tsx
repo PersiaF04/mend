@@ -8,6 +8,7 @@ import { EvidenceTimeline } from "../../components/evidence/EvidenceTimeline.tsx
 import { EventRail, type AtlasFrame } from "../../components/rail/EventRail.tsx";
 import { ShowQuery, type Memory } from "../../components/query/ShowQuery.tsx";
 import { GateChips, type FixGate } from "../../components/gate/GateChips.tsx";
+import { RequireRole } from "../../components/product/RoleGate.tsx";
 import styles from "./Break.module.css";
 
 /* Fixture writes so the rail still drips on a stage with no live Atlas (#667). */
@@ -91,9 +92,12 @@ since Tuesday      {"{ \"invoice.subscription\": "}<b>undefined</b>{" }"}
           <EventRail fixture={railFixture} />
           <GateChips gate={incident.gate} />
           <div className={styles.actions}>
-            <button className="btn primary" type="button" onClick={approve} disabled={busy}>
-              {busy ? "Applying…" : "Approve fix"}
-            </button>
+            {/* The decision itself is engineer+; a viewer can still walk away (#259). */}
+            <RequireRole min="engineer">
+              <button className="btn primary" type="button" onClick={approve} disabled={busy}>
+                {busy ? "Applying…" : "Approve fix"}
+              </button>
+            </RequireRole>
             <button className="btn ghost" type="button" onClick={() => navigate("/")}>Not now</button>
           </div>
           <p className={styles.after}>You can undo it for 10 minutes after.</p>

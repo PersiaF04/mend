@@ -4,6 +4,7 @@ import { demoFix, demoProof } from "../../fixtures/demo.ts";
 import { apiPost } from "../../lib/api.ts";
 import { useApi } from "../../lib/useApi.ts";
 import { ProofReplay } from "../../components/proof/ProofReplay.tsx";
+import { RequireRole } from "../../components/product/RoleGate.tsx";
 import styles from "./Approve.module.css";
 
 const FIXED_TEXT = "Acme Ltd · £1,200 · 14 Dec";
@@ -41,14 +42,17 @@ export function Approve() {
         <ProofReplay runs={proof.runs} before="undefined" after={FIXED_TEXT} onDone={() => setArmed(true)} />
         <p className={styles.meta}>Fix {demoFix._id} · Proof {proof._id}</p>
         {decision === "pending" ? (
-          <div className={styles.actions}>
-            <button className="btn primary" type="button" disabled={busy || !armed} onClick={() => decide(true)}>
-              {busy ? "Sending…" : armed ? "Approve" : "Approve — checking the proof first"}
-            </button>
-            <button className="btn ghost" type="button" disabled={busy} onClick={() => decide(false)}>
-              Reject
-            </button>
-          </div>
+          /* A viewer watches the proof but the decision stays an engineer's (#259). */
+          <RequireRole min="engineer">
+            <div className={styles.actions}>
+              <button className="btn primary" type="button" disabled={busy || !armed} onClick={() => decide(true)}>
+                {busy ? "Sending…" : armed ? "Approve" : "Approve — checking the proof first"}
+              </button>
+              <button className="btn ghost" type="button" disabled={busy} onClick={() => decide(false)}>
+                Reject
+              </button>
+            </div>
+          </RequireRole>
         ) : (
           <p className={styles.done} role="status">
             {decision === "approved" ? "Approved — Mend is applying it now." : "Rejected — nothing changes."}
