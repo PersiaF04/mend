@@ -1,10 +1,13 @@
 // k6 load test for Mend's read API: `npm run load` (needs k6 and a running server).
-// BASE_URL (http://localhost:3000), VUS (10), DURATION (30s). Writes load-summary.md.
+// BASE_URL (http://localhost:3000), VUS (10), DURATION (30s), MEND_TRIGGER_TOKEN (sent as a
+// bearer: every read but /healthz needs a session or the token). Writes load-summary.md.
 import http from "k6/http";
 import { check, sleep } from "k6";
 import { Trend } from "k6/metrics";
 
 const BASE = __ENV.BASE_URL || "http://localhost:3000";
+if (!__ENV.MEND_TRIGGER_TOKEN) throw new Error("MEND_TRIGGER_TOKEN is not set: every read would be a 401");
+const headers = { authorization: `Bearer ${__ENV.MEND_TRIGGER_TOKEN}` };
 const QUERIES = ["invoice.subscription", "stripe basil subscription removed", "parent.subscription_details"];
 
 // /api/events is a never-ending SSE stream, so measure time to the first byte and hang up.
@@ -22,14 +25,15 @@ export const options = {
 };
 
 export default function () {
-  const impacts = http.get(`${BASE}/api/impacts`, { tags: { endpoint: "impacts" } });
+  const impacts = http.get(`${BASE}/api/impacts`, { headers, tags: { endpoint: "impacts" } });
   check(impacts, { "impacts 200": (r) => r.status === 200 });
 
   const q = QUERIES[__ITER % QUERIES.length];
-  const search = http.get(`${BASE}/api/search?q=${encodeURIComponent(q)}`, { tags: { endpoint: "search" } });
+  const search = http.get(`${BASE}/api/search?q=${encodeURIComponent(q)}`, { headers, tags: { endpoint: "search" } });
   check(search, { "search 200": (r) => r.status === 200 && Array.isArray(r.json("results")) });
 
   const events = http.get(`${BASE}/api/events`, {
+    headers,
     timeout: "300ms",
     tags: { endpoint: "events" },
     responseCallback: http.expectedStatuses(0, 200),
