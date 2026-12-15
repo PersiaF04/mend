@@ -59,6 +59,8 @@ export function Stage() {
       if (!k.shiftKey || k.key.toLowerCase() !== "r") return;
       fetch("/api/demo/reset", { method: "POST" }).catch(() => undefined);
       setLog([]);
+      setAtlas([]);
+      setStatus(null);
       setResetKey((n) => n + 1);
     };
     window.addEventListener("keydown", onKey);
