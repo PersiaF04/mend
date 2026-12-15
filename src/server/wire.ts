@@ -12,6 +12,7 @@ import { livePorts } from "../agent/live-ports.ts";
 import { platformAppliers } from "../approve/appliers.ts";
 import { makeApprover, type DecideInput } from "../approve/approve.ts";
 import { mongoNonces } from "../approve/phoneLink.ts";
+import { phoneApprover } from "./phone.ts";
 import { collections } from "../core/db.ts";
 import { resetDemo } from "../demo/reset.ts";
 import type { Fix, Investigation } from "../core/types.ts";
@@ -115,11 +116,11 @@ export async function wire(db: Db, opts: WireOptions) {
       return proof;
     },
     approvals: () => c.approvals.find().sort({ decidedAt: -1 }).toArray(),
-    async approve({ proofId, by }) {
+    async approve({ proofId, by, channel = "app" }) {
       // A parked incident waiting on this proof resumes; it records the approval itself.
       const changeId = await orchestrator.changeForProof(proofId);
       if (changeId) {
-        await orchestrator.decide(changeId, { decision: "approved", by, channel: "app" });
+        await orchestrator.decide(changeId, { decision: "approved", by, channel });
         const approval = await c.approvals.find({ proofId }).sort({ decidedAt: -1 }).limit(1).next();
         if (!approval) throw new HttpError(500, "approval was not recorded");
         return approval;
@@ -130,7 +131,7 @@ export async function wire(db: Db, opts: WireOptions) {
       if (proof.verdict !== "green") throw new HttpError(409, "only a green proof can be approved");
       const fix = (await c.proposedFixes.findOne({ _id: proof.fixId })) ?? (await c.fixes.findOne({ _id: proof.fixId }));
       if (!fix) throw new HttpError(404, `no fix ${proof.fixId}`);
-      const { approval, applied } = await approver.decide({ fix, proofId, decision: "approved", by, channel: "app" });
+      const { approval, applied } = await approver.decide({ fix, proofId, decision: "approved", by, channel });
       await remember({ ...fix, approvedBy: by, approvedAt: approval.decidedAt });
       await c.proposedFixes.deleteOne({ _id: fix._id });
       return { ...approval, applied };
@@ -141,6 +142,10 @@ export async function wire(db: Db, opts: WireOptions) {
     },
     incident: (changeId) => orchestrator.incident(changeId),
     decide: (changeId, decision) => orchestrator.decide(changeId, decision),
+    // Phone approve with a signed link (#299). Closed (501) until MEND_PHONE_LINK_KEY is set.
+    ...(env.MEND_PHONE_LINK_KEY && {
+      phoneApprove: phoneApprover({ key: env.MEND_PHONE_LINK_KEY, nonces: mongoNonces(db), approve: (i) => services.approve!(i) }),
+    }),
     // Slack's Approve/Reject buttons (#299). Closed (501) until SLACK_SIGNING_SECRET is set.
     ...(env.SLACK_SIGNING_SECRET && {
       slackInteractions: interactivityHandler({
