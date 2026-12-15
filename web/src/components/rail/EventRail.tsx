@@ -50,6 +50,7 @@ export function EventRail({ fixture = [] }: { fixture?: AtlasFrame[] }) {
   return (
     <aside className={styles.rail} aria-label="Atlas writes, live">
       <h2 className={styles.title}>Atlas writes</h2>
+      {!live && frames.length > 0 && <span className="ex">Example data</span>}
       {frames.length === 0 && <p className={styles.empty}>Waiting for the first write…</p>}
       {frames.map((f) => (
         <div className={styles.row} key={f.coll + f.id + f.op + f.at}>
