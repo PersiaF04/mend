@@ -16,6 +16,7 @@ import { productRouter } from "./routes/product.ts";
 import { enqueue, runOnce } from "./jobs.ts";
 import { EventHub } from "./sse.ts";
 import { mongoStore } from "./store.ts";
+import { stageRoutes } from "./stage.ts";
 import { vendorRoutes } from "./vendor.ts";
 import { wire } from "./wire.ts";
 
@@ -57,9 +58,10 @@ export async function createApi(db: Db, opts: ApiOptions) {
   const webhook = n8nWebhook({ db, env, log: opts.log, onBreak });
   // Mend's demo vendor (#637) is public like any vendor API; its admin toggle has its own token.
   const vendor = vendorRoutes({ db, env });
+  const stage = stageRoutes({ db, env });
   monitorDb(db.client);
   const handler = withServerTiming(async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
-    if (!(await webhook(req, res)) && !(await vendor(req, res))) await app(req, res);
+    if (!(await webhook(req, res)) && !(await vendor(req, res)) && !(await stage(req, res))) await app(req, res);
   });
   return { handler, wired };
 }
