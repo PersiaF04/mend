@@ -13,6 +13,7 @@ import type { StageTimings } from "../core/types.ts";
 import { caller } from "./caller.ts";
 import { workspaceScope } from "./scope.ts";
 import { liveChange } from "./vendor.ts";
+import { asApiError } from "./errors.ts";
 
 export interface StageStatus {
   workflowId: string | null;
@@ -150,7 +151,7 @@ export function stageRoutes(deps: { db: Db; env?: NodeJS.ProcessEnv; n8n?: Pick<
     const url = new URL(req.url ?? "/", "http://mend");
     if (url.pathname !== "/api/stage/status") return false;
     const reply = (status: number, body: unknown) =>
-      void res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(body));
+      void res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(asApiError(status, body)));
     if (req.method !== "GET") return reply(405, { error: "GET only" }), true;
     const who = caller(req, env.MEND_TRIGGER_TOKEN || undefined, env);
     if (!who) return reply(401, { error: "sign in first" }), true;

@@ -12,6 +12,7 @@ import { alertOnFailure, mongoAlertDeps } from "../notify/dispatch.ts";
 import { recordIngest } from "../obs/stages.ts";
 import { monitorDb, withServerTiming } from "../obs/timing.ts";
 import { createHandler } from "./app.ts";
+import { sendApiError } from "./errors.ts";
 import { n8nWebhook } from "./ingest.ts";
 import { metricsRoutes, recordRequests } from "./metrics.ts";
 import type { Logger } from "./log.ts";
@@ -76,10 +77,16 @@ export async function createApi(db: Db, opts: ApiOptions) {
   monitorDb(db.client);
   const handler = withServerTiming(async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     recordRequest(req, res);
-    if (await metrics(req, res)) return;
-    // The n8n webhook is served before the app, so ingest is limited here; the app limits everything else.
-    if (req.url?.startsWith("/api/ingest") && (await limit(req, res))) return void opts.log("warn", "rate limited", { path: req.url });
-    if (!(await webhook(req, res)) && !(await vendor(req, res)) && !(await stage(req, res))) await app(req, res);
+    try {
+      if (await metrics(req, res)) return;
+      // The n8n webhook is served before the app, so ingest is limited here; the app limits everything else.
+      if (req.url?.startsWith("/api/ingest") && (await limit(req, res))) return void opts.log("warn", "rate limited", { path: req.url });
+      if (!(await webhook(req, res)) && !(await vendor(req, res)) && !(await stage(req, res))) await app(req, res);
+    } catch (err) {
+      // Last resort (#858): a throw from a route served before the app's own catch is a JSON 500, not a crash.
+      opts.log("error", "unhandled", { method: req.method, path: req.url, error: (err as Error).message, stack: (err as Error).stack });
+      sendApiError(res, 500, "something went wrong on our side; try again in a moment");
+    }
   });
   return { handler, wired };
 }

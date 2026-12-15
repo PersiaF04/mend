@@ -6,6 +6,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Db } from "mongodb";
 import { record, scrape } from "../obs/metrics.ts";
+import { sendApiError } from "./errors.ts";
 import { hasToken } from "./caller.ts";
 
 /** Low-cardinality route label: the first two segments, e.g. /api/incidents. */
@@ -17,8 +18,8 @@ export function metricsRoutes(deps: { db: Db; env?: NodeJS.ProcessEnv }) {
     const path = new URL(req.url ?? "/", "http://mend").pathname;
     if (path !== "/api/metrics" || req.method !== "GET") return false;
     const token = env.MEND_METRICS_TOKEN || undefined;
-    if (!token) return void res.writeHead(404, { "content-type": "application/json" }).end('{"error":"no such route"}'), true;
-    if (!hasToken(req, token)) return void res.writeHead(401, { "content-type": "application/json", "www-authenticate": "Bearer" }).end('{"error":"bad metrics token"}'), true;
+    if (!token) return sendApiError(res, 404, "no API route for GET /api/metrics"), true;
+    if (!hasToken(req, token)) return sendApiError(res, 401, "bad metrics token", {}, { "www-authenticate": "Bearer" }), true;
     const body = await scrape(deps.db);
     res.writeHead(200, { "content-type": "text/plain; version=0.0.4; charset=utf-8", "cache-control": "no-store" }).end(body);
     return true;

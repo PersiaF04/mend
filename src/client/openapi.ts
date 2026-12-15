@@ -47,7 +47,7 @@ const SCHEMAS: Record<string, ZodType> = {
   ApprovalResponse: ApprovalResponseSchema,
   VendorChange: VendorChangeSchema,
   ShipChangeRequest: VendorChangeSchema.partial(),
-  Error: z.object({ error: z.string() }),
+  Error: z.object({ error: z.string(), message: z.string(), reqId: z.string().optional() }),
   Health: z.object({ ok: z.boolean(), error: z.string().optional() }),
   Version: z.object({ version: z.string(), sha: z.string() }),
   ShipResponse: z.object({ id: z.string() }),

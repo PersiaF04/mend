@@ -13,6 +13,7 @@ import { N8nRest } from "../adapters/n8n.ts";
 import { collections, COLLECTIONS } from "../core/db.ts";
 import type { VendorChange, Workflow } from "../core/types.ts";
 import { DEMO_WORKSPACE_ID } from "../product/demo.ts";
+import { asApiError } from "./errors.ts";
 
 export const VENDOR = "mend-demo-vendor";
 export const ADMIN_HEADER = "x-vendor-admin-token";
@@ -70,7 +71,7 @@ const AdminBody = z.object({ version: z.enum(["v1", "v2"]), n8nWorkflowId: z.str
 const same = (a: string, b: string) => Buffer.byteLength(a) === Buffer.byteLength(b) && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 function send(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { "content-type": "application/json", "x-mend-demo-vendor": "true", "cache-control": "no-store" });
-  res.end(JSON.stringify(body));
+  res.end(JSON.stringify(asApiError(status, body))); // errors as { error: code, message } (#858)
 }
 async function readJson(req: IncomingMessage): Promise<unknown> {
   let raw = "";
