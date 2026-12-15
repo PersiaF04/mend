@@ -4,11 +4,15 @@
  * then insert workflows, runs, the Basil change and the 2 past fixes with embeddings.
  */
 import type { Db } from "mongodb";
-import type { EmbeddingAdapter } from "../adapters/types.ts";
 import { COLLECTIONS, FIXES_SEARCH_INDEX, FIXES_VECTOR_INDEX, collections, ensureIndexes, waitForSearchIndexes } from "./db.ts";
 import { generateFixtures } from "./fixtures-runs.ts";
 
-export async function seed(db: Db, embedder: EmbeddingAdapter) {
+/** What seeding needs from an embedder; src/adapters' EmbeddingAdapter satisfies it (core imports no adapter). */
+export interface SeedEmbedder {
+  embed(texts: string[], inputType?: "document" | "query"): Promise<number[][]>;
+}
+
+export async function seed(db: Db, embedder: SeedEmbedder) {
   const indexes = await ensureIndexes(db);
   for (const name of Object.values(COLLECTIONS)) await db.collection(name).deleteMany({});
   const f = generateFixtures();

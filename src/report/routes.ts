@@ -3,7 +3,7 @@ import type { Db } from "mongodb";
 import type { Client } from "../core/types.ts";
 import { clientIn } from "../product/clients.ts";
 import { HttpError, sendJson } from "../product/http.ts";
-import type { Route } from "../server/routes/product.ts";
+import type { Route } from "../product/route.ts";
 import { loadReportData } from "./load.ts";
 import { buildMonthReport, monthOf, MonthSchema, type ReportModel } from "./model.ts";
 
