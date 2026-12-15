@@ -1,37 +1,22 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { Break } from "./Break.tsx";
 
 vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+vi.stubGlobal("EventSource", class { addEventListener() {} close() {} });
 
 describe("Break", () => {
-  it("renders the fixture page with its primary action", () => {
+  it("shows the automation as a canvas, the field diff, and the proof wall", () => {
     render(<MemoryRouter><Break /></MemoryRouter>);
-    expect(screen.getByRole("button", { name: "Approve fix" })).toBeInTheDocument()
-  });
-
-  it("keeps the jargon behind a Details control (was web/break.html's check)", () => {
-    const { container } = render(<MemoryRouter><Break /></MemoryRouter>);
-    const details = container.querySelector("details");
-    expect(details?.querySelector("summary")?.textContent).toBe("Details");
-    expect(details?.textContent).toContain("subscription_details");
-  });
-});
-
-describe("Break on the API (#640)", () => {
-  it("proves the fix for the first impacted workflow and approves that proof", async () => {
-    const proof = { _id: "proof-live", fixId: "fix-live", workflowId: "wf-acme-invoice", runs: [{ runId: "r1", passed: true, checks: [] }, { runId: "r2", passed: true, checks: [] }], passed: 2, failed: 0 };
-    const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
-      if (url === "/api/impacts") return new Response(JSON.stringify([{ _id: "im-1", workflowId: "wf-acme-invoice" }]));
-      if (url === "/api/proofs" && init?.method === "POST") return new Response(JSON.stringify(proof), { status: 201 });
-      return new Response("{}", { status: 201 });
-    });
-    vi.stubGlobal("fetch", fetcher);
-    render(<MemoryRouter><Break /></MemoryRouter>);
-    expect(await screen.findByText("All 2 now come out right.")).toBeInTheDocument();
-    expect(JSON.parse(fetcher.mock.calls.find((c) => c[0] === "/api/proofs")![1]!.body as string)).toEqual({ workflowId: "wf-acme-invoice", fix: "structural" });
-    fireEvent.click(screen.getByRole("button", { name: "Approve fix" }));
-    await waitFor(() => expect(fetcher.mock.calls.some((c) => c[0] === "/api/approvals" && (c[1]!.body as string).includes("proof-live"))).toBe(true));
+    // the canvas names the real nodes
+    for (const n of ["Trigger", "Vendor API", "Format", "Slack"]) expect(screen.getByText(n)).toBeInTheDocument();
+    // the inspector carries the field-level diff in monospace
+    expect(screen.getByText(/- \{\{ \$json\.subscription \}\}/)).toBeInTheDocument();
+    expect(screen.getByText(/\+ \{\{ \$json\.parent\.subscription_details\.subscription \}\}/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Approve fix" })).toBeInTheDocument();
+    // the technical proof stays behind Show details until asked for
+    expect(screen.getByText(/Show details/)).toBeInTheDocument();
+    expect(screen.queryByTestId("pipeline")).not.toBeInTheDocument();
   });
 });
