@@ -8,6 +8,7 @@ import { recordAudit } from "./audit.ts";
 import { newId, productCollections } from "./db.ts";
 import { cleanupRemovedMember } from "./lifecycle/members.ts";
 import { DEMO_USER } from "./demo.ts";
+import { seedSample } from "./sample.ts";
 import { HttpError, sendJson } from "./http.ts";
 
 const SwitchBody = z.object({ workspaceId: z.string().min(1) });
@@ -47,8 +48,12 @@ export const workspaceRoutes: Route[] = [
         throw err;
       }
       await members.insertOne({ _id: newId("m"), workspaceId: ws._id, userId: s.uid, login: s.login, role: "owner", joinedAt: ctx.now() });
-      await recordAudit(ctx.db, { workspaceId: ws._id, actor: s.uid, action: "create", target: { type: "workspace", id: ws._id } });
-      sendJson(ctx.res, 201, ws, { "set-cookie": switchTo(ctx, s.uid, s.login, ws._id) });
+      // Sample data (#855) is a nicety: if seeding fails the workspace still exists, so answer without counts.
+      const sample = body.sample
+        ? await seedSample(ctx.db, ws._id, ctx.now()).catch((err) => void console.error(JSON.stringify({ level: "warn", msg: "sample seed failed", error: (err as Error).message })))
+        : undefined;
+      await recordAudit(ctx.db, { workspaceId: ws._id, actor: s.uid, action: "create", target: { type: "workspace", id: ws._id }, ...(sample && { detail: { sample } }) });
+      sendJson(ctx.res, 201, { ...ws, ...(sample && { sample }) }, { "set-cookie": switchTo(ctx, s.uid, s.login, ws._id) });
     },
   ],
   [
