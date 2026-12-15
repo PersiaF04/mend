@@ -45,7 +45,7 @@ describe("Home", () => {
   it("shows what Mend checked today: numbers, ticking line, recent chips, collapsed healthy", () => {
     render(<MemoryRouter><Home /></MemoryRouter>);
     expect(screen.getByText(/runs checked today/)).toBeInTheDocument();
-    expect(screen.getByText(/outputs? checked · /)).toBeInTheDocument();
+    expect(screen.getByText(/outputs? checked ·/)).toBeInTheDocument();
     expect(screen.getByText("0 wrong")).toBeInTheDocument();
     expect(screen.getByText(/Last checked/)).toBeInTheDocument();
     expect(screen.getAllByText("output checked ✓")).toHaveLength(5); // demoWatch.recent chips

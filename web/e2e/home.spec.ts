@@ -96,9 +96,9 @@ test.describe("home — live events (#633)", () => {
     // The landed break leads the card.
     await expect(page.getByRole("heading", { name: /Order pings needs you/ })).toBeVisible({ timeout: 10000 });
     // Approve morphs the card's message to the fixed output.
-    await expect(page.getByText("Acme Ltd")).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText("Acme Ltd", { exact: true })).toBeVisible({ timeout: 10000 });
     // After the morph beat the settled card clears and the still-broken Order pings leads again.
-    await expect(page.getByRole("heading", { name: "Order pings" })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole("heading", { name: "Order pings", exact: true })).toBeVisible({ timeout: 10000 });
     // The live line ticks off real events.
     await expect(page.getByText(/checked (just now|\d+s ago)/)).toBeVisible();
   });
