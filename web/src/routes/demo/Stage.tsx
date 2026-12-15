@@ -118,7 +118,7 @@ export function Stage() {
   const cur = stepDone.indexOf(false) === -1 ? 7 : Math.min(stepDone.indexOf(false), 7);
   const secondary = [
     state === "live" ? "Watching every run" : "Connecting to live events…",
-    "Waiting for the judge to break it",
+    breakEvt ? `${breakEvt.name} broke it · ${new Date(breakEvt.at).toLocaleTimeString("en-GB")}` : "Waiting for the judge to break it",
     nextIn !== undefined ? `Next run in ${fmt(nextIn)}` : lastRun ? `Polling every 15s · last run ${lastRun}` : "Polling every 15s",
     "Waiting for the garbled post",
     proof ? `Proof ${proof.passed}/${proof.runs.length} · 0 messages sent` : "Proving the fix on past runs",
