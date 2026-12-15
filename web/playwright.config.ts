@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 
-// Product-page e2e specs run against the Vite dev server (serves /app.html;
+// Product-page e2e specs run against the Vite dev server (serves /index.html;
 // the specs rewrite document requests for client routes to it).
 export default defineConfig({
   testDir: "./e2e",
@@ -11,7 +11,7 @@ export default defineConfig({
   },
   webServer: {
     command: "npm run dev -- --port 4173 --strictPort",
-    url: "http://localhost:4173/app.html",
+    url: "http://localhost:4173/",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },
