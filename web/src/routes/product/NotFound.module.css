@@ -1,23 +1,81 @@
+/* 404 — centred dead end in the ErrorState shape: the torn edge on top,
+   a snapped-thread mark, then one primary and one ghost route back.
+   Buttons wrap and centre at 390px; both keep the 48px target. */
+
 .state {
   display: grid;
   justify-items: center;
   gap: 12px;
   padding: 64px 24px;
   text-align: center;
+  border-top: 3px solid var(--torn);
 }
-.title { font: 600 var(--fs-lg)/1.25 var(--sans); color: var(--ink); }
-.hint { font-size: var(--fs-sm); color: var(--ink-2); max-width: 44ch; }
-.action {
+
+.thread {
+  width: 120px;
+  height: 16px;
+  margin-bottom: 8px;
+}
+
+.title {
+  margin: 0;
+  font: 800 var(--fs-3xl)/1.1 var(--sans);
+  letter-spacing: -0.025em;
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+  max-width: 48ch;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+/* Same button recipes as the design: thread pill for the way home,
+   ghost for the page list. */
+.primary,
+.secondary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-top: 8px;
   padding: 14px 28px;
   min-height: 48px;
   font: 600 var(--fs-md)/1 var(--sans);
-  color: var(--ink);
-  text-decoration-line: none;
   border-radius: var(--r2);
+  text-decoration: none;
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    box-shadow var(--dur-hover),
+    filter var(--dur-hover);
+}
+
+.primary {
+  background: var(--thread);
+  color: var(--on-thread);
+  font-weight: 800;
+}
+
+.primary:hover {
+  filter: brightness(1.06);
+}
+
+.secondary {
+  color: var(--ink);
   box-shadow: inset 0 0 0 2px var(--rule);
 }
-.action:hover { box-shadow: inset 0 0 0 2px var(--ink-2); }
+
+.secondary:hover {
+  box-shadow: inset 0 0 0 2px var(--ink-2);
+}
+
+.primary:active,
+.secondary:active {
+  transform: scale(0.97);
+}
