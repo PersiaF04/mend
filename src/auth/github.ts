@@ -71,7 +71,7 @@ export const githubRoutes: Route[] = [
       const user = await githubUser(ctx, code);
       const uid = `github:${user.id}`;
       const [first] = await productCollections(ctx.db).members.find({ userId: uid }).sort({ joinedAt: 1 }).limit(1).toArray();
-      redirect(ctx, first ? "/" : "/onboarding", [
+      redirect(ctx, first ? "/" : "/onboarding/workspace", [
         cookieHeader(STATE, "", 0),
         issueSession({ uid, login: user.login, ws: first?.workspaceId ?? "" }, secret),
       ]);

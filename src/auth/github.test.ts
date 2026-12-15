@@ -37,7 +37,7 @@ test("GitHub OAuth: start sets a state cookie, callback checks it and signs in",
     assert.equal((await p.call("GET", `/api/auth/github/callback?code=bad&state=${state}`, undefined, start.cookie)).status, 502);
     const done = await p.call("GET", `/api/auth/github/callback?code=good&state=${state}`, undefined, start.cookie);
     assert.equal(done.status, 302);
-    assert.equal(done.location, "/onboarding", "a new user has no workspace yet");
+    assert.equal(done.location, "/onboarding/workspace", "a new user has no workspace yet: straight to creating one (/onboarding has no page)");
     assert.ok(done.cookies.includes("mend_oauth_state="), "the state cookie is cleared");
     const me = await p.call("GET", "/api/me", undefined, done.cookie);
     assert.deepEqual([me.json.user.id, me.json.user.login, me.json.workspace], ["github:42", "persia", null]);
