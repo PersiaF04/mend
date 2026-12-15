@@ -74,7 +74,11 @@ export function App() {
         Skip to content
       </a>
       <header className={styles.bar}>
-        <NavLink to="/" className={styles.logo}>
+        <NavLink to="/" className={styles.logo} aria-label="Mend home">
+          <svg viewBox="0 0 30 30" aria-hidden="true" className={styles.logoMark}>
+            <path d="M3 15h24" stroke="oklch(85% 0.03 255)" strokeWidth="4" strokeLinecap="round" />
+            <path d="M9 9l4 12M15 9l4 12" stroke="oklch(85% 0.15 82)" strokeWidth="3" strokeLinecap="round" />
+          </svg>
           Mend
         </NavLink>
         <nav className={styles.nav} aria-label="Product">
