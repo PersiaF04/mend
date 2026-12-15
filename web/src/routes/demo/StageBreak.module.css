@@ -67,3 +67,32 @@
   cursor: pointer;
   min-height: 44px;
 }
+
+/* Optional first name — rides to the server so the board can say who broke it. */
+.who {
+  display: grid;
+  gap: 8px;
+  font: 600 var(--fs-sm)/1.4 var(--sans);
+  color: var(--ink-2);
+  text-align: left;
+}
+.opt {
+  font-weight: 400;
+}
+.name {
+  font: 600 var(--fs-lg)/1 var(--sans);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--r2);
+  padding: 14px 16px;
+}
+.name:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.fieldsDone {
+  font: 600 var(--fs-sm)/1.4 var(--mono);
+  color: var(--ink-2);
+  margin: -8px 0 16px;
+}
