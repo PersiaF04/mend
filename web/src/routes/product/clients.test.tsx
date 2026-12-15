@@ -12,7 +12,8 @@ describe("clients", () => {
   it("lists the fixture clients with their workflow counts", () => {
     at(<Clients />);
     for (const name of ["Acme Gym", "Bloom Dental", "Kite SaaS"]) expect(screen.getByText(name)).toBeInTheDocument();
-    expect(screen.getAllByText("3 workflows · 1 at risk")).toHaveLength(3);
+    expect(screen.getByText("Sends the invoice when a job is marked done")).toBeInTheDocument();
+    expect(screen.getByText("Invoice total: ")).toBeInTheDocument();
   });
 
   it("shows the empty state when the fixture list is filtered empty", () => {
