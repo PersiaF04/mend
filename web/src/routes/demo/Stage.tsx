@@ -207,7 +207,7 @@ export function Stage() {
   return (
     <section className={styles.page}>
       <header className={styles.heroWrap}>
-        <p className={styles.fresh}>{lost ? "No heartbeat" : `Updated ${Math.round(silentFor / 1000)}s ago`}</p>
+        <p className={`${styles.fresh} ${lost ? styles.freshLost : ""}`}>{lost ? "No heartbeat" : `Updated ${Math.round(silentFor / 1000)}s ago`}</p>
         <h1 className={`${styles.hero} ${lost ? styles.heroLost : styles[`hero_${hero.tone}`]}`}>
           {lost ? `Connection lost · last: ${hero.label}` : hero.label}
         </h1>
@@ -269,9 +269,11 @@ export function Stage() {
         </div>
       </div>
 
-      <aside className={styles.rail} aria-label="Every write Atlas makes, live">
+      {/* EventRail renders its own labelled aside — a second one here would
+          double the landmark. */}
+      <div className={styles.rail}>
         <EventRail />
-      </aside>
+      </div>
     </section>
   );
 }
