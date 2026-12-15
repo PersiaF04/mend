@@ -8,6 +8,7 @@ import type { Db } from "mongodb";
 import type { EmbeddingAdapter } from "../adapters/types.ts";
 import { COLLECTIONS, collections, ensureIndexes } from "../core/db.ts";
 import { generateFixtures } from "../core/fixtures-runs.ts";
+import { assertShapeOnly } from "../memory/shape.ts";
 import { DEMO_WORKSPACE_ID } from "../product/demo.ts";
 import { seedDemoProduct } from "../product/seed.ts";
 
@@ -28,6 +29,7 @@ export async function resetDemo(db: Db, embedder: Pick<EmbeddingAdapter, "embed"
   const started = now();
   const { search } = await ensureIndexes(db);
   const f = generateFixtures();
+  for (const x of f.fixes) assertShapeOnly(x.searchText, `${x._id} searchText`); // seeded memory embeds shape only (#729)
   const tag = <T extends object>(d: T) => ({ ...d, workspaceId: DEMO_WORKSPACE_ID });
   const c = collections(db);
   const wfIds = f.workflows.map((w) => w._id);

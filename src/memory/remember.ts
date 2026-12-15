@@ -8,6 +8,7 @@ import { FIXES_SEARCH_INDEX, FIXES_VECTOR_INDEX } from "../core/db.ts";
 import type { Fix } from "../core/types.ts";
 import { DEMO_WORKSPACE_ID } from "../product/demo.ts";
 import type { Embedder } from "./similar.ts";
+import { shapeOnly } from "./shape.ts";
 
 export interface RememberOptions {
   fixes: Collection<Fix>;
@@ -20,9 +21,11 @@ export async function rememberFix(
   fix: Omit<Fix, "embedding">,
   opts: RememberOptions,
 ): Promise<{ fix: Fix; waitedMs: number }> {
-  const [embedding] = await opts.embedder.embed([fix.searchText], "document");
+  // The guard at the one write into memory (#729): only the shape of a break is embedded and stored, never payload values.
+  const searchText = shapeOnly(fix.searchText);
+  const [embedding] = await opts.embedder.embed([searchText], "document");
   // Only approved fixes are remembered; stamp what the eligibility pre-filter checks (#707). Unstamped is the demo's (#291).
-  const stored: Fix = { ...fix, workspaceId: fix.workspaceId ?? DEMO_WORKSPACE_ID, approved: true, rolledBack: false, memory: "procedural", embedding: embedding! };
+  const stored: Fix = { ...fix, searchText, workspaceId: fix.workspaceId ?? DEMO_WORKSPACE_ID, approved: true, rolledBack: false, memory: "procedural", embedding: embedding! };
   await opts.fixes.insertOne(stored);
   const waitedMs = await waitUntilSearchable(stored, opts);
   return { fix: stored, waitedMs };

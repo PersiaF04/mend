@@ -11,6 +11,7 @@ import {
   ranksFromScoreDetails, semanticPipeline, withoutPreFilter, type Document, type Eligibility, type LexicalQuery, type SemanticQuery,
 } from "./pipelines.ts";
 import { DEFAULT_WEIGHTS, explain, fuse, scoreDetails, type PipelineName, type ScoreDetails, type Weights } from "./rrf.ts";
+import { shapeOnly } from "./shape.ts";
 
 /** Anything that embeds like Voyage: the real VoyageEmbedder or lane 0's FakeVoyage. */
 export interface Embedder {
@@ -74,9 +75,9 @@ export interface SimilarResult {
 
 const HIDE = ["embedding"];
 
-/** The text both search and embedding see: what broke, where, and whose API. */
+/** The text both search and embedding see: what broke, where, and whose API. Payload values become placeholders (#729). */
 export function failureQuery(f: Pick<Failure, "message" | "fieldPath" | "vendor">): string {
-  return [f.message, f.fieldPath, f.vendor].filter(Boolean).join(" ");
+  return shapeOnly([f.message, f.fieldPath, f.vendor].filter(Boolean).join(" "));
 }
 
 /** Runs each aggregate; while an index predates the pre-filter's fields, runs it unfiltered and drops ineligible rows here (#707). */
