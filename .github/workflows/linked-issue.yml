@@ -9,6 +9,11 @@ on:
   pull_request:
     types: [opened, edited, reopened, synchronize, closed]
 
+# The close run gets its own group, so a late edit can't cancel the merge's close.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}-${{ github.event.action == 'closed' && 'close' || 'check' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   issues: write
   pull-requests: read
