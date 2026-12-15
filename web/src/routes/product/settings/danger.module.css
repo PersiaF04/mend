@@ -97,7 +97,9 @@
 }
 
 .exportLink {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   margin-top: 12px;
   color: var(--ink);
 }
