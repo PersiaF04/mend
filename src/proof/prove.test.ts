@@ -60,3 +60,18 @@ test("storeProof writes to proofs", async () => {
   await storeProof(db, proof);
   assert.equal(written[0], proof);
 });
+
+test("#487: a second field concatenating the removed read is caught after a partial fix", () => {
+  const withKey = structuredClone(original);
+  const assigns = (withKey.nodes[1]!.parameters as { assignments: { assignments: object[] } }).assignments.assignments;
+  assigns.push({ id: "c", name: "renewalKey", value: "={{ 'renew-' + $json.body.data.object.subscription }}", type: "string" });
+  const partial = structuredClone(withKey);
+  (partial.nodes[1]!.parameters as { assignments: { assignments: { value: string }[] } }).assignments.assignments[1]!.value =
+    "={{ $json.body.data.object.parent?.subscription_details?.subscription }}";
+  const fix = { _id: "partial", workflowId: "wf-acme", patches: [{ node: "Map invoice to deal", before: "", after: "" }], patchedDefinition: partial };
+  const proof = prove({ fix, original: withKey, change, runs });
+  assert.deepEqual([proof.passed, proof.failed, proof.verdict], [9, 41, "red"]);
+  const failed = proof.runs[0]!.checks.find((c) => !c.passed)!;
+  assert.equal(failed.name, "renewalKey is set when body.data.object.parent.type is subscription_details");
+  assert.match(failed.detail!, /renewalKey is "renew-undefined"/);
+});

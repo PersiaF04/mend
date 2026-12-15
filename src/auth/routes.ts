@@ -1,4 +1,7 @@
 /** Sign-in routes (#149): who am I, the demo workspace, sign out. GitHub OAuth is in github.ts. */
+import { FakeVoyage } from "../adapters/fakes.ts";
+import { voyageFromEnv } from "../adapters/voyage.ts";
+import { ensureDemoPipeline } from "../demo/reset.ts";
 import type { Route } from "../product/route.ts";
 import { productCollections } from "../product/db.ts";
 import { DEMO_USER } from "../product/demo.ts";
@@ -33,6 +36,9 @@ export const authRoutes: Route[] = [
       if (env.MEND_DEMO_SIGNIN === "0") return sendJson(res, 404, { error: { code: "demo_disabled", message: "demo sign-in is off" } });
       const secret = sessionSecret(env);
       const ws = await seedDemoProduct(db, env);
+      // Workflows, runs and the Stripe change, once per fresh Atlas; never blocks the sign-in.
+      await ensureDemoPipeline(db, voyageFromEnv(env) ?? new FakeVoyage()).catch((err: Error) =>
+        console.error(JSON.stringify({ level: "warn", msg: "demo pipeline seed failed", error: err.message })));
       const cookie = issueSession({ uid: DEMO_USER, login: "demo", ws: ws._id }, secret, DEMO_TTL);
       sendJson(res, 200, { workspace: ws }, { "set-cookie": cookie });
     },

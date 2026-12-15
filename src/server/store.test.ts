@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { connect } from "../core/db.ts";
 import { BASIL } from "../core/fixtures-runs.ts";
+import { DEMO_WORKSPACE_ID } from "../product/demo.ts";
 import { mongoStore, resolveChange } from "./store.ts";
 
 test("resolveChange fills a partial body from the known change", () => {
@@ -32,6 +33,16 @@ test("mongoStore ships, re-ships and filters impacts", { skip: !uri && "MONGODB_
     assert.equal((await store.impacts({ changeId: BASIL._id })).length, 1);
     assert.equal((await store.impacts()).length, 2);
     assert.equal(await store.failure("nope"), null);
+    // #291: a session reads only its workspace; the demo also owns unstamped documents.
+    await db.collection("workflows").insertMany([{ _id: "wf-a", workspaceId: "ws-a" }, { _id: "wf-b", workspaceId: "ws-b" }] as never[]);
+    await db.collection("failures").insertOne({ _id: "f-b", workspaceId: "ws-b" } as never);
+    await db.collection("proofs").insertOne({ _id: "p-b", workspaceId: "ws-b" } as never);
+    assert.deepEqual((await store.workflows("ws-a")).map((w) => (w as { _id: string })._id), ["wf-a"]);
+    assert.equal(await store.failure("f-b", "ws-a"), null);
+    assert.equal(await store.proof("p-b", "ws-a"), null);
+    assert.ok(await store.proof("p-b", "ws-b"));
+    assert.equal((await store.impacts({ ws: "ws-a" })).length, 0);
+    assert.equal((await store.impacts({ changeId: BASIL._id, ws: DEMO_WORKSPACE_ID })).length, 1);
   } finally {
     await db.dropDatabase().catch(() => {});
     await client.close();

@@ -1,0 +1,114 @@
+/* #666 — Mend's work as a live evidence timeline. Motion only when a real
+   event lands; every row expands to its raw payload. */
+.track {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: relative;
+}
+.track::before {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  background: var(--rule);
+}
+.row {
+  position: relative;
+  padding: 0 0 18px 32px;
+}
+.row:last-child {
+  padding-bottom: 0;
+}
+.head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 600 var(--fs-md)/1.3 var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.head::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 4px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ink-2);
+  border: 3px solid var(--ground);
+}
+.done .head::before {
+  background: var(--held);
+}
+.live .head::before {
+  background: var(--thread);
+}
+.pending {
+  opacity: 0.55;
+}
+.pending .head {
+  cursor: default;
+}
+.label {
+  flex: 1;
+}
+.time {
+  font: 400 var(--fs-xs)/1 var(--mono);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.caret {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  transition: transform var(--dur-hover) var(--ease-out);
+}
+.head[aria-expanded="true"] .caret {
+  transform: rotate(180deg);
+}
+.raw {
+  margin: 10px 0 0;
+  padding: 12px 14px;
+  background: var(--sunk);
+  border-radius: var(--r2);
+  font: 400 var(--fs-xs)/1.5 var(--mono);
+  color: var(--ink-2);
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.stopwatch {
+  font: 600 var(--fs-xs)/1 var(--mono);
+  color: var(--thread);
+  font-variant-numeric: tabular-nums;
+  padding: 3px 8px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r1);
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.fresh {
+  animation: land var(--dur-land, 420ms) var(--ease-out) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fresh {
+    animation: none;
+  }
+  .caret {
+    transition: none;
+  }
+}

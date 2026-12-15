@@ -17,7 +17,7 @@
 }
 .tally div {
   background: var(--sunk);
-  border-radius: var(--r3);
+  border-radius: var(--r2);
   padding: 16px 24px;
   min-width: 150px;
 }
@@ -53,9 +53,14 @@
 }
 .need {
   background: var(--surface);
-  border-radius: var(--r3);
+  border-radius: var(--r2);
   padding: 24px;
   box-shadow: inset 4px 0 0 var(--torn);
+}
+.title {
+  font: 800 var(--fs-2xl)/1.2 var(--sans);
+  letter-spacing: -0.01em;
+  margin: 0;
 }
 .what {
   margin: 8px 0 16px;
@@ -81,7 +86,7 @@
 .calm {
   list-style: none;
   background: var(--sunk);
-  border-radius: var(--r3);
+  border-radius: var(--r2);
   padding: 8px 24px;
 }
 .calm li {
@@ -110,6 +115,14 @@
   color: var(--ink-2);
   margin-top: 12px;
 }
+.meta {
+  font: 400 var(--fs-sm)/1.4 var(--sans);
+  color: var(--ink-2);
+  margin: 0 0 24px;
+}
+.meta :global(.ex) {
+  margin-left: 8px;
+}
 @media (min-width: 1100px) {
   .h1 {
     font-size: var(--fs-5xl);
@@ -133,6 +146,9 @@
   .h1 {
     font-size: var(--fs-3xl);
   }
+  .title {
+    font-size: var(--fs-lg);
+  }
   .tally b {
     font-size: var(--fs-3xl);
   }
@@ -145,5 +161,67 @@
   }
   .row :global(.btn) {
     width: 100%;
+  }
+}
+
+/* #633 — live home: motion only where it carries meaning. */
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.liveDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink-2);
+}
+.live.on .liveDot {
+  background: var(--held);
+}
+
+/* A break lands: the card slides up into place. */
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.land {
+  animation: land var(--dur-land) var(--ease-out) backwards;
+}
+
+/* The broken field pulses once — the thing that just went wrong. */
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.pulse {
+  animation: pulse var(--dur-pulse) var(--ease-out) 1;
+}
+
+/* Approve morphs the broken message into the fixed one (bad → good). */
+:global(.msg .say) span {
+  transition: background var(--dur-morph) var(--ease-out), box-shadow var(--dur-morph) var(--ease-out);
+}
+
+/* A settled card joins the healthy list with the same land. */
+.settle {
+  animation: land var(--dur-land) var(--ease-out) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .land,
+  .pulse,
+  .settle {
+    animation: none;
+  }
+  :global(.msg .say) span {
+    transition: none;
   }
 }

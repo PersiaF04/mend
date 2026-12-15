@@ -55,6 +55,27 @@ test("#204: anonymous reads are refused, and a forged cookie is not a session", 
     assert.equal((await fetch(`${base}/api/workflows`, { headers: { cookie: forged } })).status, 401);
   }));
 
+test("#291: pipeline reads are scoped to the session's workspace; the token reads all", () => {
+  const owned: Record<string, string> = { "wf-a": "ws-a", "f-b": "ws-b", "p-b": "ws-b" };
+  const mine = (id: string, ws?: string) => (ws === undefined || owned[id] === ws ? { id } : null);
+  const scoped: ApiStore = {
+    ...store,
+    workflows: async (ws) => Object.keys(owned).filter((id) => id.startsWith("wf-") && mine(id, ws)).map((id) => ({ id })),
+    impacts: async (f) => [{ ws: f?.ws ?? "all" }],
+    failure: async (id, ws) => mine(id, ws),
+    proof: async (id, ws) => mine(id, ws),
+  };
+  return withServer(async (base) => {
+    const cookie = issueSession({ uid: "u-a", login: "a", ws: "ws-a" }, env.MEND_SESSION_SECRET).split(";")[0]!;
+    const get = (path: string, headers: Record<string, string> = { cookie }) => fetch(base + path, { headers });
+    assert.deepEqual(await (await get("/api/workflows")).json(), [{ id: "wf-a" }]);
+    assert.deepEqual(await (await get("/api/impacts")).json(), [{ ws: "ws-a" }]);
+    assert.equal((await get("/api/failures/f-b")).status, 404);
+    assert.equal((await get("/api/proofs/p-b")).status, 404);
+    assert.equal((await get("/api/proofs/p-b", auth)).status, 200);
+  }, { store: scoped });
+});
+
 test("#204: CORS echoes only the configured origin, never *", async () => {
   await withServer(async (base) => {
     const res = await fetch(`${base}/api/workflows`, { headers: { ...auth, origin: "https://evil.example" } });

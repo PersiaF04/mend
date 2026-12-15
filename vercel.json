@@ -19,7 +19,6 @@
       "includeFiles": "VERSION"
     }
   },
-  "ignoreCommand": "echo \"$VERCEL_GIT_COMMIT_MESSAGE\" | grep -q '\\[deploy\\]' && exit 1 || exit 0",
   "git": {
     "deploymentEnabled": {
       "main": true,
@@ -52,11 +51,7 @@
     },
     {
       "source": "/:path((?!api/|assets/|healthz|readyz).*)",
-      "destination": "/app.html"
-    },
-    {
-      "source": "/",
-      "destination": "/app.html"
+      "destination": "/"
     }
   ],
   "headers": [

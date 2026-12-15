@@ -3,12 +3,16 @@
  * Export and delete both walk this list, so a new collection is covered by adding it here.
  */
 import type { Db, Document, Filter } from "mongodb";
+import { workspaceThreadPrefix } from "../../agent/thread.ts";
 import { COLLECTIONS } from "../../core/db.ts";
 import { PRODUCT } from "../db.ts";
 
 export interface Scoped { name: string; filter: (ws: string) => Filter<Document> }
 
 const byField = (name: string, field = "workspaceId"): Scoped => ({ name, filter: (ws) => ({ [field]: ws }) });
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** LangGraph agent state (MongoDBSaver), found by the workspace prefix on its thread id (#485). */
+const byThread = (name: string): Scoped => ({ name, filter: (ws) => ({ thread_id: { $regex: `^${escape(workspaceThreadPrefix(ws))}` } }) });
 
 /** `vendor_changes` is shared vendor knowledge, not workspace data, so it is not listed. */
 export const SCOPED: readonly Scoped[] = [
@@ -29,6 +33,8 @@ export const SCOPED: readonly Scoped[] = [
   byField("run_daily", "meta.workspaceId"), // 90-day history (src/history)
   byField("past_changes"),
   byField("incidents"),
+  byThread("checkpoints"),
+  byThread("checkpoint_writes"),
 ];
 
 const SECRET_KEY = /secret|token|password|passwd|api[_-]?key|authorization|cookie|credential/i;

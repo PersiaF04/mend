@@ -1,9 +1,11 @@
 import { Link, useSearchParams } from "react-router-dom";
 import type { Client, Workflow } from "@core/types";
+import { useClients, useImpacts, useWorkflows } from "../../lib/hooks.ts";
+import { useLive } from "../../lib/useEvents.ts";
 import { ClientDetail } from "./client-detail.tsx";
 import styles from "./clients.module.css";
 
-// TODO: wire GET /api/clients
+// Fixtures, shown only when the API is unreachable (#640); live reads come from the hooks.
 const CLIENTS: Client[] = [
   { _id: "cl-acme", workspaceId: "ws-northlight", name: "Acme Gym", contactEmail: "sam@acmegym.co", reportEmail: "reports@northlight.agency", createdAt: new Date("2026-01-05") },
   { _id: "cl-bloom", workspaceId: "ws-northlight", name: "Bloom Dental", contactEmail: "pat@bloomdental.co", createdAt: new Date("2026-01-12") },
@@ -24,48 +26,127 @@ const WORKFLOWS: Workflow[] = [
 /** Workflows a landed vendor change will break — fixture for now. */
 const AT_RISK: ReadonlySet<string> = new Set(["wf-acme-invoice", "wf-bloom-plan", "wf-kite-mrr"]);
 
-/** One card per client; exported so tests can pass filtered fixtures. */
-export function ClientList({ clients, workflows }: { clients: Client[]; workflows: Workflow[] }) {
+/** What each automation does for the client, in their words (#603). */
+const SAYS: Record<string, string> = {
+  "wf-acme-invoice": "Sends the invoice when a job is marked done",
+  "wf-acme-renewal": "Texts members before their renewal lapses",
+  "wf-acme-churn": "Flags members who have stopped coming in",
+  "wf-bloom-plan": "Copies each treatment plan into Xero",
+  "wf-bloom-sms": "Texts patients the day before they come in",
+  "wf-bloom-review": "Asks for a review after a visit",
+  "wf-kite-mrr": "Posts the month's MRR into the board sheet",
+  "wf-kite-dunning": "Retries a failed card and emails the account",
+  "wf-kite-trial": "Pings the team when a trial signs up",
+};
+const LAST_RAN: Record<string, string> = {
+  "wf-acme-invoice": "8:00 am", "wf-acme-renewal": "6:12 pm", "wf-acme-churn": "7:41 am",
+  "wf-bloom-plan": "8:00 am", "wf-bloom-sms": "6:58 pm", "wf-bloom-review": "5:20 pm",
+  "wf-kite-mrr": "9:00 am", "wf-kite-dunning": "7:15 am", "wf-kite-trial": "4 minutes ago",
+};
+
+/** The message the team actually saw, inline where it broke (#603). */
+const BROKEN: Record<string, { where: string; text: string; bad: string }> = {
+  "wf-acme-invoice": { where: "Slack #billing", text: "Invoice total: ", bad: "undefined" },
+  "wf-bloom-plan": { where: "Xero", text: "Plan total: ", bad: "null" },
+  "wf-kite-mrr": { where: "the board sheet", text: "MRR: ", bad: "NaN" },
+};
+
+export const PLATFORM: Record<Workflow["platform"], string> = { n8n: "n8n", make: "Make", zapier: "Zapier" };
+
+/** One automation: its platform's mark, what it does in the client's words, last ran, health. */
+export function Automation({ w, risky }: { w: Workflow; risky: boolean }) {
+  return (
+    <li className={styles.auto}>
+      <span className={styles["mark_" + w.platform]}>{PLATFORM[w.platform]}</span>
+      <span className={styles.autoWhat}>{SAYS[w._id] ?? w.name}</span>
+      <span className={styles.autoMeta}>
+        Last ran {LAST_RAN[w._id] ?? "today"} · <b className={risky ? styles.tornTxt : styles.heldTxt}>{risky ? "Needs fixing" : "Healthy"}</b>
+      </span>
+    </li>
+  );
+}
+
+/** One client; the one that needs you gets the message the team saw and the fix button. */
+export function ClientList({ clients, workflows, atRisk = AT_RISK }: { clients: Client[]; workflows: Workflow[]; atRisk?: ReadonlySet<string> }) {
   if (clients.length === 0)
     return (
       <p className={styles.empty}>
         No clients yet — <Link to="/onboarding/client">add your first client</Link>
       </p>
     );
+  const forClient = (c: Client) => workflows.filter((w) => w.client === c.name);
+  const needing = clients.filter((c) => forClient(c).some((w) => atRisk.has(w._id)));
+  const calm = clients.filter((c) => !needing.includes(c));
   return (
-    <ul className={styles.list}>
-      {clients.map((c) => {
-        const wfs = workflows.filter((w) => w.client === c.name);
-        const risk = wfs.filter((w) => AT_RISK.has(w._id)).length;
+    <>
+      {needing.map((c, idx) => {
+        const wfs = forClient(c);
+        const brokeWf = wfs.find((w) => BROKEN[w._id]);
+        const broke = brokeWf ? BROKEN[brokeWf._id] : undefined;
         return (
-          <li key={c._id}>
-            <Link className={styles.card} to={`/clients?id=${c._id}`}>
-              <span className={styles.cardName}>{c.name}</span>
-              <span className={styles.cardMeta}>
-                {wfs.length} workflows · {risk} at risk
-              </span>
-            </Link>
-          </li>
+          <article key={c._id} className={styles.need}>
+            <h2 className={styles.needName}>
+              <Link className={styles.nameLink} to={`/clients?id=${c._id}`}>{c.name}</Link>
+            </h2>
+            <p className={styles.needWhat}>
+              1 automation broke{wfs.length > 1 ? ` — the other ${wfs.length - 1} ran fine` : ""}.
+              {broke && ` It has sent this in ${broke.where} since Tuesday:`}
+            </p>
+            {broke && (
+              <div className={styles.msg} role="img" aria-label={`Message from ${broke.where}: ${broke.text}${broke.bad}`}>
+                <span className={styles.av} aria-hidden="true">{c.name[0]}</span>
+                <p className={styles.who}>{broke.where} <small>Today 8:00 am</small></p>
+                <p className={styles.say}>{broke.text}<span className={styles.badTxt}>{broke.bad}</span></p>
+              </div>
+            )}
+            <div className={styles.actions}>
+              <Link className={idx === 0 ? styles.primary : styles.quiet} {...(idx === 0 ? { "data-primary": true } : {})} to="/approve">See the fix</Link>
+              <p className={styles.note}>Already tested on 20 past invoices.</p>
+            </div>
+            <ul className={styles.autos}>
+              {wfs.map((w) => <Automation key={w._id} w={w} risky={atRisk.has(w._id)} />)}
+            </ul>
+          </article>
         );
       })}
-    </ul>
+      {calm.length > 0 && <h2 className={styles.calmTitle}>Everyone else is fine</h2>}
+      {calm.map((c) => (
+        <section key={c._id} className={styles.clientBlock} aria-label={c.name}>
+          <h3 className={styles.calmName}>
+            <Link className={styles.nameLink} to={`/clients?id=${c._id}`}>{c.name}</Link>
+          </h3>
+          <ul className={styles.autos}>
+            {forClient(c).map((w) => <Automation key={w._id} w={w} risky={atRisk.has(w._id)} />)}
+          </ul>
+        </section>
+      ))}
+    </>
   );
 }
 
 export function Clients() {
   const [params] = useSearchParams();
-  const client = CLIENTS.find((c) => c._id === params.get("id"));
+  const { data: clients, state } = useClients(CLIENTS);
+  const { data: workflows, state: wfState } = useWorkflows(WORKFLOWS);
+  const { data: impacts, state: impactState, reload } = useImpacts([]);
+  useLive(reload);
+  const atRisk: ReadonlySet<string> = impactState === "live" ? new Set(impacts.map((i) => i.workflowId)) : AT_RISK;
+  const example = state === "fixture" || wfState === "fixture";
+  const client = clients.find((c) => c._id === params.get("id"));
   if (client)
-    return <ClientDetail client={client} workflows={WORKFLOWS.filter((w) => w.client === client.name)} atRisk={AT_RISK} />;
+    return <ClientDetail client={client} workflows={workflows.filter((w) => w.client === client.name)} atRisk={atRisk} />;
   return (
     <section>
       <header className={styles.head}>
-        <h1 className={styles.title}>Clients</h1>
-        <Link className={styles.primary} to="/onboarding/client">
-          Add a client
-        </Link>
+        <div>
+          <h1 className={styles.title}>Clients</h1>
+          <p className={styles.lede}>
+            Who Mend looks after, and what each of their automations is doing.{example ? <> <span className={styles.ex}>Example data</span></> : null}
+          </p>
+        </div>
+        <Link className={styles.textlink} to="/onboarding/client">Add a client</Link>
       </header>
-      <ClientList clients={CLIENTS} workflows={WORKFLOWS} />
+      <ClientList clients={clients} workflows={workflows} atRisk={atRisk} />
     </section>
   );
 }

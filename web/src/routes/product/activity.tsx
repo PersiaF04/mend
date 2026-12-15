@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { AuditEvent } from "@core/types";
+import { apiGet } from "../../lib/api.ts";
+import { useAudit } from "../../lib/hooks.ts";
 import styles from "./activity.module.css";
 
 export const PAGE_SIZE = 8;
@@ -61,27 +63,73 @@ const summary = (e: AuditEvent) =>
 
 const sorted = [...EVENTS].sort((a, b) => b.at.getTime() - a.at.getTime());
 
+type AuditPage = { events: AuditEvent[]; nextCursor: string | null };
+
+/** API events arrive with ISO strings; the fixture already holds Date objects. */
+const norm = (e: AuditEvent) => ({ ...e, at: e.at instanceof Date ? e.at : new Date(e.at) });
+const dayName = (d: Date) => d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+const auto = (e: AuditEvent) => (typeof e.detail?.automation === "string" ? e.detail.automation : null);
+
 export function Activity() {
+  const { data, state } = useAudit(EVENTS);
   const [shown, setShown] = useState(PAGE_SIZE);
-  const rows = sorted.slice(0, shown);
-  const done = shown >= sorted.length;
+  const [extra, setExtra] = useState<AuditEvent[]>([]);
+  // undefined until the user has paged — before that, the first response's cursor rules.
+  const [cursor, setCursor] = useState<string | null | undefined>(undefined);
+  const live = state === "live";
+  const nextCursor = cursor === undefined ? data.nextCursor : cursor;
+  const fetched = data.events.length + extra.length;
+  const done = live ? nextCursor === null && shown >= fetched : shown >= sorted.length;
+  const rows = [...data.events.map(norm), ...extra]
+    .sort((a, b) => b.at.getTime() - a.at.getTime())
+    .slice(0, shown);
+
+  async function loadMore() {
+    if (live && nextCursor) {
+      const page = await apiGet<AuditPage>(`/api/audit?cursor=${encodeURIComponent(nextCursor)}`).catch(() => null);
+      if (page) {
+        setExtra((xs) => [...xs, ...page.events.map(norm)]);
+        setCursor(page.nextCursor);
+      }
+    }
+    setShown((n) => n + PAGE_SIZE);
+  }
+
+  const groups: { day: string; items: AuditEvent[] }[] = [];
+  for (const e of rows) {
+    const day = dayName(e.at);
+    const last = groups[groups.length - 1];
+    if (last?.day === day) last.items.push(e);
+    else groups.push({ day, items: [e] });
+  }
 
   return (
     <section className={styles.page}>
       <h1 className={styles.title}>Activity</h1>
       <p className={styles.lede}>everything Mend did, in order</p>
       <ol className={styles.list}>
-        {rows.map((e) => (
-          <li className={styles.row} key={e._id}>
-            <span className={styles.actor}>{actorName(e.actor)}</span> {summary(e)}{" "}
-            <span aria-hidden="true">·</span> <time dateTime={e.at.toISOString()}>{timeOf(e.at)}</time>
-          </li>
+        {groups.map((g) => (
+          <Fragment key={g.day}>
+            <li role="presentation" className={styles.day}>
+              {g.day}
+            </li>
+            {g.items.map((e) => (
+              <li className={styles.item} key={e._id}>
+                <span className={`${styles.dot} ${e.actor === "system" ? styles.mend : styles.person}`} aria-hidden="true" />
+                <span className={styles.body}>
+                  <strong>{actorName(e.actor)}</strong> {summary(e)} {auto(e) ? <span className={styles.auto}>{auto(e)}</span> : null}
+                </span>
+                <span aria-hidden="true">·</span>{" "}
+                <time className={styles.time} dateTime={e.at.toISOString()}>{timeOf(e.at)}</time>
+              </li>
+            ))}
+          </Fragment>
         ))}
       </ol>
       {done ? (
         <p className={styles.end}>That&apos;s everything</p>
       ) : (
-        <button type="button" className={styles.more} onClick={() => setShown((n) => n + PAGE_SIZE)}>
+        <button type="button" className={styles.more} onClick={() => void loadMore()}>
           Load more
         </button>
       )}
