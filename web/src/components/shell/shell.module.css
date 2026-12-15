@@ -1,0 +1,165 @@
+/* App shell — top bar (logo, workspace switcher, user menu) and the bottom
+   tab bar that replaces the header nav at phone width (390px). */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 48px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--surface);
+}
+
+.logo {
+  font: 800 var(--fs-2xl)/1 var(--sans);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-decoration: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Workspace switcher — a quiet button: repo avatar dot, name, caret. */
+.switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r2);
+  background: transparent;
+  color: var(--ink);
+  font: 600 var(--fs-sm)/1 var(--sans);
+  cursor: pointer;
+}
+.switcher:hover {
+  border-color: var(--ink-2);
+}
+.switcherDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--held);
+}
+.switcherName {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.switcherCaret {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+}
+
+.nav {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.navLink,
+.navActive {
+  font: 600 var(--fs-sm)/1 var(--sans);
+  text-decoration: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 8px;
+}
+.navLink {
+  color: var(--ink-2);
+}
+.navLink:hover,
+.navActive {
+  color: var(--ink);
+}
+
+/* User menu — avatar button at the far right of the top bar. */
+.user {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 4px 0 8px;
+  border: none;
+  border-radius: var(--r2);
+  background: transparent;
+  color: var(--ink-2);
+  font: 600 var(--fs-sm)/1 var(--sans);
+  cursor: pointer;
+}
+.user:hover {
+  color: var(--ink);
+}
+.avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--thread);
+  color: var(--on-thread);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 var(--fs-xs)/1 var(--sans);
+}
+
+/* Bottom tab bar — only rendered under .shell at phone width. */
+.bottomnav {
+  display: none;
+}
+.tab {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .topbar {
+    padding: 8px 16px;
+    gap: 8px;
+  }
+  /* The inline nav is replaced by the bottom bar on a phone. */
+  .nav {
+    display: none;
+  }
+  .switcherName {
+    max-width: 110px;
+  }
+  .userName {
+    display: none;
+  }
+
+  .bottomnav {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--rule);
+  }
+  .tab {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 52px;
+    text-decoration: none;
+    color: var(--ink-2);
+  }
+  .tabActive {
+    color: var(--thread);
+  }
+  .tabIcon {
+    width: 22px;
+    height: 22px;
+  }
+  .tabLabel {
+    font: 600 var(--fs-xs)/1 var(--sans);
+  }
+}
