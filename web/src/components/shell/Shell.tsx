@@ -51,12 +51,14 @@ function Menu({ label, aria, className, items }: { label: ReactNode; aria?: stri
 
 export function TopBar() {
   const [me, setMe] = useState<Me | null>(null);
+  // Refetch on every navigation so joins and sign-outs elsewhere update the menus.
+  const { pathname } = useLocation();
   useEffect(() => {
     fetch("/api/me")
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`GET /api/me → ${r.status}`))))
       .then(setMe)
       .catch(() => setMe(null));
-  }, []);
+  }, [pathname]);
 
   const switchWorkspace = async (workspaceId: string) => {
     const r = await fetch("/api/session/workspace", {

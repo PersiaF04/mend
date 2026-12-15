@@ -88,7 +88,8 @@ export function App() {
         </Routes>
         </ErrorBoundary>
       </main>
-      <BottomNav exclude={demoRoutes.map((r) => r.path)} />
+      {/* Demo pages whose own action bar pins to the viewport bottom — the tab bar would cover them. */}
+      <BottomNav exclude={["/break", "/map"]} />
     </div>
   );
 }
