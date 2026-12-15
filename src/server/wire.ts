@@ -13,7 +13,7 @@ import { platformAppliers } from "../approve/appliers.ts";
 import { makeApprover, type DecideInput } from "../approve/approve.ts";
 import { mongoNonces } from "../approve/phoneLink.ts";
 import { phoneApprover } from "./phone.ts";
-import { collections } from "../core/db.ts";
+import { collections, COLLECTIONS } from "../core/db.ts";
 import { resetDemo } from "../demo/reset.ts";
 import type { Fix, Impact, Investigation, Proof, VendorChange } from "../core/types.ts";
 import { analyzeChange, blastRadius } from "../impact/analyze.ts";
@@ -58,9 +58,18 @@ export async function wire(db: Db, opts: WireOptions) {
     ?? (await c.workflows.findOne({ _id: fix.workflowId }, { projection: { vendors: 1 } }))?.vendors[0];
   const remember = async (fix: Fix) => {
     const vendor = await vendorOf(fix).catch(() => undefined);
-    await rememberFix({ ...fix, ...(vendor && { vendor }) }, { fixes: c.fixes, embedder, timeoutMs: 10_000 }).catch(
-      (err: Error) => opts.log("warn", "fix not remembered yet", { fixId: fix._id, error: err.message }),
-    );
+    try {
+      // rememberFix polls until Atlas Search and Vector Search both return the fix (eventually consistent).
+      const { fix: stored, waitedMs } = await rememberFix({ ...fix, ...(vendor && { vendor }) }, { fixes: c.fixes, embedder, timeoutMs: 10_000 });
+      // Only then the stage says "memory indexed ✓" (#707): a `memory_indexed` event on /api/events.
+      const at = new Date();
+      await db.collection<{ _id: string; kind: string } & Record<string, unknown>>(COLLECTIONS.stageEvents).insertOne({
+        _id: `memory-indexed-${stored._id}-${at.getTime()}`, kind: "memory_indexed", workspaceId: stored.workspaceId,
+        fixId: stored._id, workflowId: stored.workflowId, changeId: stored.changeId ?? null, vendor: stored.vendor ?? null, waitedMs, at,
+      });
+    } catch (err) {
+      opts.log("warn", "fix not remembered yet", { fixId: fix._id, error: (err as Error).message });
+    }
   };
 
   const changeOf = new Map<string, string>(); // investigationId → changeId

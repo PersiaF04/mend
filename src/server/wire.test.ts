@@ -43,6 +43,9 @@ test("shipped change → parked incident → approve by proof id → approval re
     assert.equal(green.passed, 50);
     const second = (await wired.services.approve!({ proofId: green._id, by: "e2e" })) as { fixId: string };
     assert.ok(await db.collection("fixes").findOne({ _id: second.fixId as never }), "approved fix not remembered");
+    const indexed = await db.collection("stage_events").findOne({ kind: "memory_indexed", fixId: second.fixId });
+    assert.ok(indexed, "no memory_indexed event once the index returned the fix (#707)");
+    assert.deepEqual([indexed.vendor, typeof indexed.waitedMs], ["stripe", "number"]);
 
     // The flywheel: a second, similar break matches the remembered fix from memory.
     const { failureId } = await wired.services.secondBreak!();
