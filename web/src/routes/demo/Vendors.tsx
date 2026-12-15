@@ -1,3 +1,7 @@
+import { useMemo } from "react";
+import { Link } from "react-router-dom";
+import { demoChange, demoImpacts } from "../../fixtures/demo.ts";
+import { useImpacts } from "../../lib/hooks.ts";
 import { useApi } from "../../lib/useApi.ts";
 import styles from "./Vendors.module.css";
 
@@ -10,6 +14,8 @@ export interface VendorEntry {
   date: string; // YYYY-MM-DD the change reaches customers
   severity: "high" | "medium" | "low";
   note: string;
+  /** The vendor change's id; impacts join on it (Impact.changeId, #881). */
+  changeId?: string;
 }
 
 const demoVendorChanges: VendorEntry[] = [
@@ -19,6 +25,7 @@ const demoVendorChanges: VendorEntry[] = [
     date: "2026-01-05",
     severity: "high",
     note: "Reads invoice.subscription directly — the renewal alerts would say undefined.",
+    changeId: demoChange._id,
   },
   {
     vendor: "n8n",
@@ -48,6 +55,13 @@ const dayLabel = (iso: string) =>
 /** /vendors — the upcoming vendor-changes calendar, newest date first, grouped by day. */
 export function Vendors() {
   const { data, state } = useApi("/api/changes", demoVendorChanges);
+  const { data: impacts } = useImpacts(demoImpacts);
+  // #881: automations a change would break, counted once per workflow.
+  const hitCount = useMemo(() => {
+    const byChange = new Map<string, Set<string>>();
+    for (const i of impacts) byChange.set(i.changeId, (byChange.get(i.changeId) ?? new Set<string>()).add(i.workflowId));
+    return byChange;
+  }, [impacts]);
   const groups = new Map<string, VendorEntry[]>();
   for (const e of [...data].sort((a, b) => a.date.localeCompare(b.date))) {
     groups.set(e.date, [...(groups.get(e.date) ?? []), e]);
@@ -63,16 +77,24 @@ export function Vendors() {
         <section key={date} className={styles.day} aria-label={dayLabel(date)}>
           <h2 className={styles.date}>{dayLabel(date)}</h2>
           <ul className={styles.list}>
-            {entries.map((e) => (
-              <li key={e.title} className={styles.row}>
-                <span className={styles.badge} data-sev={e.severity}>{SEVERITY[e.severity]}</span>
-                <div className={styles.main}>
-                  <p className={styles.vendor}>{e.vendor}</p>
-                  <p className={styles.title}>{e.title}</p>
-                  <p className={styles.note}>{e.note}</p>
-                </div>
-              </li>
-            ))}
+            {entries.map((e) => {
+              const hits = e.changeId ? (hitCount.get(e.changeId)?.size ?? 0) : 0;
+              return (
+                <li key={e.title} className={styles.row}>
+                  <span className={styles.badge} data-sev={e.severity}>{SEVERITY[e.severity]}</span>
+                  <div className={styles.main}>
+                    <p className={styles.vendor}>{e.vendor}</p>
+                    <p className={styles.title}>{e.title}</p>
+                    <p className={styles.note}>{e.note}</p>
+                    {hits > 0 && (
+                      <Link className={styles.impact} to="/workflows?risk=1">
+                        {hits} {hits === 1 ? "automation" : "automations"} would break
+                      </Link>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </section>
       ))}
