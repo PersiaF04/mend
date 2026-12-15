@@ -102,7 +102,7 @@ test.describe("home — live events (#633)", () => {
     // Approve morphs the card's message to the fixed output (the landed impact's client).
     await expect(page.getByText("Brontë Bakery", { exact: true })).toBeVisible({ timeout: 10000 });
     // Advancing past the morph beat clears the settled card; the next need leads.
-    await page.clock.tick(2000);
+    await page.clock.runFor(2000);
     await expect(page.getByRole("heading", { name: "Send invoice", exact: true })).toBeVisible({ timeout: 10000 });
     // The live line ticks off real events.
     await expect(page.getByText(/Last checked (just now|\d+s ago)/)).toBeVisible();
