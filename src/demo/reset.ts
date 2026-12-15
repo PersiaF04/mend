@@ -61,6 +61,20 @@ export async function resetDemo(db: Db, embedder: Pick<EmbeddingAdapter, "embed"
   return { workflows: f.workflows.length, runs: f.runs.length, fixes: fixes.length, cleared: sum, searchable, ms: now() - started };
 }
 
+let seeding: Promise<unknown> | undefined;
+
+/**
+ * Demo sign-in on a fresh Atlas (#640): when the demo workspace has no workflows yet,
+ * run the stage reset once so the visitor lands on real clients, automations, runs and
+ * the Stripe change. A seeded workspace is left alone, so a sign-in never undoes a show.
+ */
+export async function ensureDemoPipeline(db: Db, embedder: Pick<EmbeddingAdapter, "embed">): Promise<boolean> {
+  if (await collections(db).workflows.countDocuments(DEMO_SCOPE, { limit: 1 })) return false;
+  seeding ??= resetDemo(db, embedder, { searchWaitMs: 0 }).finally(() => (seeding = undefined));
+  await seeding;
+  return true;
+}
+
 /** Polls Atlas Search until every seeded fix is returned, so the warm-up query never hits INITIAL_SYNC. */
 async function untilSearchable(db: Db, want: number, waitMs: number): Promise<boolean> {
   const deadline = Date.now() + waitMs;
