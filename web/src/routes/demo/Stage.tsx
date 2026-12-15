@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Approval, Proof } from "@core/types";
-import { demoFix, demoImpacts, demoWorkflows } from "../../fixtures/demo.ts";
-import { useApi } from "../../lib/useApi.ts";
 import { useEvents, type StageEvent } from "../../lib/useEvents.ts";
 import { qr, qrPath } from "../../lib/qr.ts";
-import { FlowCanvas } from "../../components/flow/FlowCanvas.tsx";
+import { FlowCanvas, type FlowNode } from "../../components/flow/FlowCanvas.tsx";
 import { EvidenceTimeline } from "../../components/evidence/EvidenceTimeline.tsx";
 import { EventRail } from "../../components/rail/EventRail.tsx";
 import { ProofReplay } from "../../components/proof/ProofReplay.tsx";
@@ -18,8 +16,6 @@ const LAST_GOOD = "Acme Gym · $1,200.00";
  * waiting for the phone approve → fixed. A second flagged→approved pair is the
  * memory closer, timed in real seconds from event arrivals — never a timer. */
 export function Stage() {
-  const { data: workflows } = useApi("/api/workflows", demoWorkflows);
-  const { data: impacts } = useApi("/api/impacts", demoImpacts);
   const [log, setLog] = useState<{ e: StageEvent; at: number }[]>([]);
   const [resetKey, setResetKey] = useState(0);
   useEvents(50, (e) => setLog((l) => [...l, { e, at: Date.now() }].slice(-200)));
@@ -45,13 +41,12 @@ export function Stage() {
   const repeatFix = repeatFlag ? approveds.find((a) => a.at > repeatFlag.at) : undefined;
   const secs = (a: { at: number }, b: { at: number }) => `${((b.at - a.at) / 1000).toFixed(1)}s`;
 
-  const impact = impacts.find((i) => i.workflowId === demoFix.workflowId) ?? impacts[0];
-  const wf = workflows.find((w) => w._id === impact?.workflowId);
-  const nodes = [
-    { label: "Trigger", sub: "schedule" },
-    { label: "Vendor API", sub: "Stripe", mark: wf?.platform },
-    { label: "Format", sub: impact?.node ?? "Read invoice", mark: wf?.platform },
-    { label: "Slack", sub: "#renewals" },
+  // The live stage workflow's real node names (#643's renewal-alerts.n8n.json).
+  const nodes: FlowNode[] = [
+    { label: "Every minute", sub: "Trigger" },
+    { label: "Get renewals", sub: "Vendor API", mark: "n8n" },
+    { label: "Compose alert", sub: "Format", mark: "n8n" },
+    { label: "Post renewal alert", sub: "Slack #renewals" },
   ];
   const proof = proved?.e.doc as Proof | undefined;
 
@@ -69,7 +64,7 @@ export function Stage() {
       <div className={styles.story} key={resetKey}>
         <h1 className={styles.h1}>{heading}</h1>
 
-        <FlowCanvas nodes={nodes} failEdge={flagged.length || fixed ? 2 : 0} />
+        <FlowCanvas nodes={nodes} failEdge={flagged.length || fixed ? 2 : 0} note="This is where the customer name went missing." />
 
         <div className={styles.beat}>
           <div className={styles.msgCard}>
@@ -77,7 +72,7 @@ export function Stage() {
               {broken ? "What the client just got" : fixed ? "What the client gets now" : "Last good message"}
             </p>
             <p className={styles.msgText}>
-              Renewal due: {broken ? <b className={styles.msgBad}>undefined</b> : <b className={styles.msgGood}>{LAST_GOOD}</b>}
+              Renewal due: {broken ? <b className={styles.msgBad}>undefined</b> : <b className={styles.msgGood}>Acme Gym</b>} · $1,200.00
             </p>
             {broken ? <p className={styles.saysOk}>✅ n8n says: success</p> : null}
           </div>
