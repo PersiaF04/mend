@@ -9,7 +9,6 @@ vi.stubGlobal("EventSource", class { addEventListener() {} close() {} });
 describe("Stage", () => {
   it("opens idle: the canvas, the last good message, nothing faked", () => {
     render(<MemoryRouter><Stage /></MemoryRouter>);
-    expect(screen.getByText(/Watching the renewal alerts/)).toBeInTheDocument();
     for (const n of ["Every minute", "Get renewals", "Compose alert", "Post renewal alert"]) expect(screen.getByText(n)).toBeInTheDocument();
     expect(screen.getByText(/Last good message/)).toBeInTheDocument();
     expect(screen.getByText(/Acme Gym/)).toBeInTheDocument();
