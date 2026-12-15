@@ -137,10 +137,11 @@
 }
 
 /* #728 hero — one line the back row reads, one change per event. */
-.heroWrap { display: grid; gap: 4px; }
+.heroWrap { grid-column: 1 / -1; display: grid; gap: 4px; }
 .hero {
   margin: 0;
   font: 800 var(--fs-hero)/1.05 var(--sans);
+  white-space: nowrap;
   text-transform: uppercase;
   letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
@@ -163,6 +164,7 @@
 
 /* Numbered markers — filled for done, ring for now, outline for next. */
 .marks {
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: nowrap;
   gap: 10px;
@@ -210,10 +212,13 @@
 }
 .mkTodo .mkName { color: var(--ink-2); }
 
+@media (max-width: 1700px) {
+  .hero { font-size: var(--fs-5xl); }
+}
 @media (max-width: 900px) {
-  .hero { font-size: var(--fs-3xl); }
+  .hero { font-size: var(--fs-3xl); white-space: normal; }
   .heroSub { font-size: var(--fs-lg); }
-  .mkName { max-width: 110px; }
+  .mkName { display: none; }
 }
 
 /* Tiny mark — the only chrome on the projector screen. */
