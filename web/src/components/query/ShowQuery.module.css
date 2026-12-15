@@ -68,3 +68,81 @@
   color: var(--ink-2);
   margin: 0;
 }
+
+/* #707 — eligibility chips, the two search lists, receipts, kinds. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chip {
+  font: 600 var(--fs-xs)/1 var(--sans);
+  color: var(--ink-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--r3);
+  padding: 6px 10px;
+}
+.lists {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.colT, .fusedT {
+  font: 700 var(--fs-xs) var(--sans);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+  margin: 0 0 6px;
+}
+.colL {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 500 var(--fs-sm) var(--sans);
+}
+.rank { font: 700 var(--fs-xs) var(--mono); color: var(--ink-2); }
+.colNone { color: var(--ink-2); }
+.fusedT { margin-top: 4px; }
+.receipt {
+  font: 600 var(--fs-xs) var(--mono);
+  color: var(--held);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.receipt:hover { text-decoration: underline; }
+.excl {
+  margin: 0;
+  font: 500 var(--fs-sm) var(--sans);
+  color: var(--ink-2);
+  border: 1px dashed var(--rule);
+  border-radius: var(--r2);
+  padding: 8px 12px;
+  opacity: 0.75;
+}
+.exclWhy { font-style: normal; }
+.kinds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kind {
+  display: grid;
+  gap: 2px;
+  font: 500 var(--fs-xs)/1.5 var(--sans);
+  color: var(--ink-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--r2);
+  padding: 8px 12px;
+}
+.kind b { color: var(--ink); font: 700 var(--fs-xs) var(--sans); }
+@media (max-width: 900px) {
+  .lists, .kinds { grid-template-columns: 1fr; }
+}
