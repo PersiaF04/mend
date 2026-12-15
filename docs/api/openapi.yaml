@@ -1317,6 +1317,30 @@ components:
       required:
         - error
       additionalProperties: false
+    StageInvestigation:
+      type: object
+      properties:
+        answer:
+          type: string
+        sourceUrl:
+          type: string
+          format: uri
+        quote:
+          type: string
+        via:
+          type: string
+          enum:
+            - autocua
+            - recorded
+        foundAt:
+          type: string
+          description: ISO 8601 date-time
+      required:
+        - answer
+        - sourceUrl
+        - via
+        - foundAt
+      additionalProperties: false
 paths:
   /healthz:
     get:
@@ -1724,6 +1748,34 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProductError"
+  /api/stage/status:
+    get:
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The /stage strip's countdown, stageTimings and AutoCua's latest finding (null until one is stored)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  investigation:
+                    oneOf:
+                      - $ref: "#/components/schemas/StageInvestigation"
+                      - type: "null"
+                  stageTimings:
+                    type: object
+                required:
+                  - investigation
+                  - stageTimings
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /api/vendors/upcoming:
     get:
       security: *a3

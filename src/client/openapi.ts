@@ -13,6 +13,7 @@ import {
   ImpactSchema,
   ProofSchema,
   RemoveSampleResponseSchema,
+  StageInvestigationSchema,
   StatsOverviewSchema,
   UpcomingVendorChangesSchema,
   VendorChangeSchema,
@@ -63,6 +64,7 @@ const SCHEMAS: Record<string, ZodType> = {
   CreateWorkspaceResponse: CreateWorkspaceResponseSchema,
   RemoveSampleResponse: RemoveSampleResponseSchema,
   ProductError: z.object({ error: z.object({ code: z.string(), message: z.string() }) }),
+  StageInvestigation: StageInvestigationSchema,
 };
 
 function toSchema(schema: ZodType): Record<string, unknown> {
@@ -179,6 +181,19 @@ export function buildOpenApiSpec(): Record<string, unknown> {
             "400": productErr("month must be YYYY-MM"),
             ...sessionErrors,
             "404": productErr("No such client in this workspace"),
+          },
+        },
+      },
+      "/api/stage/status": {
+        get: {
+          security: [{ sessionCookie: [] }, { bearerAuth: [] }],
+          responses: {
+            "200": res("The /stage strip's countdown, stageTimings and AutoCua's latest finding (null until one is stored)", {
+              type: "object",
+              properties: { investigation: { oneOf: [ref("StageInvestigation"), { type: "null" }] }, stageTimings: { type: "object" } },
+              required: ["investigation", "stageTimings"],
+            }),
+            "401": err("Not signed in"),
           },
         },
       },
