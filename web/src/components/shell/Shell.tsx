@@ -92,7 +92,11 @@ export function TopBar() {
 
   return (
     <header className={styles.topbar}>
-      <NavLink to="/" className={styles.logo}>
+      <NavLink to="/" className={styles.logo} aria-label="Mend home">
+        <svg className={styles.logoMark} viewBox="0 0 30 30" aria-hidden="true">
+          <path d="M3 15h24" stroke="var(--ink-2)" strokeWidth="4" strokeLinecap="round" />
+          <path d="M9 9l4 12M15 9l4 12" stroke="var(--thread)" strokeWidth="3" strokeLinecap="round" />
+        </svg>
         Mend
       </NavLink>
       <Menu
