@@ -53,7 +53,7 @@ export async function resetDemo(db: Db, embedder: Pick<EmbeddingAdapter, "embed"
     c.workflows.bulkWrite(upsert(f.workflows.map(tag))),
     c.vendorChanges.bulkWrite(upsert(f.vendorChanges.map(tag))),
     c.fixes.bulkWrite(upsert(fixes)),
-    c.runs.insertMany(f.runs.map(tag)),
+    c.runs.insertMany(f.runs.map((r) => ({ ...tag(r), seeded: true }))), // labelled as example data (#705)
   ]);
   await seedDemoProduct(db);
   const searchable = search && (await untilSearchable(db, fixIds.length, opts.searchWaitMs ?? 6_000));
