@@ -9,6 +9,7 @@ import type { Db } from "mongodb";
 import { COLLECTIONS } from "../core/db.ts";
 import type { VendorChange } from "../core/types.ts";
 import { alertOnFailure, mongoAlertDeps } from "../notify/dispatch.ts";
+import { recordIngest } from "../obs/stages.ts";
 import { monitorDb, withServerTiming } from "../obs/timing.ts";
 import { createHandler } from "./app.ts";
 import { n8nWebhook } from "./ingest.ts";
@@ -56,10 +57,11 @@ export async function createApi(db: Db, opts: ApiOptions) {
   });
   // n8n's Error Trigger authenticates with its own shared secret, so it is served before the app's guards.
   // A silent break (#637) runs the change's job the way a shipped change does: queued once, run once.
-  const onBreak = async (change: VendorChange) => {
+  const onBreak = async (change: VendorChange, ingest?: { startedAt: Date; endedAt: Date }) => {
     // Every bad alert reports in; only the first opens the incident (the demo vendor's reset clears it).
     if (await db.collection<{ _id: string }>(COLLECTIONS.incidents).findOne({ _id: change._id })) return;
     if ((await enqueue(db, change._id)) === "running") return;
+    if (ingest) await recordIngest(db, change._id, ingest); // the stage timings' ingest (#538); never throws
     if (onShip) return onShip(change, wired);
     await runOnce(db, change, async (c) => void (await wired.orchestrator.onChange(c)));
   };
