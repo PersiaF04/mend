@@ -5,7 +5,7 @@
   display: grid;
   grid-template-columns: 2fr 1fr;
   gap: 32px;
-  padding: 32px 40px;
+  padding: 45px 72px 32px; /* #800 safe area: must-read text inside x72 y45 at 1440×900 */
   background: var(--ground);
   color: var(--ink);
 }
@@ -136,17 +136,30 @@
   .rail { max-height: 40dvh; }
 }
 
-/* #728 hero — one line the back row reads, one change per event. */
+/* #728 + #800 hero — one sentence-case state label plus one labelled time the
+   back row reads. Layout lock: the same elements stay mounted; only text and
+   colour change, so nothing jumps. */
 .heroWrap { grid-column: 1 / -1; display: grid; gap: 4px; }
 .hero {
   margin: 0;
   font: 800 var(--fs-hero)/1.05 var(--sans);
-  white-space: nowrap;
-  text-transform: uppercase;
   letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
-  animation: hero-in var(--dur-hover) var(--ease-out);
+  min-height: 1.05em;
+  transition: color var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out);
 }
+.hero_watch { color: var(--ink); }
+.hero_bad {
+  display: inline-block;
+  padding: 2px 16px;
+  border-radius: var(--r2);
+  color: var(--paper);
+  background: var(--torn-edge);
+}
+.hero_sky { color: var(--sky); }
+.hero_warn { color: var(--warn); }
+.hero_ok { color: var(--held); }
+.heroLost { color: var(--ink-2); }
 .heroSub {
   margin: 0;
   color: var(--ink-2);
@@ -154,12 +167,14 @@
   font-variant-numeric: tabular-nums;
   min-height: 1.2em;
 }
-@keyframes hero-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero { animation: none; }
+.heroLostSub { color: var(--ink-2); }
+.fresh {
+  margin: 0;
+  justify-self: end;
+  color: var(--ink-2);
+  font: 500 var(--fs-sm)/1.2 var(--sans);
+  font-variant-numeric: tabular-nums;
+  min-height: 1.2em;
 }
 
 /* Numbered markers — filled for done, ring for now, outline for next. */
@@ -212,6 +227,10 @@
 }
 .mkTodo .mkName { color: var(--ink-2); }
 
+@media (min-width: 901px) {
+  /* #800: the labelled time is must-read too — ~54px on the projector. */
+  .heroSub { font-size: var(--fs-5xl); }
+}
 @media (max-width: 1700px) {
   .hero { font-size: var(--fs-5xl); }
 }

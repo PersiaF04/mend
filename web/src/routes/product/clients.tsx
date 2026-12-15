@@ -132,6 +132,7 @@ export function Clients() {
   useLive(reload);
   const atRisk: ReadonlySet<string> = impactState === "live" ? new Set(impacts.map((i) => i.workflowId)) : AT_RISK;
   const example = state === "fixture" || wfState === "fixture";
+  const anyNeed = clients.some((c) => workflows.some((w) => w.client === c.name && atRisk.has(w._id)));
   const client = clients.find((c) => c._id === params.get("id"));
   if (client)
     return <ClientDetail client={client} workflows={workflows.filter((w) => w.client === client.name)} atRisk={atRisk} />;
@@ -147,7 +148,7 @@ export function Clients() {
             Who Mend looks after, and what each of their automations is doing.{example ? <> <span className={styles.ex}>Example data</span></> : null}
           </p>
         </div>
-        <Link className={styles.textlink} data-primary to="/onboarding/client">Add a client</Link>
+        <Link className={styles.textlink} {...(!anyNeed ? { "data-primary": true } : {})} to="/onboarding/client">Add a client</Link>
       </header>
       <ClientList clients={clients} workflows={workflows} atRisk={atRisk} />
     </section>

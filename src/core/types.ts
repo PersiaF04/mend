@@ -443,3 +443,30 @@ export const UpcomingVendorChangeSchema = z.object({
 });
 export const UpcomingVendorChangesSchema = z.object({ withinDays: z.number().int().positive(), changes: z.array(UpcomingVendorChangeSchema) });
 export type UpcomingVendorChanges = z.infer<typeof UpcomingVendorChangesSchema>;
+
+// ---- stage timings for the closing beat (#798): first fix (a person approved) vs second (from memory) ----
+
+/** The fix that needed a person. Times are server timestamps (ISO); the browser never runs a stopwatch. */
+export interface StageTimingFirst {
+  incidentId: string;
+  detectedAt: string;
+  verifiedAt?: string; // the patch is live on the platform; absent until it is
+  approvedBy?: string;
+}
+
+/** The next break, matched from Atlas memory and applied with no one tapping Approve. */
+export interface StageTimingSecond {
+  incidentId: string;
+  detectedAt: string;
+  verifiedAt?: string;
+  fromMemory: true;
+  fixId: string; // the remembered fix that matched
+  method: "rankFusion" | "app-rrf";
+  queryMs?: number; // measured wall time of the similar() query; absent when it was not measured, never estimated
+}
+
+/** `stageTimings` on GET /api/stage/status: `{}` until a stage run has an approved fix. */
+export interface StageTimings {
+  first?: StageTimingFirst;
+  second?: StageTimingSecond;
+}

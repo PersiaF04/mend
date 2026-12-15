@@ -13,3 +13,10 @@ export function workspaceScope(ws: string | undefined, prefix = ""): Document {
   const f = `${prefix}workspaceId`;
   return ws === DEMO_WORKSPACE_ID ? { $or: [{ [f]: ws }, { [f]: { $exists: false } }] } : { [f]: ws };
 }
+
+/** workspaceScope(ws, "fullDocument.") applied in memory, for a change shared across workspaces (#780). */
+export function inWorkspace(ws: string | undefined, doc: Document | null | undefined): boolean {
+  if (ws === undefined) return true;
+  const id: unknown = doc?.workspaceId;
+  return id === ws || (ws === DEMO_WORKSPACE_ID && id === undefined);
+}

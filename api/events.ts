@@ -10,7 +10,7 @@ import type { ChangeStream, ChangeStreamDocument, ChangeStreamOptions, Document,
 import { caller } from "../src/server/caller.ts";
 import { workspaceScope } from "../src/server/scope.ts";
 import { COLLECTIONS } from "../src/core/db.ts";
-import { STAGE_BY_COLLECTION, stageOf } from "../src/server/streams.ts";
+import { atlasFrame, STAGE_BY_COLLECTION, stageOf } from "../src/server/streams.ts";
 import { db } from "./_lib/mongo.ts";
 
 const HEARTBEAT_MS = 15_000;
@@ -36,15 +36,8 @@ export const eventsPipeline = (ws: string | undefined) => [
   { $project: { "fullDocument.embedding": 0 } },
 ];
 
-export interface AtlasFrame { type: "atlas"; coll: string; op: string; id: string; at: string }
-
-/** One rail tick: which collection, which operation, which document, and when Atlas wrote it. */
-export function atlasFrame(ev: ChangeStreamDocument): AtlasFrame | undefined {
-  if (!("ns" in ev) || !("documentKey" in ev)) return undefined;
-  const wall = "wallTime" in ev && ev.wallTime instanceof Date ? ev.wallTime : undefined;
-  const at = wall ?? ("clusterTime" in ev && ev.clusterTime ? new Date(ev.clusterTime.getHighBits() * 1000) : new Date());
-  return { type: "atlas", coll: ev.ns.coll ?? "", op: ev.operationType, id: String((ev.documentKey as { _id?: unknown })._id), at: at.toISOString() };
-}
+export { atlasFrame } from "../src/server/streams.ts";
+export type { AtlasFrame } from "../src/server/streams.ts";
 
 /** What the handler needs from outside, so the resume, heartbeat and close are testable without Atlas. */
 export interface EventsDeps {

@@ -24,8 +24,18 @@ export function stageOf(collection: string, doc: unknown): Stage | StageEventKin
   return STAGE_EVENT_KINDS.find((k) => k === kind);
 }
 
+export interface AtlasFrame { type: "atlas"; coll: string; op: string; id: string; at: string }
+
+/** One rail tick: which collection, which operation, which document, and when Atlas wrote it (#667). */
+export function atlasFrame(ev: ChangeStreamDocument): AtlasFrame | undefined {
+  if (!("ns" in ev) || !("documentKey" in ev)) return undefined;
+  const wall = "wallTime" in ev && ev.wallTime instanceof Date ? ev.wallTime : undefined;
+  const at = wall ?? ("clusterTime" in ev && ev.clusterTime ? new Date(ev.clusterTime.getHighBits() * 1000) : new Date());
+  return { type: "atlas", coll: ev.ns.coll ?? "", op: ev.operationType, id: String((ev.documentKey as { _id?: unknown })._id), at: at.toISOString() };
+}
+
 export interface StreamDeps {
-  hub: Pick<EventHub, "publish">;
+  hub: Pick<EventHub, "publish"> & Pick<Partial<EventHub>, "frame">;
   /** Called once per shipped change; in production, analyzeChange then the orchestrator. */
   onChange(change: VendorChange): Promise<void>;
   log?: (level: "info" | "error", msg: string, extra?: Record<string, unknown>) => void;
@@ -42,6 +52,8 @@ export async function route(ev: ChangeStreamDocument<Document>, deps: StreamDeps
     await deps.onChange(change);
     return;
   }
+  const rail = atlasFrame(ev);
+  if (rail) deps.hub.frame?.("atlas", rail);
   const stage = stageOf(collection, ev.fullDocument);
   if (stage) deps.hub.publish({ stage, collection, doc: ev.fullDocument });
 }
@@ -62,7 +74,7 @@ export function failureContext(ev: ChangeStreamDocument<Document>, err: Error): 
 
 /** One database-level stream over the watched collections. Close it to stop. */
 export function watchStages(db: Db, deps: StreamDeps): ChangeStream {
-  const watched = [COLLECTIONS.vendorChanges, COLLECTIONS.stageEvents, ...Object.keys(STAGE_BY_COLLECTION)];
+  const watched = [COLLECTIONS.vendorChanges, COLLECTIONS.stageEvents, COLLECTIONS.incidents, COLLECTIONS.fixes, ...Object.keys(STAGE_BY_COLLECTION)];
   const stream = db.watch(
     [{ $match: { "ns.coll": { $in: watched }, operationType: { $in: ["insert", "update", "replace"] } } }],
     { fullDocument: "updateLookup" },
