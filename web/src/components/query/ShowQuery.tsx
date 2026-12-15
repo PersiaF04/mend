@@ -21,6 +21,7 @@ export function ShowQuery({ incidentId, fixture }: { incidentId: string; fixture
   const [open, setOpen] = useState(false);
   const [mem, setMem] = useState<Memory | null>(null);
   const [missing, setMissing] = useState(false);
+  const [example, setExample] = useState(false);
 
   const load = async () => {
     const next = !open;
@@ -32,7 +33,7 @@ export function ShowQuery({ incidentId, fixture }: { incidentId: string; fixture
       if (!res.ok) throw new Error(String(res.status));
       setMem(await res.json());
     } catch {
-      if (fixture) setMem(fixture);
+      if (fixture) { setMem(fixture); setExample(true); }
       else setMissing(true);
     }
   };
@@ -45,7 +46,7 @@ export function ShowQuery({ incidentId, fixture }: { incidentId: string; fixture
       </button>
       {open && (
         <div className={styles.body}>
-          {mem && <p className={styles.note}>{mem.note}</p>}
+          {mem && <p className={styles.note}>{mem.note} {example && <span className="ex">Example data</span>}</p>}
           {mem && (
             <pre className={styles.pipeline} data-testid="pipeline">
               {JSON.stringify(mem.pipelines, null, 2)}

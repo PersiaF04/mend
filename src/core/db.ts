@@ -24,6 +24,8 @@ export const COLLECTIONS = {
   phoneLinkNonces: "phone_link_nonces",
   matches: "matches",
   approvalReceipts: "approval_receipts",
+  /** Stage-only moments for /api/events (#706): each document's `kind` names its SSE event, e.g. `break`. */
+  stageEvents: "stage_events",
 } as const;
 
 export function collections(db: Db) {
@@ -82,6 +84,7 @@ export const INDEXES: Record<string, IndexDescription[]> = {
   [COLLECTIONS.resumeClaims]: [{ key: { at: -1 } }],
   [COLLECTIONS.matches]: [{ key: { failureId: 1, fused: 1 } }, { key: { changeId: 1, fused: 1 } }, { key: { fixId: 1 } }],
   [COLLECTIONS.approvalReceipts]: [{ key: { signedAt: -1 } }],
+  [COLLECTIONS.stageEvents]: [{ key: { at: 1 }, expireAfterSeconds: 86_400 }], // a day of stage moments
 };
 
 /** Atlas Search (lexical) over the fix memory: exact error tokens like `invoice.subscription`. */

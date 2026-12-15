@@ -55,6 +55,9 @@ export function Home() {
   };
   // Live landings lead — the newest break is the story. Fixture impacts queue behind.
   const needs = [...new Set([...[...landed.keys()].reverse(), ...byId.keys()])].filter((id) => !settled.has(id));
+  // Live only: an impact the API still lists is an open incident — show its card
+  // even when an earlier approve frame already settled it locally (#687).
+  const open = needs.length ? needs : impactState === "fixture" ? [] : [...byId.keys()];
 
   // An approved break morphs in place for a beat, then the workflow settles
   // back into the healthy list.
@@ -89,9 +92,11 @@ export function Home() {
   const checkedAt = Math.max(lastEvent.current ?? 0, Date.parse(watch.lastCheckedAt) || 0);
   const checked = checkedAt === 0 ? "just now" : `${Math.max(0, Math.round((now - checkedAt) / 1000))}s ago`;
 
-  const shown = morphing ?? (needs.length ? card(needs[0], false) : null);
-  const healthy = workflows.filter((w) => !needs.includes(w._id));
-  const brokeMore = needs.length - 1;
+  const shown = morphing ?? (open.length ? card(open[0], false) : null);
+  const brokeMore = open.length - 1;
+  // The "ran fine" count excludes the one that needs you — and only shows while
+  // something does; "Everything ran fine" already covers the all-clear.
+  const others = workflows.length - (shown ? 1 : 0);
 
   return (
     <section>
@@ -113,7 +118,7 @@ export function Home() {
             Mend looks after the {plural(workflows.length, "automation")} that do jobs for you on their own,
             like posting alerts and sending reminders.
             {brokeMore > 0 ? ` ${brokeMore} more broke too — this one needs you first.` : ""}
-            {healthy.length ? ` The other ${plural(healthy.length, "automation")} ran fine today.` : ""}
+            {shown && others > 0 ? ` The other ${plural(others, "automation")} ran fine today.` : ""}
           </p>
         </div>
         <div className={styles.watch}>

@@ -10,7 +10,7 @@ import type { ChangeStreamDocument, ResumeToken } from "mongodb";
 import { caller } from "../src/server/caller.ts";
 import { workspaceScope } from "../src/server/scope.ts";
 import { COLLECTIONS } from "../src/core/db.ts";
-import { STAGE_BY_COLLECTION } from "../src/server/streams.ts";
+import { STAGE_BY_COLLECTION, stageOf } from "../src/server/streams.ts";
 import { db } from "./_lib/mongo.ts";
 
 const HEARTBEAT_MS = 15_000;
@@ -27,8 +27,8 @@ export function decodeToken(id: string | string[] | undefined): ResumeToken | un
   }
 }
 
-/** The stage collections, plus incidents and fixes for the Atlas rail (#667). */
-export const WATCHED = [...new Set([...Object.keys(STAGE_BY_COLLECTION), COLLECTIONS.incidents, COLLECTIONS.fixes])];
+/** The stage collections and stage moments (#706), plus incidents and fixes for the Atlas rail (#667). */
+export const WATCHED = [...new Set([...Object.keys(STAGE_BY_COLLECTION), COLLECTIONS.stageEvents, COLLECTIONS.incidents, COLLECTIONS.fixes])];
 
 /** Watched writes of the caller's workspace (#291); the trigger token sees them all. Fix vectors stay in Atlas. */
 export const eventsPipeline = (ws: string | undefined) => [
@@ -69,7 +69,7 @@ export default async function events(req: IncomingMessage, res: ServerResponse):
     const rail = atlasFrame(ev);
     if (rail) res.write(`${id}event: atlas\ndata: ${JSON.stringify(rail)}\n\n`);
     const collection = ev.ns.coll ?? "";
-    const stage = STAGE_BY_COLLECTION[collection];
+    const stage = stageOf(collection, ev.fullDocument);
     if (!stage) return;
     const data = JSON.stringify({ stage, collection, doc: ev.fullDocument });
     res.write(`${id}event: ${stage}\ndata: ${data}\n\n`);
