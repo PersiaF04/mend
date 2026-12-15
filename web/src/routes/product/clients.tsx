@@ -77,7 +77,8 @@ export function ClientList({ clients, workflows }: { clients: Client[]; workflow
     <>
       {needing.map((c) => {
         const wfs = forClient(c);
-        const broke = wfs.find((w) => BROKEN[w._id]);
+        const brokeWf = wfs.find((w) => BROKEN[w._id]);
+        const broke = brokeWf ? BROKEN[brokeWf._id] : undefined;
         return (
           <article key={c._id} className={styles.need}>
             <h2 className={styles.needName}>
