@@ -14,8 +14,10 @@
 .tabActive {
   font: 600 var(--fs-sm)/1 var(--sans);
   text-decoration: none;
-  padding-bottom: 6px;
   border-bottom: 2px solid transparent;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
 }
 
 .tab {

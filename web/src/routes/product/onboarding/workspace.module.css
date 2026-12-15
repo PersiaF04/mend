@@ -79,7 +79,9 @@
 }
 
 .demo {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   margin-top: 24px;
   font: 600 var(--fs-sm) var(--sans);
   color: var(--ink);
