@@ -43,13 +43,33 @@ describe("the sign-in page", () => {
     expect(await screen.findByText("Clients")).toBeInTheDocument();
   });
 
-  it("has one primary button, which falls back to onboarding with the API unreachable", async () => {
+  it("has one primary button; an unreachable API gets a designed alert and the walk-through (#830)", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
     const { container } = renderSignIn();
     const primary = screen.getByRole("button", { name: "Try the demo workspace" });
     expect(container.querySelectorAll('[class*="primary"]')).toHaveLength(1);
     fireEvent.click(primary);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Can't reach Mend");
+    fireEvent.click(screen.getByRole("link", { name: "Take the walk-through instead" }));
     expect(await screen.findByText("Workspace onboarding")).toBeInTheDocument();
+  });
+
+  it("says when the demo workspace refuses, and stays on sign-in (#830)", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 404 })));
+    renderSignIn();
+    fireEvent.click(screen.getByRole("button", { name: "Try the demo workspace" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("The demo workspace wouldn't open");
+    expect(screen.getByRole("button", { name: "Try the demo workspace" })).toBeEnabled();
+  });
+
+  it("shows the waiting state while the demo workspace opens (#830)", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
+    renderSignIn();
+    fireEvent.click(screen.getByRole("button", { name: "Try the demo workspace" }));
+    expect(await screen.findByRole("button", { name: "Opening the demo workspace…" })).toBeDisabled();
+    expect(screen.getByRole("status")).toHaveTextContent("Seeding a fresh demo workspace");
   });
 
   it("links to the real GitHub auth path as the secondary action", () => {

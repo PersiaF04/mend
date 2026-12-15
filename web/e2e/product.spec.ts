@@ -36,6 +36,9 @@ test.describe("product flow", () => {
       "/api/auth/github/start",
     );
     await page.getByRole("button", { name: "Try the demo workspace" }).click();
+    // The dev server has no API: the failed state (#830) offers the walk-through.
+    await expect(page.getByRole("alert")).toBeVisible();
+    await page.getByRole("link", { name: "Take the walk-through instead" }).click();
     await expect(page).toHaveURL(/\/onboarding\/workspace$/);
   });
 

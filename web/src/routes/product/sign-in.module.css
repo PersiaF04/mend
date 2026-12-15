@@ -1,11 +1,13 @@
-/* Sign-in page — mobile-first: actions stack full-width, then sit inline
-   once there is room (390px stays a single column). */
+/* Sign-in page: one card centred in the wrap at every width (390 included);
+   the shared .btn/.textlink classes from styles/global.css do the button
+   and link work, like the demo pages. */
 
 .page {
   display: grid;
-  gap: 24px;
+  align-content: center;
+  justify-items: center;
+  min-height: 60vh;
   padding: 48px 0;
-  max-width: 640px;
 }
 
 /* Accessible page heading; the tagline is the visible headline. */
@@ -21,6 +23,16 @@
   border: 0;
 }
 
+.card {
+  display: grid;
+  gap: 20px;
+  justify-items: start;
+  width: min(600px, 100%);
+  background: var(--surface);
+  border-radius: var(--r3);
+  padding: clamp(24px, 6vw, 48px);
+}
+
 .brand {
   margin: 0;
   font: 800 var(--fs-lg)/1 var(--sans);
@@ -29,68 +41,62 @@
 
 .headline {
   margin: 0;
-  font: 800 var(--fs-display)/1.06 var(--sans);
+  font: 800 var(--fs-3xl)/1.06 var(--sans);
   letter-spacing: -0.025em;
   text-wrap: balance;
 }
 
-.actions {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 12px;
-}
-
-/* Same button recipe as the design: padded pill, presses down a touch. */
-.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
+/* Failed sign-in: the product alert recipe — surface edge plus words,
+   never a bare coloured line. */
+.alert {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
   width: 100%;
-  font: 600 var(--fs-md)/1 var(--sans);
-  border-radius: var(--r2);
-  padding: 16px 32px;
-  min-height: 56px;
-  cursor: pointer;
-  border: 0;
-  text-decoration: none;
-  transition:
-    transform var(--dur-press) var(--ease-out),
-    box-shadow var(--dur-hover),
-    filter var(--dur-hover);
+  background: var(--sunk);
+  border-left: 4px solid var(--torn);
+  border-radius: var(--r3);
+  padding: 14px 16px;
 }
 
-.button:active {
-  transform: scale(0.97);
-}
-
-.primary {
-  background: var(--thread);
-  color: var(--on-thread);
-  font-weight: 800;
-}
-
-.primary:hover {
-  filter: brightness(1.06);
-}
-
-.secondary {
-  background: transparent;
+.alertTitle {
+  margin: 0;
+  font: 700 var(--fs-sm)/1.4 var(--sans);
   color: var(--ink);
-  box-shadow: inset 0 0 0 2px var(--rule);
 }
 
-.secondary:hover {
-  box-shadow: inset 0 0 0 2px var(--ink-2);
+.alertDetail {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
 }
 
-@media (min-width: 480px) {
-  .actions {
-    flex-direction: row;
-  }
+.actions {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+}
 
-  .button {
-    width: auto;
+.actions :global(.btn) {
+  width: 100%;
+}
+
+.actions :global(.btn:disabled) {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Waiting state: a quiet line under the actions, kept mounted so the
+   card doesn't jump when the text arrives. */
+.pending {
+  margin: 0;
+  min-height: 24px;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+
+@media (min-width: 1100px) {
+  .headline {
+    font-size: var(--fs-4xl);
   }
 }
