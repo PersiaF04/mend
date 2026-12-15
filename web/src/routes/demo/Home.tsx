@@ -14,7 +14,7 @@ const greeting = (login?: string) => {
   return `${part}${name}.`;
 };
 
-type Me = { user: { login: string } };
+type Me = { user?: { login?: string } };
 
 export function Home() {
   const { data: workflows } = useApi("/api/workflows", demoWorkflows);
@@ -33,8 +33,8 @@ export function Home() {
         <div>
           <h1 className={styles.h1}>
             {affected.size
-              ? `${greeting(me?.user.login)} ${affected.size === 1 ? "One" : affected.size} of your automations broke. Mend has the fix.`
-              : `${greeting(me?.user.login)} Everything ran fine today.`}
+              ? `${greeting(me?.user?.login)} ${affected.size === 1 ? "One" : affected.size} of your automations broke. Mend has the fix.`
+              : `${greeting(me?.user?.login)} Everything ran fine today.`}
           </h1>
           <p className="lede">
             Mend looks after the {plural(workflows.length, "automation")} that do jobs for you on their own,
