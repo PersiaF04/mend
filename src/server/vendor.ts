@@ -57,7 +57,14 @@ export function liveWorkflow(def: { id: string; name: string; nodes: Array<{ nam
   };
 }
 
-const AdminBody = z.object({ version: z.enum(["v1", "v2"]), n8nWorkflowId: z.string().min(1).max(64).optional() });
+/** The judge's name as the projector shows it (#706): plain text, trimmed, at most 24 characters; blank is none. */
+export function breakerName(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const name = raw.normalize("NFC").replace(/[\p{C}<>&"'`\\]/gu, "").replace(/\s+/g, " ").trim();
+  return [...name].slice(0, 24).join("").trim() || null;
+}
+
+const AdminBody = z.object({ version: z.enum(["v1", "v2"]), n8nWorkflowId: z.string().min(1).max(64).optional(), by: z.string().max(200).optional() });
 
 const same = (a: string, b: string) => Buffer.byteLength(a) === Buffer.byteLength(b) && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 function send(res: ServerResponse, status: number, body: unknown): void {
@@ -93,14 +100,19 @@ export function vendorRoutes(deps: { db: Db; env?: NodeJS.ProcessEnv }) {
     if (req.method === "GET") return send(res, 200, { vendor: VENDOR, version: await vendorVersion(deps.db) }), true;
     if (req.method !== "POST") return send(res, 405, { error: "GET or POST" }), true;
     const body = AdminBody.safeParse(await readJson(req).catch(() => null));
-    if (!body.success) return send(res, 400, { error: 'expected { "version": "v1" | "v2", "n8nWorkflowId"?: string }' }), true;
+    if (!body.success) return send(res, 400, { error: 'expected { "version": "v1" | "v2", "n8nWorkflowId"?: string, "by"?: string }' }), true;
     const { version, n8nWorkflowId } = body.data;
+    let brk: { by: string | null; at: string; version: Version } | undefined;
     await deps.db.collection<{ _id: string; version: Version }>(STATE).replaceOne({ _id: "state" }, { version }, { upsert: true });
     const change = liveChange();
     let registered: string | undefined;
     if (version === "v2") {
       // Recorded, not shipped: Mend reacts when n8n posts the first bad alert (POST /api/ingest/n8n).
       await c.vendorChanges.replaceOne({ _id: change._id }, change, { upsert: true });
+      // The `break` SSE event (#706): /api/events streams this insert to the projector.
+      const at = new Date();
+      brk = { by: breakerName(body.data.by), at: at.toISOString(), version };
+      await deps.db.collection(COLLECTIONS.stageEvents).insertOne({ _id: `break-${at.getTime()}` as never, kind: "break", workspaceId: DEMO_WORKSPACE_ID, ...brk, at });
     } else {
       // Reset for the next rehearsal: forget the change and its incident.
       await c.vendorChanges.deleteOne({ _id: change._id });
@@ -112,7 +124,7 @@ export function vendorRoutes(deps: { db: Db; env?: NodeJS.ProcessEnv }) {
         registered = wf._id;
       }
     }
-    send(res, 200, { vendor: VENDOR, version, ...(version === "v2" && { changeId: change._id }), ...(registered && { registered }) });
+    send(res, 200, { vendor: VENDOR, version, ...(version === "v2" && { changeId: change._id }), ...(brk && { break: brk }), ...(registered && { registered }) });
     return true;
   };
 }
