@@ -60,7 +60,10 @@ export function livePorts(db: Db, demo: AgentPorts, isDemoChange: (changeId: str
       const hit = impacts[0];
       if (!hit || isDemoChange(hit.changeId)) return demo.fix(investigation, matches, impacts);
       const failure = await c.failures.findOne({ workflowId: hit.workflowId, changeId: hit.changeId }, { sort: { occurredAt: -1 } });
-      return generateFix({ workflow: await workflowOf(hit.workflowId), change: await changeOf(hit.changeId), kind: "structural", priorFixes: matches, ...(failure && { failure }) });
+      const workflow = await workflowOf(hit.workflowId);
+      const fix = await generateFix({ workflow, change: await changeOf(hit.changeId), kind: "structural", priorFixes: matches, ...(failure && { failure }) });
+      // The workflow's workspace, so its proof, approval and memory entry are scoped too (#291).
+      return workflow.workspaceId && !fix.workspaceId ? { ...fix, workspaceId: workflow.workspaceId } : fix;
     },
     async prove(fix) {
       if (!fix.changeId || isDemoChange(fix.changeId)) return demo.prove(fix);

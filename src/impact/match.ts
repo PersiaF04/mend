@@ -48,6 +48,7 @@ export function matchImpacts(change: VendorChange, workflows: Workflow[], now = 
           _id: `imp-${change._id}-${wf._id}-${node.name}-${fieldPath}`,
           changeId: change._id,
           workflowId: wf._id,
+          ...(wf.workspaceId && { workspaceId: wf.workspaceId }),
           client: wf.client,
           platform: wf.platform,
           node: node.name,

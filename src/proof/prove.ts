@@ -63,7 +63,7 @@ export function checksFor(original: Mapping, change: VendorChange): Check[] {
 
 const checkName = (c: Check) => c.kind === "notNullWhen" ? `${c.field} is set when ${c.when.path} is ${String(c.when.equals)}` : `${c.field} ${c.kind}`;
 
-export interface ProveInput { fix: Pick<Fix, "_id" | "workflowId" | "patches" | "patchedDefinition">; original: unknown; change: VendorChange; runs: Run[]; checks?: Check[]; mode?: Proof["mode"]; now?: Date }
+export interface ProveInput { fix: Pick<Fix, "_id" | "workflowId" | "workspaceId" | "patches" | "patchedDefinition">; original: unknown; change: VendorChange; runs: Run[]; checks?: Check[]; mode?: Proof["mode"]; now?: Date }
 
 /** Replay recorded runs through the patched mapping and judge each with business checks. Pure: no writes. */
 export function prove({ fix, original, change, runs, checks, mode = "offline", now = new Date() }: ProveInput): Proof {
@@ -81,7 +81,7 @@ export function prove({ fix, original, change, runs, checks, mode = "offline", n
   });
   const passed = proofRuns.filter((r) => r.passed).length;
   const failed = proofRuns.length - passed;
-  return ProofSchema.parse({ _id: `proof-${fix._id}-${now.getTime()}`, fixId: fix._id, workflowId: fix.workflowId, mode, runs: proofRuns, passed, failed, verdict: failed === 0 ? "green" : "red", createdAt: now });
+  return ProofSchema.parse({ _id: `proof-${fix._id}-${now.getTime()}`, fixId: fix._id, workflowId: fix.workflowId, ...(fix.workspaceId && { workspaceId: fix.workspaceId }), mode, runs: proofRuns, passed, failed, verdict: failed === 0 ? "green" : "red", createdAt: now });
 }
 
 export async function storeProof(db: Db, proof: Proof): Promise<Proof> {

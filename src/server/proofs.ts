@@ -29,10 +29,11 @@ const SUMMARY: Record<FixKind, string> = {
 export const searchText = () =>
   `stripe ${BASIL.version} ${OLD_PATH} is undefined on invoice; the subscription id can't be read -> ${NEW_PATH} invoice.parent.type subscription_details one-off invoice`;
 
-export function proposeFix(workflowId: string, kind: FixKind, now = new Date()): Fix {
+export function proposeFix(workflowId: string, kind: FixKind, now = new Date(), workspaceId?: string): Fix {
   return {
     _id: `fix-${workflowId}-${kind}-${now.getTime()}`,
     workflowId,
+    ...(workspaceId && { workspaceId }),
     kind,
     summary: SUMMARY[kind],
     searchText: searchText(),
@@ -60,7 +61,7 @@ export function proveFix(fix: Fix, inputs: RecordedInput[], now = new Date()) {
   const runs = results.map((r) => ({ runId: r.runId, passed: r.status === "success", ...(r.error && { error: r.error }), checks: [] }));
   const passed = runs.filter((r) => r.passed).length;
   const proof: Proof = ProofSchema.parse({
-    _id: `proof-${fix._id}`, fixId: fix._id, workflowId: fix.workflowId, mode: "offline", runs,
+    _id: `proof-${fix._id}`, fixId: fix._id, workflowId: fix.workflowId, ...(fix.workspaceId && { workspaceId: fix.workspaceId }), mode: "offline", runs,
     passed, failed: runs.length - passed, verdict: passed === runs.length ? "green" : "red", createdAt: now,
   });
   const red = results.flatMap((r, i) => (r.status === "error" ? [{ runId: r.runId, oneOff: isOneOff(inputs[i]?.input), error: r.error }] : []));
