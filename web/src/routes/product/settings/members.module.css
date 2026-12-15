@@ -14,34 +14,6 @@
   margin-top: 12px;
 }
 
-.subnav {
-  display: flex;
-  gap: 16px;
-  margin-top: 24px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--rule);
-  flex-wrap: wrap;
-}
-
-.subnavLink,
-.subnavActive {
-  font: 600 var(--fs-sm)/1 var(--sans);
-  text-decoration: none;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-}
-
-.subnavLink {
-  color: var(--ink-2);
-}
-
-.subnavLink:hover,
-.subnavActive {
-  color: var(--ink);
-}
-
-.subnavActive { border-bottom: 2px solid var(--thread); }
 
 .list {
   list-style: none;
