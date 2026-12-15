@@ -129,7 +129,7 @@ export function Activity() {
       {done ? (
         <p className={styles.end}>That&apos;s everything</p>
       ) : (
-        <button type="button" className={styles.more} onClick={() => void loadMore()}>
+        <button type="button" className={styles.more} data-primary onClick={() => void loadMore()}>
           Load more
         </button>
       )}
