@@ -39,8 +39,8 @@ export function mongoStore(db: Db, opts: { onShip?(change: VendorChange): Promis
     async fix(id, ws) {
       // Pending first, as wire.ts approves it; the 1024-float embedding is never needed by the UI.
       const q = { _id: id, ...workspaceScope(ws) };
-      const opts = { projection: { embedding: 0 } };
-      return (await c.proposedFixes.findOne(q, opts)) ?? (await c.fixes.findOne(q, opts));
+      const noEmbedding = { projection: { embedding: 0 } };
+      return (await c.proposedFixes.findOne(q, noEmbedding)) ?? (await c.fixes.findOne(q, noEmbedding));
     },
     async memory(id, ws) {
       // Written by toMatches on the best match at match time: the real query, not a reconstruction (#667).
