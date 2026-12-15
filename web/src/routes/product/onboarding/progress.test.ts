@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { loadProgress, ONBOARDING_KEY, resumePath, saveProgress } from "./progress.ts";
+import { clearProgress, loadProgress, ONBOARDING_KEY, resumePath, saveProgress } from "./progress.ts";
 
 afterEach(() => localStorage.clear());
 
@@ -20,6 +20,12 @@ describe("onboarding progress", () => {
 
   it("treats a non-number step as no progress", () => {
     localStorage.setItem(ONBOARDING_KEY, JSON.stringify({ step: "two" }));
+    expect(loadProgress()).toBeNull();
+  });
+
+  it("clearProgress removes the saved run", () => {
+    saveProgress({ step: 3 });
+    clearProgress();
     expect(loadProgress()).toBeNull();
   });
 });

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { clearProgress } from "./progress.ts";
 import styles from "./scan.module.css";
 
 /**
@@ -102,7 +103,14 @@ export function FirstScan() {
           </h2>
           <p className={styles.error}>{SCAN.alert.error}</p>
           <p className={styles.impact}>{SCAN.alert.impact}</p>
-          <button type="button" className={styles.cta} onClick={() => navigate("/clients")}>
+          <button
+            type="button"
+            className={styles.cta}
+            onClick={() => {
+              clearProgress(); // onboarding done — no "pick up where you left off"
+              navigate("/clients");
+            }}
+          >
             See the fix
           </button>
         </div>

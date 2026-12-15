@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { saveProgress } from "./progress.ts";
 import styles from "./connect.module.css";
 
 /** Fixture delay for the simulated GET {base}/workflows?limit=1 probe. */
@@ -34,6 +35,12 @@ export function ConnectPlatform() {
   };
 
   const toggleSample = () => setUseSample((v) => !v);
+
+  const goToScan = () => {
+    // TODO: wire POST /api/connections — then carry its id on progress.connectionId.
+    saveProgress({ step: 4 });
+    navigate("/onboarding/scan");
+  };
 
   return (
     <section className={styles.page} aria-labelledby="connect-title">
@@ -131,7 +138,7 @@ export function ConnectPlatform() {
           type="button"
           className={styles.primary}
           disabled={!canContinue}
-          onClick={() => navigate("/onboarding/scan")}
+          onClick={goToScan}
         >
           Continue
         </button>

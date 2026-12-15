@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ConnectPlatform } from "./connect.tsx";
+import { loadProgress } from "./progress.ts";
 
 const at = () =>
   render(
@@ -18,6 +19,7 @@ const sampleCard = () => screen.getByRole("button", { name: /use sample data/i }
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   vi.useRealTimers();
 });
 
@@ -60,5 +62,6 @@ describe("onboarding step 3 — connect n8n or sample data", () => {
     fireEvent.click(sampleCard());
     fireEvent.click(continueButton());
     expect(screen.getByRole("heading", { name: "First scan" })).toBeInTheDocument();
+    expect(loadProgress()).toEqual({ step: 4 });
   });
 });
