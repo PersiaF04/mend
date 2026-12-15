@@ -14,9 +14,15 @@
 
 .cols {
   display: grid;
-  grid-template-columns: 7fr 5fr;
+  grid-template-columns: 8fr 4fr;
   gap: 32px;
   align-items: start;
+}
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  min-width: 0;
 }
 .section {
   font: 600 var(--fs-sm)/1 var(--sans);
@@ -150,34 +156,124 @@
 
 /* #705 — the calm home shows what Mend checked, not missing repairs. */
 
-/* The watch block in .hello's right column: monitoring numbers, not stat tiles. */
-.watch {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  text-align: right;
+/* #810 — the floating stats collapse into one sentence under the lede. */
+.watchLine {
+  font: 400 var(--fs-sm)/1.5 var(--sans);
+  color: var(--ink-2);
+  margin: 14px 0 0;
 }
-.watchNums {
-  font: 600 var(--fs-sm)/1.5 var(--sans);
-  color: var(--ink);
-}
-.watchNums b {
+.watchLine b {
   font-family: var(--mono);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  color: var(--ink);
 }
-.watchNums .ok {
-  color: var(--held);
-}
-.watchNums .neg {
+.watchLine .neg {
   color: var(--torn);
 }
-.watchWhen {
+.watchLine :global(.ex) {
+  margin-left: 6px;
+}
+
+/* The live rail on the right of the 8/4 split: runs arriving over SSE, newest on top. */
+.rail {
+  background: var(--surface);
+  border-radius: var(--r3);
+  padding: 18px 18px 14px;
+  min-width: 0;
+}
+.railHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.railTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 600 var(--fs-sm)/1 var(--sans);
+  color: var(--ink);
+  margin: 0;
+}
+.railList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.railRun {
+  border-top: 1px solid var(--rule);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: var(--fs-xs);
+}
+.railRun:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.railRunText {
+  font-family: var(--mono);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.railRunMeta {
+  color: var(--ink-2);
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.railRunMark {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.railRunMark.held {
+  color: var(--held);
+}
+.railRunMark.torn {
+  color: var(--torn);
+}
+
+/* A run arriving live slides in from the right, 180ms ease-out. */
+@keyframes railIn {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+}
+.fresh {
+  animation: railIn 180ms var(--ease-out) backwards;
+}
+
+/* Recent activity grouped by automation — plain rows until RunThread (#809) lands. */
+.groupHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 18px 0 6px;
+}
+.groupName {
+  font: 700 var(--fs-sm)/1.2 var(--sans);
+  color: var(--ink);
+}
+.groupClient {
   font-size: var(--fs-xs);
   color: var(--ink-2);
+  white-space: nowrap;
 }
-.watchEx {
+.groupRuns {
+  list-style: none;
   margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 /* Recent runs — each a small message chip with its real Slack text. */
@@ -246,8 +342,13 @@
   font-weight: 600;
 }
 
-@media (max-width: 900px) {
-  .watch {
-    text-align: left;
+@media (max-width: 1024px) {
+  .cols {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fresh {
+    animation: none;
   }
 }
