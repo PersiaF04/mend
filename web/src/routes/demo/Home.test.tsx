@@ -42,13 +42,22 @@ describe("Home", () => {
     expect(screen.getByRole("link", { name: "See the fix" })).toBeInTheDocument();
   });
 
-  it("lands a flagged break in the Needs you card and drops it from healthy", async () => {
+  it("shows what Mend checked today: numbers, ticking line, recent chips, collapsed healthy", () => {
     render(<MemoryRouter><Home /></MemoryRouter>);
-    expect(screen.getAllByRole("listitem")).toHaveLength(1); // the one unaffected fixture workflow
+    expect(screen.getByText(/runs checked today/)).toBeInTheDocument();
+    expect(screen.getByText(/outputs? checked ·/)).toBeInTheDocument();
+    expect(screen.getByText("0 wrong")).toBeInTheDocument();
+    expect(screen.getByText(/Last checked/)).toBeInTheDocument();
+    expect(screen.getAllByText("output checked ✓")).toHaveLength(5); // demoWatch.recent chips
+    expect(screen.getByText(/healthy/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View all" })).toBeInTheDocument();
+  });
+
+  it("lands a flagged break in the Needs you card", async () => {
+    render(<MemoryRouter><Home /></MemoryRouter>);
     lastSource!.emit("flagged", impact("wf-bronte-zapier"));
     await waitFor(() => expect(screen.getByRole("heading", { name: /Order pings needs you/ })).toBeInTheDocument());
-    expect(screen.queryByText("Order pings")).toBeInTheDocument();
-    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+    expect(screen.getByRole("heading", { name: "Order pings" })).toBeInTheDocument();
   });
 
   it("morphs the message and settles the workflow after approve", async () => {
@@ -56,9 +65,9 @@ describe("Home", () => {
     lastSource!.emit("proved", { fixId: "fix-1", workflowId: "wf-acme-n8n" });
     lastSource!.emit("approved", { fixId: "fix-1", decision: "approved" });
     await waitFor(() => expect(screen.getByText("Acme Ltd")).toBeInTheDocument());
-    await waitFor(() => expect(screen.getByText("Send invoice")).toBeInTheDocument(), { timeout: 3000 });
-    // "Send invoice" rejoins the healthy list once the morph beat ends.
-    await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(2), { timeout: 3000 });
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Send invoice" })).toBeInTheDocument(), { timeout: 3000 });
+    // Once the morph beat ends the settled workflow's card clears and the next need leads.
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Renewal alerts" })).toBeInTheDocument(), { timeout: 3000 });
   });
 });
 
@@ -69,10 +78,11 @@ describe("Home on the API (#640)", () => {
     expect(screen.getByText(/The other 7 automations ran fine today\./)).toBeInTheDocument();
   });
 
-  it("hides the fixed tally while it is zero", () => {
+  it("shows the watch numbers instead of a fixed tally (#705)", () => {
     render(<MemoryRouter><Home /></MemoryRouter>);
-    // Fixture has fixed approvals, so the tally shows; the zero-tile "You fixed" is gone.
-    expect(screen.getByText("Mend fixed")).toBeInTheDocument();
+    // The 0/0 tally is gone: the right column is what Mend checked today.
+    expect(screen.getByText(/runs checked today/)).toBeInTheDocument();
+    expect(screen.queryByText("Mend fixed")).toBeNull();
     expect(screen.queryByText("You fixed")).toBeNull();
   });
 
@@ -98,11 +108,12 @@ describe("Home on the API (#640)", () => {
       "/api/workflows": [{ _id: "wf-1", client: "Acme Gym", name: "Send invoice", platform: "n8n" }, { _id: "wf-2", client: "Kite SaaS", name: "MRR to Sheets", platform: "make" }],
       "/api/impacts": [{ _id: "im-1", workflowId: "wf-1" }],
       "/api/approvals": { approvals: [] },
+      "/api/watch/summary": { runsCheckedToday: 5, outputsCheckedToday: 5, wrongToday: 0, lastCheckedAt: new Date().toISOString(), recent: [], healthy: 1, unknown: 0, broken: 1 },
       "/api/me": { user: { login: "demo" } },
     };
     vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(body[url]))));
     render(<MemoryRouter><Home /></MemoryRouter>);
-    expect(await screen.findByText("MRR to Sheets")).toBeInTheDocument();
+    expect(await screen.findByText(/1 healthy/)).toBeInTheDocument(); // collapsed calm line, API numbers
     expect(screen.getByRole("heading", { name: "Send invoice" })).toBeInTheDocument();
     expect(screen.queryByText("Example data")).toBeNull();
   });

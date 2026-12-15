@@ -1,4 +1,5 @@
 import type { Approval, Fix, Impact, Proof, VendorChange, Workflow } from "@core/types";
+import type { WatchSummary } from "../lib/hooks.ts";
 
 // Fixture data for the seeded demo world. Pages use it only when /api is unreachable,
 // so the stage never renders blank. The /map route lights the 7 workflows these impacts hit.
@@ -90,3 +91,21 @@ export const demoApproval: Approval = {
 };
 
 export const demoVersion = { version: "demo", sha: "fixture" };
+
+// #705 calm home: what Mend checked today. Pairs with /api/watch/summary (lane O).
+export const demoWatch: WatchSummary = {
+  runsCheckedToday: 41,
+  outputsCheckedToday: 23,
+  wrongToday: 0,
+  lastCheckedAt: new Date(Date.now() - 12_000).toISOString(),
+  recent: [
+    { workflow: "Renewal alerts", client: "Acme Ltd", platform: "make", at: "2026-12-14T08:00:00Z", outputText: "Renewal due: Brontë Bakery · £340 · 21 Dec", ok: true },
+    { workflow: "Weekly invoice batch", client: "Brontë Bakery", platform: "n8n", at: "2026-12-14T08:02:00Z", outputText: "Posted 41 invoices to #billing", ok: true },
+    { workflow: "Order pings", client: "Brontë Bakery", platform: "zapier", at: "2026-12-14T08:05:00Z", outputText: "New order #1042 — sourdough x6, seeded x2", ok: true },
+    { workflow: "New leads to sheet", client: "Acme Ltd", platform: "zapier", at: "2026-12-14T08:11:00Z", outputText: "Row 87: Castor & Finch → inbound sheet", ok: true },
+    { workflow: "Unpaid invoice reminders", client: "Castor & Finch", platform: "zapier", at: "2026-12-14T08:15:00Z", outputText: "Reminder queued: INV-221 · 7 days overdue", ok: true },
+  ],
+  healthy: 1,
+  unknown: 0,
+  broken: 7,
+};

@@ -23,6 +23,20 @@ const id = (path: string, v: string | undefined) => (v ? `${path}/${encodeURICom
 export const useMe = () => useApi<Me | null>("/api/me", null);
 export const useVersion = <T extends { version: string; sha: string }>(fixture: T) => useApi("/api/version", fixture);
 export const useWorkflows = (fixture: Workflow[]) => useApi("/api/workflows", fixture);
+export interface WatchRun { workflow: string; client: string; platform: string; at: string; outputText: string; ok: boolean }
+/** /api/watch/summary (#705, lane O): what Mend checked today for this workspace. */
+export interface WatchSummary {
+  runsCheckedToday: number;
+  outputsCheckedToday: number;
+  wrongToday: number;
+  lastCheckedAt: string;
+  recent: WatchRun[];
+  healthy: number;
+  unknown: number;
+  broken: number;
+  seeded?: boolean;
+}
+export const useWatchSummary = (fixture: WatchSummary) => useApi("/api/watch/summary", fixture);
 export const useImpacts = (fixture: Impact[], changeId?: string) => useApi(q("/api/impacts", { changeId }), fixture);
 export const useFailure = (failureId: string | undefined, fixture: Failure | null) => useApi(id("/api/failures", failureId), fixture);
 export const useProof = (proofId: string | undefined, fixture: Proof | null) => useApi(id("/api/proofs", proofId), fixture);
