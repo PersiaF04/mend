@@ -4,7 +4,8 @@ import { voyageFromEnv } from "../adapters/voyage.ts";
 import { refreshDemoRuns } from "../demo/history.ts";
 import { ensureDemoPipeline } from "../demo/reset.ts";
 import type { Route } from "../product/route.ts";
-import { productCollections } from "../product/db.ts";
+import type { Member, Workspace } from "../core/types.ts";
+import { PRODUCT, productCollections } from "../product/db.ts";
 import { DEMO_USER } from "../product/demo.ts";
 import { seedDemoProduct } from "../product/seed.ts";
 import { sendJson } from "../product/http.ts";
@@ -18,15 +19,20 @@ export const authRoutes: Route[] = [
     /^\/api\/me$/,
     async ({ req, res, db, env }) => {
       const s = requireSession(req, sessionSecret(env));
-      const { members, workspaces } = productCollections(db);
-      const mine = await members.find({ userId: s.uid }).limit(100).toArray();
-      const spaces = await workspaces.find({ _id: { $in: mine.map((m) => m.workspaceId) } }).toArray();
-      const current = spaces.find((w) => w._id === s.ws) ?? null;
+      // One round trip (lane V): the memberships and their workspaces in a single $lookup, not find then find.
+      const mine = await productCollections(db).members.aggregate<{ role: Member["role"]; w: Workspace }>([
+        { $match: { userId: s.uid } },
+        { $limit: 100 },
+        { $lookup: { from: PRODUCT.workspaces, localField: "workspaceId", foreignField: "_id", as: "w" } },
+        { $unwind: "$w" },
+        { $project: { _id: 0, role: 1, w: 1 } },
+      ]).toArray();
+      const current = mine.find((m) => m.w._id === s.ws);
       sendJson(res, 200, {
         user: { id: s.uid, login: s.login, demo: s.uid === DEMO_USER },
-        workspace: current,
-        role: mine.find((m) => m.workspaceId === s.ws)?.role ?? null,
-        workspaces: spaces.map((w) => ({ _id: w._id, name: w.name, slug: w.slug, role: mine.find((m) => m.workspaceId === w._id)?.role })),
+        workspace: current?.w ?? null,
+        role: current?.role ?? null,
+        workspaces: mine.map(({ w, role }) => ({ _id: w._id, name: w.name, slug: w.slug, role })),
       });
     },
   ],
