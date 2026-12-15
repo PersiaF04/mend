@@ -96,7 +96,7 @@ export function Report() {
 
       <div className={styles.grid}>
         {stats.map(([label, n]) => (
-          <div className={styles.stat} key={label}>
+          <div className={`${styles.stat}${label === "Breaks caught first" ? ` ${styles.primary}` : ""}`} key={label}>
             <span className={styles.n}>{n}</span>
             <span className={styles.statLabel}>{label}</span>
           </div>

@@ -23,24 +23,41 @@
   display: grid;
   gap: 4px;
 }
+/* #891 — the headline stat: breaks Mend caught before they reached the client.
+   Spans the grid and borrows the held-edge accent from siblings' .need card. */
+.primary {
+  grid-column: 1 / -1;
+  padding: 20px 16px;
+  box-shadow: inset 4px 0 0 var(--held);
+}
 .n {
-  font: 800 var(--fs-3xl)/1 var(--sans);
+  font: 800 var(--fs-2xl)/1 var(--sans);
   font-variant-numeric: tabular-nums;
+}
+.primary .n {
+  font-size: var(--fs-4xl);
 }
 .statLabel {
   color: var(--ink-2);
   font-size: var(--fs-xs);
 }
+.primary .statLabel {
+  font-size: var(--fs-sm);
+}
 .h2 {
   font: 600 var(--fs-lg)/1.2 var(--sans);
   margin: 28px 0 12px;
 }
+/* #891 — .autos rhythm: even padding, hairline under each row but the last. */
 .tr {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 4px 16px;
   padding: 14px 0;
-  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.tr:last-child {
+  border-bottom: 0;
 }
 .tr b { display: block; margin-bottom: 2px; }
 .sum {
@@ -67,12 +84,17 @@
     grid-template-columns: repeat(3, 1fr);
   }
 }
+/* #891 — A4: no fixed width to clip, rows and stats stay whole, ink-only edge. */
 @media print {
   .page {
     max-width: none;
+    margin-top: 0;
   }
   .stat,
   .tr {
     break-inside: avoid;
+  }
+  .primary {
+    box-shadow: none;
   }
 }
