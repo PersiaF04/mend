@@ -5,7 +5,7 @@ import { createServer, type Server } from "node:http";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-export async function startFakeN8n(port = 5678): Promise<{ close: () => void }> {
+export async function startFakeN8n(port = 5678): Promise<{ close: () => void; wasPatched: () => boolean }> {
   const baseline = JSON.parse(
     readFileSync(fileURLToPath(new URL("../../fixtures/live-demo/renewal-alerts.n8n.json", import.meta.url)), "utf8"),
   ) as Record<string, unknown>;
@@ -26,5 +26,5 @@ export async function startFakeN8n(port = 5678): Promise<{ close: () => void }> 
     send(404, { error: "not found" });
   });
   await new Promise<void>((ok) => server.listen(port, "127.0.0.1", ok));
-  return { close: () => server.close() };
+  return { close: () => server.close(), wasPatched: () => defs.size > 0 };
 }
