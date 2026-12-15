@@ -1,7 +1,7 @@
 # Mend
 
 [![ci](https://github.com/PersiaF04/mend/actions/workflows/ci.yml/badge.svg)](https://github.com/PersiaF04/mend/actions/workflows/ci.yml)
-[![version](https://img.shields.io/github/v/release/PersiaF04/mend?label=version)](https://github.com/PersiaF04/mend/releases)
+[![version](https://img.shields.io/github/package-json/v/PersiaF04/mend?label=version)](VERSION)
 
 **Your automations say ✓. Some send garbage.** Mend reads the message every run actually sent, not just the success tick. When a vendor change breaks a workflow quietly (a renewal alert that now says "Renewal due: undefined"), Mend catches it, proves a fix on the workflow's own past runs and waits for a person to approve. MongoDB Atlas remembers every approved fix, so when the same break comes back Mend can apply the fix itself, once it proves 100% green on that workflow's past runs (the auto-fix setting: on in the demo workspace, off by default elsewhere).
 
