@@ -77,6 +77,7 @@ jobs:
           path: |
             test/e2e/STATUS.md
             server.log
+            web/test-results
           if-no-files-found: ignore
 
   web:
