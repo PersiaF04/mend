@@ -1,0 +1,47 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * Home page, round-5 fidelity (#602): pixel screenshots at 390x844 and
+ * 1440x900 — drift fails CI. Goldens live in home.spec.ts-snapshots/ and
+ * were generated from the merged page; regenerate with
+ * `npx playwright test --update-snapshots` when the design moves on purpose.
+ */
+
+const BASE_URL = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:4173";
+
+/** Client routes load through the app shell — same rewrite as invite.spec.ts. */
+async function gotoApp(page: Page, path: string) {
+  await page.route("**/*", async (route) => {
+    const req = route.request();
+    const { pathname } = new URL(req.url());
+    if (req.isNavigationRequest() && !pathname.startsWith("/api/") && !pathname.endsWith(".html")) {
+      await route.fulfill({ response: await route.fetch({ url: `${BASE_URL}/app.html` }) });
+      return;
+    }
+    await route.fallback();
+  });
+  // API probes fall back to page fixtures anyway; answer them so the shot is quiet.
+  await page.route("**/api/**", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: "{}" }),
+  );
+  await page.goto(path);
+}
+
+async function shoot(page: Page, width: number, height: number, name: string) {
+  // Pin the clock so the daypart greeting ("Evening.") is deterministic.
+  await page.clock.install({ time: new Date("2026-12-15T19:00:00") });
+  await page.setViewportSize({ width, height });
+  await gotoApp(page, "/");
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.getByRole("heading", { name: /automations broke|Mend has the fix/ })).toBeVisible();
+  await expect(page).toHaveScreenshot(name, { fullPage: true, maxDiffPixelRatio: 0.02 });
+}
+
+test.describe("home — round 5 (#602)", () => {
+  test("phone 390", async ({ page }) => {
+    await shoot(page, 390, 844, "home-390.png");
+  });
+  test("desktop 1440", async ({ page }) => {
+    await shoot(page, 1440, 900, "home-1440.png");
+  });
+});
