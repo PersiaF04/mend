@@ -17,6 +17,8 @@ import { stubPorts, type AgentPorts } from "./ports.ts";
 
 // The impact lane's own fixture id is accepted too, for callers seeded from it.
 const CHANGES: Record<string, VendorChange> = { [BASIL._id]: BASIL, [IMPACT_BASIL._id]: BASIL };
+/** True for the recorded Basil changes these ports answer; anything else is live (src/agent/live-ports.ts). */
+export const isDemoChange = (changeId: string) => changeId in CHANGES;
 let world: ReturnType<typeof generateFixtures> | undefined;
 const demo = () => (world ??= generateFixtures());
 
