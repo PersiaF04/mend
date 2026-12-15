@@ -15,7 +15,8 @@ const at = () =>
     </MemoryRouter>,
   );
 
-const toggle = () => screen.getByRole("checkbox", { name: "Two people must approve" });
+const radio = (name: RegExp) => screen.getByRole("radio", { name });
+const save = () => screen.getByRole("button", { name: "Save changes" });
 
 describe("settings — approval policy", () => {
   it("shows the settings sub-nav with a link to each settings page", () => {
@@ -24,15 +25,27 @@ describe("settings — approval policy", () => {
       expect(screen.getByRole("link", { name })).toBeInTheDocument();
   });
 
-  it("starts on the two-person rule, matching the backend quorum default", () => {
+  it("offers each policy as a radio card that says what it does", () => {
     at();
-    expect(toggle()).toBeChecked();
-    expect(screen.getByText(/second, different person/)).toBeInTheDocument();
+    expect(radio(/Two people must approve/)).toBeInTheDocument();
+    expect(radio(/One person can approve/)).toBeInTheDocument();
+    expect(radio(/Auto-approve low-risk fixes/)).toBeInTheDocument();
+    expect(screen.getByText(/still waits for someone to approve/)).toBeInTheDocument();
   });
 
-  it("explains the one-person rule when the toggle is off", () => {
+  it("starts on the two-person rule, matching the backend quorum default", () => {
     at();
-    fireEvent.click(toggle());
-    expect(screen.getByText(/ships the fix straight away/)).toBeInTheDocument();
+    expect(radio(/Two people must approve/)).toBeChecked();
+    expect(save()).toBeDisabled(); // nothing dirty yet
+  });
+
+  it("marks a new choice as unsaved until Save, then confirms", () => {
+    at();
+    fireEvent.click(radio(/One person can approve/));
+    expect(screen.getByText("Unsaved changes.")).toBeInTheDocument();
+    expect(save()).toBeEnabled();
+    fireEvent.click(save());
+    expect(screen.getByText("Approval policy saved.")).toBeInTheDocument();
+    expect(save()).toBeDisabled();
   });
 });
