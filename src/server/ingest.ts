@@ -4,6 +4,11 @@
  * The caller proves itself with the shared secret in `x-mend-webhook-secret`
  * (N8N_WEBHOOK_SECRET); unset, the route is closed. The execution is then read from n8n
  * (or the recorded n8n offline) and stored as a run and a failure, idempotently.
+ *
+ * Signed requests (#637): with `x-mend-signature`, the body is HMAC-checked (src/ingest/webhooks/verify.ts,
+ * the scheme docs/integrations/n8n-error-trigger.json signs with). The handler then stores either the
+ * Error Trigger's failure or a run report. A successful run that posted a missing value is a silent
+ * break, and its vendor change goes to the orchestrator through `onBreak`.
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { timingSafeEqual } from "node:crypto";
@@ -11,6 +16,10 @@ import type { Db } from "mongodb";
 import { z } from "zod";
 import { n8nFromEnv, recordedN8n } from "../ingest/main.ts";
 import { ingestN8nFailures, type IngestResult } from "../ingest/service.ts";
+import { ingestWebhook } from "../ingest/webhooks/ingest.ts";
+import { ingestRunReport, N8nRunReport } from "../ingest/webhooks/silent.ts";
+import { mongoNonceStore, SIGNATURE_HEADER, verifyWebhook, type NonceStore } from "../ingest/webhooks/verify.ts";
+import type { VendorChange } from "../core/types.ts";
 import type { Logger } from "./log.ts";
 
 export const N8N_WEBHOOK_PATH = "/api/ingest/n8n";
@@ -28,6 +37,10 @@ export interface N8nWebhookDeps {
   env?: NodeJS.ProcessEnv;
   /** Stores the workflow's failed executions; ingestN8nFailures over live or recorded n8n by default. */
   ingest?(workflowId: string): Promise<IngestResult>;
+  /** Signed-request nonces; Atlas by default. */
+  nonces?: NonceStore;
+  /** A silent break's vendor change, for the orchestrator (api.ts queues it like a shipped change). */
+  onBreak?(change: VendorChange): Promise<void>;
 }
 
 const sameSecret = (given: string, expected: string) => {
@@ -41,21 +54,47 @@ function send(res: ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body));
 }
 
-async function readJson(req: IncomingMessage): Promise<unknown> {
+async function readRaw(req: IncomingMessage): Promise<string> {
   let raw = "";
   for await (const chunk of req) {
     raw += chunk;
     if (raw.length > 256_000) throw new Error("body too large");
   }
-  return JSON.parse(raw || "{}");
+  return raw;
 }
+const readJson = async (req: IncomingMessage): Promise<unknown> => JSON.parse((await readRaw(req)) || "{}");
 
 /** Handles POST /api/ingest/n8n; returns false for every other request. */
 export function n8nWebhook(deps: N8nWebhookDeps) {
   const env = deps.env ?? process.env;
   const ingest = deps.ingest ?? (async (workflowId: string) => ingestN8nFailures(n8nFromEnv(env) ?? (await recordedN8n()), deps.db, { workflowId, limit: 10 }));
+  let nonces = deps.nonces;
+  /** A signed body: an Error Trigger failure, or a run report that may be a silent break. */
+  async function signed(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const rawBody = await readRaw(req).catch(() => "");
+    const headers = req.headers as Record<string, string | string[] | undefined>;
+    const v = await verifyWebhook({ headers, rawBody, secret: env.N8N_WEBHOOK_SECRET, nonces: (nonces ??= mongoNonceStore(deps.db)) });
+    if (!v.ok) return send(res, v.status, { error: v.reason });
+    let json: unknown = null;
+    try { json = JSON.parse(rawBody); } catch { /* not a run report; ingestWebhook answers 400 */ }
+    const report = N8nRunReport.safeParse(json);
+    if (!report.success) {
+      // Already verified: the inner check must not claim the same nonce twice.
+      const r = await ingestWebhook(deps.db, "n8n", { headers, rawBody }, { nonces: { claim: async () => true }, secret: env.N8N_WEBHOOK_SECRET });
+      return send(res, r.status, r.body);
+    }
+    const r = await ingestRunReport(deps.db, report.data);
+    const change = r.silentBreak?.change;
+    if (change) {
+      deps.log("warn", "silent break: a successful run posted a missing value", { runId: r.runId, fields: r.silentBreak!.fields, changeId: change._id });
+      await deps.onBreak?.(change);
+    }
+    const { change: _c, ...silentBreak } = r.silentBreak ?? {};
+    send(res, 202, { ...r, ...(r.silentBreak && { silentBreak: { ...silentBreak, changeId: change?._id } }) });
+  }
   return async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
     if (req.method !== "POST" || new URL(req.url ?? "/", "http://mend").pathname !== N8N_WEBHOOK_PATH) return false;
+    if (req.headers[SIGNATURE_HEADER]) return void (await signed(req, res)), true;
     const secret = env.N8N_WEBHOOK_SECRET;
     const given = req.headers[SECRET_HEADER];
     if (!secret || typeof given !== "string" || !sameSecret(given, secret)) {

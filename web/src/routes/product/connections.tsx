@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { Connection } from "@core/types";
 import { apiPost } from "../../lib/api.ts";
-import { useApi } from "../../lib/useApi.ts";
+import { useConnections } from "../../lib/hooks.ts";
 import styles from "./connections.module.css";
 
 /** The fields this list renders — a subset of what GET /api/connections returns. */
@@ -33,7 +33,7 @@ const statusText: Record<Row["status"], string> = {
 };
 
 export function Connections() {
-  const { data, state } = useApi<Row[]>("/api/connections", fixtureRows);
+  const { data, state } = useConnections<Row>(fixtureRows);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [testing, setTesting] = useState<string | null>(null);
   const list = rows ?? data;
@@ -57,7 +57,7 @@ export function Connections() {
     <section className={styles.page}>
       <h1 className={styles.title}>Connections</h1>
       <p className={styles.lede}>The platforms your client workflows run on. Test a key to confirm Mend can still reach it.</p>
-      {state === "fixture" ? <p className={styles.note}>Example data — your connections will appear here once the API is reachable.</p> : null}
+      {state !== "live" ? <p className={styles.note}>Example data — your connections will appear here once the API is reachable.</p> : null}
       {list.length === 0 ? (
         <div className={styles.empty}>
           <p>No connections yet</p>

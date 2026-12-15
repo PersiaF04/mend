@@ -1,0 +1,100 @@
+/* FlowCanvas — the automation itself: nodes, edges, live pulses (#665). */
+
+.canvas {
+  background: var(--sunk);
+  border-radius: var(--r3);
+  padding: 24px 20px 16px;
+  overflow-x: auto;
+}
+
+.flow {
+  display: flex;
+  align-items: center;
+  min-width: 520px;
+}
+
+.node {
+  position: relative;
+  flex: 0 0 auto;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 14px 16px;
+  background: var(--surface);
+  border-radius: var(--r3);
+  border: 1px solid var(--rule);
+}
+.nodeLabel {
+  font: 700 var(--fs-sm)/1 var(--sans);
+  color: var(--ink);
+}
+.nodeSub {
+  font: 400 var(--fs-xs)/1 var(--mono);
+  color: var(--ink-2);
+}
+
+/* Platform mark in the node's corner. */
+.mark {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 800 var(--fs-xs)/1 var(--sans);
+  color: var(--ink);
+}
+.mark_n8n { background: var(--pf-n8n); }
+.mark_make { background: var(--pf-make); }
+.mark_zapier { background: var(--pf-zapier); }
+
+.edge {
+  flex: 1 1 48px;
+  height: 2px;
+  min-width: 40px;
+  background: var(--rule);
+  position: relative;
+}
+
+/* The failing edge sits torn-coloured; a pulse only crosses it on real events. */
+.edgeBroken {
+  background: var(--torn);
+}
+.edgePulse {
+  position: absolute;
+  inset: -3px 0;
+  background-image: linear-gradient(90deg, transparent, var(--torn), transparent);
+  animation: pulse-cross 900ms var(--ease-out) forwards;
+}
+.edgeFixed {
+  background: var(--held);
+}
+.edgeFixed .edgePulse {
+  background-image: linear-gradient(90deg, transparent, var(--held), transparent);
+}
+
+@keyframes pulse-cross {
+  from { transform: translateX(-60%); opacity: 1; }
+  to { transform: translateX(60%); opacity: 0; }
+}
+
+.status {
+  margin-top: 14px;
+  font: 600 var(--fs-xs)/1.4 var(--mono);
+  color: var(--ink-2);
+}
+.status b {
+  color: var(--torn);
+}
+.status.fixed b {
+  color: var(--held);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edgePulse {
+    animation: none;
+    opacity: 0;
+  }
+}

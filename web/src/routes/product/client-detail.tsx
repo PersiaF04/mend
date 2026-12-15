@@ -94,7 +94,7 @@ export function ClientDetailPage() {
     return (
       <section className={styles.page}>
         <h1 className={styles.title}>Sign in to view this client</h1>
-        <Link className={styles.primary} to="/sign-in">Sign in</Link>
+        <Link className={styles.primary} to={`/sign-in?next=${encodeURIComponent(`/clients/${id}`)}`}>Sign in</Link>
       </section>
     );
   }

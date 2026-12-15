@@ -1,0 +1,28 @@
+/* #668 — the slide: QR as big as the screen allows, link beneath. */
+.page {
+  min-height: 70vh;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 20px;
+  text-align: center;
+}
+.h1 {
+  font: 800 var(--fs-4xl)/1.05 var(--sans);
+  letter-spacing: -0.025em;
+}
+.code {
+  width: min(70vmin, 480px);
+  aspect-ratio: 1;
+  border-radius: var(--r2);
+}
+.link {
+  font: 600 var(--fs-sm) var(--mono);
+  color: var(--ink-2);
+  word-break: break-all;
+  max-width: 60ch;
+}
+.err {
+  color: var(--torn);
+  font: 600 var(--fs-md) var(--sans);
+}
