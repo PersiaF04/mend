@@ -100,8 +100,26 @@ test("#204: a 500 and /readyz hide the internal error text", () =>
     up = true;
     const res = await fetch(`${base}/api/workflows`, { headers: auth });
     assert.equal(res.status, 500);
-    assert.deepEqual(await res.json(), { error: "something went wrong" });
+    const reqId = res.headers.get("x-request-id");
+    assert.match(reqId ?? "", /^[0-9a-f-]{36}$/);
+    assert.deepEqual(await res.json(), { error: "something went wrong", reqId });
   }, { store: { ...store, workflows: async () => { throw new Error("connect ECONNREFUSED 10.0.0.7:27017"); } } }));
+
+test("#163: a request id is kept from x-request-id, else made, and the 500 log carries it with the stack", async () => {
+  const logged: Array<[string, string, Record<string, unknown>]> = [];
+  await withServer(async (base) => {
+    const res = await fetch(`${base}/api/workflows`, { headers: { ...auth, "x-request-id": "rehearsal-7" } });
+    assert.equal(res.headers.get("x-request-id"), "rehearsal-7");
+    assert.deepEqual(await res.json(), { error: "something went wrong", reqId: "rehearsal-7" });
+    const bad = await fetch(`${base}/healthz`, { headers: { "x-request-id": "no spaces <allowed>" } });
+    assert.notEqual(bad.headers.get("x-request-id"), "no spaces <allowed>");
+    await new Promise((r) => setTimeout(r, 20));
+  }, { log: (level, msg, fields) => void logged.push([level, msg, fields ?? {}]), store: { ...store, workflows: async () => { throw new Error("boom"); } } });
+  const unhandled = logged.find(([, msg]) => msg === "unhandled")![2];
+  assert.equal(unhandled.reqId, "rehearsal-7");
+  assert.match(String(unhandled.stack), /boom/);
+  assert.ok(logged.some(([, msg, f]) => msg === "request" && f.reqId === "rehearsal-7" && f.status === 500));
+});
 
 test("POST /api/changes needs the shared token", () =>
   withServer(async (base) => {
