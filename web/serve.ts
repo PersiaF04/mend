@@ -1,5 +1,6 @@
-// Serves web/ statically for the demo (#1): / -> index.html, and prints the LAN URL the
-// on-screen QR encodes so a phone on the same network can open ship.html. /api/* proxies to
+// Serves the built app (web/dist, run `npm run build -w web` first) for the demo (#1): files by
+// path, any other page path -> index.html so the React routes load, and prints the LAN URL the
+// on-screen QR encodes so a phone on the same network can open /ship. /api/* proxies to
 // MEND_API_URL so pages stay same-origin; POSTs get MEND_TRIGGER_TOKEN injected so the secret
 // never reaches a phone page.
 import { createServer, request, type IncomingMessage, type ServerResponse } from "node:http";
@@ -8,8 +9,15 @@ import { networkInterfaces } from "node:os";
 import { extname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = fileURLToPath(new URL(".", import.meta.url));
-const types: Record<string, string> = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8" };
+const root = fileURLToPath(new URL("dist/", import.meta.url));
+const types: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".woff2": "font/woff2",
+};
 function proxy(apiBase: string, triggerToken: string, req: IncomingMessage, res: ServerResponse): void {
   if (!apiBase) {
     res.writeHead(502).end("MEND_API_URL is not set");
@@ -35,7 +43,7 @@ export function makeHandler({ apiBase = process.env.MEND_API_URL ?? "", triggerT
       res.writeHead(400).end();
       return;
     }
-    const rel = raw === "\\" || raw === "/" ? "index.html" : raw.replace(/^([/\\])+/, "");
+    const rel = extname(raw) ? raw.replace(/^([/\\])+/, "") : "index.html"; // SPA fallback
     const file = resolve(root, rel);
     if (!file.startsWith(root)) {
       res.writeHead(403).end();
@@ -66,6 +74,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const port = Number(process.env.PORT ?? 8020);
   createServer(makeHandler()).listen(port, "0.0.0.0", () => {
     console.log(`Mend UI: http://localhost:${port}`);
-    console.log(`Phone on the same network (the QR encodes this): ${lanAddress(port)}/ship.html`);
+    console.log(`Phone on the same network (the QR encodes this): ${lanAddress(port)}/ship`);
   });
 }

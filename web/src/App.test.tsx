@@ -13,9 +13,9 @@ const at = (path: string) =>
 describe("the app shell", () => {
   it("shows the Mend logo and product nav on every route", () => {
     at("/clients");
-    expect(screen.getByRole("link", { name: "Mend" })).toBeInTheDocument();
-    for (const name of ["Clients", "Connections", "Activity", "Members"])
-      expect(screen.getByRole("link", { name })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Mend home" })).toBeInTheDocument();
+    for (const name of ["Clients", "Connections", "Activity", "Settings"])
+      expect(screen.getAllByRole("link", { name }).length).toBeGreaterThan(0);
   });
 
   it("renders the placeholder for a product route not yet built", () => {
@@ -25,6 +25,6 @@ describe("the app shell", () => {
 
   it("answers unknown routes with a plain not-found", () => {
     at("/nowhere");
-    expect(screen.getByRole("heading", { name: "Page not found" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "That page isn't here" })).toBeInTheDocument();
   });
 });

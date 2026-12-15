@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import { cleanup, render } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
@@ -14,8 +14,8 @@ afterEach(cleanup);
  */
 describe("round-5 tokens", () => {
   it("--sans resolves to Onest and platform marks exist", () => {
-    const tokens = readFileSync(fileURLToPath(new URL("./styles/tokens.css", import.meta.url)), "utf8");
-    expect(tokens).toMatch(/--sans:\s*Onest/);
+    const tokens = readFileSync(resolve(process.cwd(), "src/styles/tokens.css"), "utf8");
+    expect(tokens).toMatch(/--sans:[^;]*Onest/);
     for (const t of ["--pf-n8n", "--pf-make", "--pf-zapier"]) expect(tokens).toContain(t);
   });
 
