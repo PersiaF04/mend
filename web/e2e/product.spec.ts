@@ -33,7 +33,7 @@ test.describe("product flow", () => {
     await expect(page.getByRole("heading", { name: /vendor change will break/ })).toBeVisible();
     await expect(page.getByRole("link", { name: "Sign in with GitHub" })).toHaveAttribute(
       "href",
-      "/api/auth/github",
+      "/api/auth/github/start",
     );
     await page.getByRole("button", { name: "Try the demo workspace" }).click();
     await expect(page).toHaveURL(/\/onboarding\/workspace$/);
