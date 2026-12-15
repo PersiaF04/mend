@@ -9,7 +9,7 @@ import styles from "./Map.module.css";
 type Shown = "watching" | "hit" | "fixed";
 type ShownMap = Record<string, Shown>;
 
-const PLATFORM_MARK: Record<Workflow["platform"], string> = { n8n: "n8n", make: "Make", zapier: "Zapier" };
+const PLATFORM_MARK: Record<Workflow["platform"], string> = { n8n: "n8n", make: "M", zapier: "Z" };
 
 const prefersReducedMotion = () =>
   typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
