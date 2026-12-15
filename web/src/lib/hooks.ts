@@ -23,7 +23,7 @@ const id = (path: string, v: string | undefined) => (v ? `${path}/${encodeURICom
 export const useMe = () => useApi<Me | null>("/api/me", null);
 export const useVersion = <T extends { version: string; sha: string }>(fixture: T) => useApi("/api/version", fixture);
 export const useWorkflows = (fixture: Workflow[]) => useApi("/api/workflows", fixture);
-export interface WatchRun { workflow: string; client: string; platform: string; at: string; outputText: string | null; ok: boolean }
+export interface WatchRun { runId?: string; workflow: string; client: string; platform: string; at: string; outputText: string | null; ok: boolean; seeded?: boolean }
 /** /api/watch/summary (#705, lane O): what Mend checked today for this workspace. */
 export interface WatchSummary {
   runsCheckedToday: number;
@@ -35,6 +35,8 @@ export interface WatchSummary {
   unknown: number;
   broken: number;
   seeded?: boolean;
+  /** #809: each workflow's recent runs, oldest→newest — what RunThread draws. */
+  threads?: Record<string, WatchRun[]>;
 }
 export const useWatchSummary = (fixture: WatchSummary) => useApi("/api/watch/summary", fixture);
 export const useImpacts = (fixture: Impact[], changeId?: string) => useApi(q("/api/impacts", { changeId }), fixture);
