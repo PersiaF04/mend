@@ -1,15 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link } from "react-router-dom";
 import type { Member, Role } from "@core/types";
 import { apiPatch, apiPost } from "../../../lib/api.ts";
 import { useApi } from "../../../lib/useApi.ts";
+import { SettingsNav } from "./nav.tsx";
 import styles from "./members.module.css";
-
-const settingsNav = [
-  { to: "/settings/members", label: "Members" },
-  { to: "/settings/invite", label: "Invite link" },
-  { to: "/settings/danger", label: "Danger zone" },
-];
 
 const ROLES: Role[] = ["owner", "engineer", "viewer"];
 const APPROVERS: Role[] = ["owner", "engineer"];
@@ -105,17 +100,7 @@ export function Members() {
       <p className={styles.lede}>Who is in this workspace and who can approve fixes.</p>
       {state !== "live" ? <p className={styles.note}>Example data — your members appear here once the API is reachable.</p> : null}
 
-      <nav className={styles.subnav} aria-label="Settings">
-        {settingsNav.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            className={({ isActive }) => (isActive ? styles.subnavActive : styles.subnavLink)}
-          >
-            {item.label}
-          </NavLink>
-        ))}
-      </nav>
+      <SettingsNav />
 
       <div className={styles.cols}>
         <ul className={styles.list}>
