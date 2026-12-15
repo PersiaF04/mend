@@ -1,4 +1,6 @@
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { apiPost } from "../../lib/api.ts";
 import styles from "./sign-in.module.css";
 
 /**
@@ -7,6 +9,16 @@ import styles from "./sign-in.module.css";
  */
 export function SignIn() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [busy, setBusy] = useState(false);
+  // #640: sign in to the seeded demo workspace, then go where the visitor was headed.
+  // With the API unreachable, fall back to the onboarding walk-through.
+  const tryDemo = async () => {
+    setBusy(true);
+    const next = params.get("next");
+    const ok = await apiPost("/api/auth/demo", {}).then(() => true, () => false);
+    navigate(ok ? (next?.startsWith("/") && !next.startsWith("//") ? next : "/") : "/onboarding/workspace");
+  };
   return (
     <section className={styles.page} aria-labelledby="sign-in-title">
       <h1 id="sign-in-title" className={styles.visuallyHidden}>
@@ -20,7 +32,8 @@ export function SignIn() {
         <button
           type="button"
           className={`${styles.button} ${styles.primary}`}
-          onClick={() => navigate("/onboarding/workspace")}
+          disabled={busy}
+          onClick={() => void tryDemo()}
         >
           Try the demo workspace
         </button>
