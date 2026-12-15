@@ -1,7 +1,7 @@
 import { Fragment, useState } from "react";
 import type { AuditEvent } from "@core/types";
 import { apiGet } from "../../lib/api.ts";
-import { useApi } from "../../lib/useApi.ts";
+import { useAudit } from "../../lib/hooks.ts";
 import styles from "./activity.module.css";
 
 export const PAGE_SIZE = 8;
@@ -71,7 +71,7 @@ const dayName = (d: Date) => d.toLocaleDateString("en-GB", { weekday: "long", da
 const auto = (e: AuditEvent) => (typeof e.detail?.automation === "string" ? e.detail.automation : null);
 
 export function Activity() {
-  const { data, state } = useApi<AuditPage>("/api/audit", { events: EVENTS, nextCursor: null });
+  const { data, state } = useAudit(EVENTS);
   const [shown, setShown] = useState(PAGE_SIZE);
   const [extra, setExtra] = useState<AuditEvent[]>([]);
   // undefined until the user has paged — before that, the first response's cursor rules.

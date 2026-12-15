@@ -50,8 +50,14 @@ describe("invite-accept page", () => {
   });
 
   it("offers a retry when the peek request can't reach the server", async () => {
-    const f = vi.fn(async () => reply(200, peek));
-    f.mockRejectedValueOnce(new Error("offline"));
+    let peekFailed = false;
+    const f = vi.fn(async (url: string) => {
+      if (!peekFailed && url.startsWith("/api/invites/")) {
+        peekFailed = true;
+        throw new Error("offline");
+      }
+      return reply(200, peek);
+    });
     vi.stubGlobal("fetch", f);
     at("/invite/flaky");
     expect(await screen.findByRole("heading", { name: "Can't reach Mend" })).toBeInTheDocument();

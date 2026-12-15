@@ -16,7 +16,7 @@ const TOKEN = "e2e-invite-token-abc123";
 const INVITE_PATH = `/invite/${TOKEN}`;
 
 /**
- * The app shell is app.html; product routes are client-side only. Until
+ * The app shell is index.html; product routes are client-side only. Until
  * hosting adds an SPA fallback, rewrite document requests to the shell so
  * page.goto("/settings/invite") etc. load the real app.
  */
@@ -25,7 +25,7 @@ async function gotoApp(page: Page, path: string) {
     const req = route.request();
     const { pathname } = new URL(req.url());
     if (req.isNavigationRequest() && !pathname.startsWith("/api/") && !pathname.endsWith(".html")) {
-      await route.fulfill({ response: await route.fetch({ url: `${BASE_URL}/app.html` }) });
+      await route.fulfill({ response: await route.fetch({ url: `${BASE_URL}/index.html` }) });
       return;
     }
     await route.fallback();
