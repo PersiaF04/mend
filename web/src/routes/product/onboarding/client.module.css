@@ -87,10 +87,21 @@
   padding: 16px 32px;
   min-height: 56px;
   cursor: pointer;
-  transition: transform var(--dur-press) var(--ease-out);
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    background var(--dur-hover);
 }
 
-.primary:active {
+.primary:hover:not(:disabled) {
+  background: var(--focus);
+}
+
+.primary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.primary:active:not(:disabled) {
   transform: scale(0.97);
 }
 
@@ -110,4 +121,9 @@
   min-height: 44px;
   display: inline-flex;
   align-items: center;
+}
+
+.skip:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
