@@ -54,3 +54,39 @@ test("falls back to the rule patch when Claude's patch does not match the workfl
   const fix = await generateFix({ workflow, change, kind: "structural" }, { claude: fakeClaude(bad), cache: new Map() });
   assert.match(fix.patches[0]!.after, /parent\?\.type === 'subscription_details'/);
 });
+
+const ptr = "/nodes/0/parameters/assignments/assignments/0/value";
+const run = (id: string, parent: unknown) => ({ _id: id, workflowId: "wf-acme", client: "acme-gym", platform: "n8n" as const, startedAt: new Date(0), status: "success" as const,
+  steps: [{ node: "Webhook", input: null, output: [{ json: body(parent) }] }] });
+const runs = [run("run-sub", { type: "subscription_details", subscription_details: { subscription: "sub_1" } }), run("run-oneoff", null)];
+
+test("draft mode (#437): the same signature, a scoped JSON Patch from draftFix, proven on the runs", async () => {
+  const calls: Record<string, unknown>[] = [];
+  const naive = "={{ $json.body.data.object.parent.subscription_details.subscription }}";
+  let n = 0;
+  const claude: ClaudePort = { beta: { messages: { create: async (b) => {
+    calls.push(b);
+    const value = n++ ? target : naive; // red first, then green
+    return { stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ summary: "Check the parent type first.", patch: [{ op: "replace", path: ptr, value }] }) }] };
+  } } } };
+  const fix = await generateFix({ workflow, change, kind: "structural", runs }, { claude, cache: new Map(), draft: true });
+  assert.equal(calls.length, 2, "the red candidate was retried");
+  assert.ok(calls[0]!.system, "draftFix's system prompt, not the free-form ask");
+  assert.deepEqual(fix.patches, [{ node: "Map invoice to deal", before: read, after: target }]);
+  assert.equal(fix.summary, "Check the parent type first.");
+});
+
+test("draft mode falls back to the rule patch once the retries run out", async () => {
+  const calls: unknown[] = [];
+  const fix = await generateFix({ workflow, change, kind: "structural", runs }, { claude: fakeClaude({ summary: "Rename it.", patch: [{ op: "replace", path: "/nodes/9/x", value: "y" }] }, calls), cache: new Map(), draft: true });
+  assert.equal(calls.length, 3, "one ask and 2 retries");
+  assert.match(fix.patches[0]!.after, /parent\?\.type === 'subscription_details'/);
+  assert.match(fix.summary, /one-off invoices\) get null/);
+});
+
+test("draft mode is off by default, so the stage keeps its single ask", async () => {
+  const calls: Record<string, unknown>[] = [];
+  await generateFix({ workflow, change, kind: "structural" }, { claude: fakeClaude({ summary: "x", patches: [] }, calls), cache: new Map() });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0]!.system, undefined);
+});
