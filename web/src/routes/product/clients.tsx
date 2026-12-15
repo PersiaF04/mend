@@ -100,7 +100,7 @@ export function ClientList({ clients, workflows, atRisk = AT_RISK }: { clients: 
               </div>
             )}
             <div className={styles.actions}>
-              <Link className={styles.primary} {...(idx === 0 ? { "data-primary": true } : {})} to="/approve">See the fix</Link>
+              <Link className={idx === 0 ? styles.primary : styles.quiet} {...(idx === 0 ? { "data-primary": true } : {})} to="/approve">See the fix</Link>
               <p className={styles.note}>Already tested on 20 past invoices.</p>
             </div>
             <ul className={styles.autos}>
