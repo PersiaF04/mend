@@ -6,7 +6,7 @@ import type { Db } from "mongodb";
 import { NotificationSettingsInputSchema, NotificationSettingsSchema, type NotificationSettings } from "../core/types.ts";
 import { recordAudit } from "../product/audit.ts";
 import { sendJson } from "../product/http.ts";
-import type { Route } from "../server/routes/product.ts";
+import type { Route } from "../product/route.ts";
 
 export const NOTIFICATION_SETTINGS = "notification_settings";
 

@@ -9,7 +9,7 @@ import { requireRole } from "../auth/session.ts";
 import { keyringFromEnv, open } from "../crypto/envelope.ts";
 import { productCollections } from "../product/db.ts";
 import { HttpError, sendJson } from "../product/http.ts";
-import type { Ctx, Route } from "../server/routes/product.ts";
+import type { Ctx, Route } from "../product/route.ts";
 import { runScan } from "./run.ts";
 import { isSampleConnection, sourceFor } from "./sources.ts";
 import { lastEventId, streamScan } from "./sse.ts";

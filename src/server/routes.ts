@@ -6,13 +6,10 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { toDecision, type Decision } from "../agent/ports.ts";
 import { DEMO_WORKSPACE_ID } from "../product/demo.ts";
 
-export class HttpError extends Error {
-  readonly status: number;
-  constructor(status: number, message: string) {
-    super(message);
-    this.status = status;
-  }
-}
+import { HttpError } from "../product/http.ts";
+
+/** One class for the whole server (#293): a product HttpError thrown here answers its status too. */
+export { HttpError };
 
 export interface Services {
   /** Lane 2: hybrid search over the fix memory; each result carries `scoreDetails`. */
