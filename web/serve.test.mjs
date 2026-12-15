@@ -1,5 +1,5 @@
-// The static server (#1): serves the screens at / and by name, types them, refuses paths that
-// escape web/, and reports a LAN address for the phone page.
+// The static server (#1): serves the built app (web/dist; build first) at / and at every React
+// route, types its assets, refuses paths that escape dist/, and reports a LAN address for the phone page.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -17,7 +17,12 @@ test("serve.ts serves the screens and refuses traversal", async () => {
     const home = await get(base, "/");
     assert.equal(home.status, 200);
     assert.match(home.body, /Mend/);
-    const css = await get(base, "/mend.css");
+    const ship = await get(base, "/ship");
+    assert.equal(ship.status, 200);
+    assert.equal(ship.body, home.body, "React routes get the app shell");
+    const cssHref = /href="(\/assets\/[^"]+\.css)"/.exec(home.body)?.[1];
+    assert.ok(cssHref, "the shell links its built stylesheet");
+    const css = await get(base, cssHref);
     assert.equal(css.status, 200);
     assert.match(css.type, /text\/css/);
     // traversal can never escape web/: normalize() collapses .. inside the root and the
