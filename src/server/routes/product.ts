@@ -13,6 +13,7 @@ import { requireRole, requireSession, sessionSecret } from "../../auth/session.t
 import { ensureProductIndexes, productCollections } from "../../product/db.ts";
 import { DEMO_USER } from "../../product/demo.ts";
 import { HttpError, sendError } from "../../product/http.ts";
+import { cachedMember, rememberMember } from "../../product/member-cache.ts";
 import { rateLimit } from "../../product/ratelimit.ts";
 import { resolveAll } from "../../product/ssrf.ts";
 import { statsRoutes } from "../../product/stats.ts";
@@ -58,7 +59,13 @@ export function productRouter(deps: ProductDeps) {
         },
         async auth(min = "viewer") {
           const session = requireSession(req, sessionSecret(env));
-          const member = await productCollections(deps.db).members.findOne({ workspaceId: session.ws, userId: session.uid });
+          // A viewer GET may reuse a membership read in the last 3 s (#860); anything stronger reads Atlas.
+          const reuse = req.method === "GET" && min === "viewer";
+          let member = reuse ? cachedMember(session.ws, session.uid) : undefined;
+          if (!member) {
+            member = (await productCollections(deps.db).members.findOne({ workspaceId: session.ws, userId: session.uid })) ?? undefined;
+            if (member) rememberMember(member);
+          }
           requireRole(member?.role, min);
           if (session.uid === DEMO_USER && min !== "viewer") throw new HttpError(403, "demo_read_only", "the demo workspace is read-only; sign in with GitHub to make changes");
           return { session, member: member as Member };
