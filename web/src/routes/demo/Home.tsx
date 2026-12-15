@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Approval, Impact, Workflow } from "@core/types";
-import { demoApproval, demoImpacts, demoWorkflows } from "../../fixtures/demo.ts";
-import { useApprovals, useImpacts, useMe, useWorkflows } from "../../lib/hooks.ts";
+import { demoImpacts, demoWatch, demoWorkflows } from "../../fixtures/demo.ts";
+import { useImpacts, useMe, useWatchSummary, useWorkflows } from "../../lib/hooks.ts";
 import { useEvents, type StageEvent } from "../../lib/useEvents.ts";
 import styles from "./Home.module.css";
 
@@ -16,8 +16,6 @@ const greeting = (login?: string) => {
   const name = login && login !== "demo" ? `, ${login}` : "";
   return `${part}${name}.`;
 };
-
-const FIXTURE_FIXED = [demoApproval, { ...demoApproval, _id: "ap-2" }, { ...demoApproval, _id: "ap-3" }];
 
 type Card = { workflow: Pick<Workflow, "_id" | "name" | "client">; impact: Impact; fixed: boolean };
 
@@ -41,13 +39,13 @@ function livePipeline(events: StageEvent[]) {
 export function Home() {
   const { data: workflows, state } = useWorkflows(demoWorkflows);
   const { data: impacts, state: impactState, reload } = useImpacts(demoImpacts);
-  const { data: fixed, state: fixedState, reload: reloadFixed } = useApprovals(FIXTURE_FIXED);
+  const { data: watch, state: watchState, reload: reloadWatch } = useWatchSummary(demoWatch);
   const { data: me } = useMe();
   // A flagged impact or a new approval on the stream refreshes the page in place;
   // the same frames drive the landing/morph below.
-  const { events, state: stream } = useEvents(50, () => (reload(), reloadFixed()));
+  const { events, state: stream } = useEvents(50, () => (reload(), reloadWatch()));
   const { landed, settled } = useMemo(() => livePipeline(events), [events]);
-  const example = state === "fixture" || impactState === "fixture";
+  const example = state === "fixture" || impactState === "fixture" || watchState === "fixture" || watch.seeded === true;
   const byId = useMemo(() => new Map(impacts.map((i) => [i.workflowId, i])), [impacts]);
 
   const card = (id: string, isFixed: boolean): Card => {
@@ -87,7 +85,9 @@ export function Home() {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
-  const checked = lastEvent.current === null ? "just now" : `${Math.round((now - lastEvent.current) / 1000)}s ago`;
+  // The watch summary's lastCheckedAt is the baseline; SSE frames keep it ticking fresher.
+  const checkedAt = Math.max(lastEvent.current ?? 0, Date.parse(watch.lastCheckedAt) || 0);
+  const checked = checkedAt === 0 ? "just now" : `${Math.max(0, Math.round((now - checkedAt) / 1000))}s ago`;
 
   const shown = morphing ?? (needs.length ? card(needs[0], false) : null);
   const healthy = workflows.filter((w) => !needs.includes(w._id));
@@ -98,7 +98,7 @@ export function Home() {
       <p className={styles.meta}>
         <span className={`${styles.live} ${stream === "live" ? styles.on : ""}`}>
           <span className={styles.liveDot} aria-hidden="true" />
-          Watching {plural(workflows.length, "automation")} · checked {checked}
+          Watching {plural(workflows.length, "automation")}
         </span>{" "}
         {example && <span className="ex">Example data</span>}
       </p>
@@ -116,16 +116,31 @@ export function Home() {
             {healthy.length ? ` The other ${plural(healthy.length, "automation")} ran fine today.` : ""}
           </p>
         </div>
-        <div>
-          <div className={styles.tally}>
-            <div className={styles.m}><b>{fixed.approvals.length}</b><span>Mend fixed</span></div>
-            <div><b>0</b><span>You fixed</span></div>
-          </div>
-          <p className={styles.note}>This month{fixedState === "fixture" ? <> · <span className="ex">Example data</span></> : null}</p>
+        <div className={styles.watch}>
+          <p className={styles.watchNums}>
+            <b>{watch.runsCheckedToday}</b> {watch.runsCheckedToday === 1 ? "run" : "runs"} checked today ·{" "}
+            <b>{watch.outputsCheckedToday}</b> {watch.outputsCheckedToday === 1 ? "output" : "outputs"} checked ·{" "}
+            <b className={watch.wrongToday === 0 ? styles.ok : styles.neg}>{watch.wrongToday} wrong</b>
+          </p>
+          <p className={styles.watchWhen}>Last checked {checked}</p>
         </div>
       </div>
 
       <div className={styles.cols}>
+        {watch.recent.length > 0 && (
+          <section className={styles.recent} aria-labelledby="rec-t">
+            <h2 className={styles.section} id="rec-t">Recent activity</h2>
+            <ul className={styles.recentList}>
+              {watch.recent.slice(0, 5).map((r) => (
+                <li key={`${r.workflow}-${r.at}`} className={`${styles.run} ${r.ok ? "" : styles.runBad}`}>
+                  <span className={styles.runText}>{r.outputText}</span>
+                  <span className={styles.runMeta}>{r.workflow} · {r.client}</span>
+                  <span className={styles.runOk}>{r.ok ? "output checked ✓" : "wrong ✗"}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <section aria-labelledby="need-t">
           <h2 className={styles.section} id="need-t">Needs you</h2>
           {shown ? (
@@ -152,21 +167,15 @@ export function Home() {
               </div>
             </article>
           ) : (
-            <p className={styles.what}>Nothing needs you right now.</p>
+            <p className={styles.quiet}>Nothing needs you · Mend read the last <b>{watch.outputsCheckedToday}</b> messages.</p>
           )}
         </section>
         <section aria-labelledby="ok-t">
           <h2 className={styles.section} id="ok-t">Everything else is fine</h2>
-          <ul className={styles.calm}>
-            {healthy.map((w) => (
-              <li key={w._id} className={settled.has(w._id) ? styles.settle : undefined}>
-                <span>{w.name}<span className={styles.when}>{w.client}</span></span>
-                <span className={styles.st}><span className="dot ok" aria-hidden="true"></span>Healthy</span>
-              </li>
-            ))}
-          </ul>
-          <p className={styles.foot}>
-            All healthy. <Link className="textlink" to="/workflows">Show all</Link>
+          <p className={styles.calmLine}>
+            <b>{watch.healthy} healthy</b>
+            {watch.unknown > 0 ? ` · ${watch.unknown} unknown` : ""} ·{" "}
+            <Link className="textlink" to="/workflows">View all</Link>
           </p>
         </section>
       </div>
