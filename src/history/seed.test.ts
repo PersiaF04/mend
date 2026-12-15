@@ -9,7 +9,7 @@ import { historyCollections, seedHistory } from "./seed.ts";
 // Runs against Atlas Local in CI (services: mongo). Set MONGODB_TEST_URI to run locally.
 const uri = process.env.MONGODB_TEST_URI;
 test("seedHistory writes once, resets cleanly, and leaves the demo collections alone", { skip: !uri && "MONGODB_TEST_URI not set", timeout: 60_000 }, async () => {
-  const { client, db } = await connect(uri, `mend_history_${Date.now()}`);
+  const { client, db } = await connect(uri, `mend_history_seed_${Date.now()}`);
   try {
     const now = new Date("2026-12-15T12:00:00Z");
     assert.equal((await seedHistory(db, "ws-northlight", now)).seeded, true);

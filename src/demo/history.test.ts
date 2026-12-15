@@ -31,7 +31,7 @@ test("posted text follows the mapped fields: renewals vs one-off sales", () => {
 
 const uri = process.env.MONGODB_TEST_URI;
 test("refresh: one rewrite, then a no-op while fresh; live runs and other workspaces untouched", { skip: !uri && "MONGODB_TEST_URI not set", timeout: 60_000 }, async () => {
-  const { client, db } = await connect(uri, `mend_history_${Date.now()}`);
+  const { client, db } = await connect(uri, `mend_demo_history_${Date.now()}`);
   try {
     await ensureIndexes(db);
     const c = collections(db);
