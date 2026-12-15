@@ -34,6 +34,7 @@ before(async () => {
   await db.collection(COLLECTIONS.impacts).insertMany(n.map((i) => ({ _id: `imp-${i}`, workspaceId: WS, changeId: `chg-${i % 4}`, workflowId: `wf-${i}`, detectedAt: at(i) }) as never));
   await db.collection(COLLECTIONS.approvals).insertMany(n.map((i) => ({ _id: `apr-${i}`, workspaceId: WS, proofId: `prf-${i % 5}`, fixId: `fix-${i}`, decidedAt: at(i) }) as never));
   await db.collection(PRODUCT.clients).insertMany(n.map((i) => ({ _id: `cl-${i}`, workspaceId: `ws-${i % 3}`, name: `Client ${i}` }) as never));
+  await db.collection(PRODUCT.invites).insertMany(n.map((i) => ({ _id: `inv-${i}`, workspaceId: `ws-${i % 3}`, expiresAt: at(i), ...(i % 4 ? {} : { acceptedBy: "github:1" }) }) as never));
   await db.collection(PRODUCT.audit).insertMany(n.map((i) => ({ _id: `ev-${i}`, workspaceId: `ws-${i % 3}`, action: i % 2 ? "approve" : "connect", at: at(i) }) as never));
 });
 
@@ -86,4 +87,9 @@ test("approvals: latest decision on a proof, and the list newest first", { skip 
 
 test("ingest: n8n execution to workflow", { skip }, async () => {
   await ok("externalId", db.collection(COLLECTIONS.workflows).find({ platform: "n8n", externalId: "3uYBw1cQvJGTzd5G" }));
+});
+
+test("invites: a workspace's open invites, latest expiry first", { skip }, async () => {
+  const open = { workspaceId: "ws-1", acceptedBy: { $exists: false }, expiresAt: { $gt: new Date(Date.UTC(2026, 11, 1, 0, 5)) } };
+  await ok("open", db.collection<{ _id: string }>(PRODUCT.invites).find(open).sort({ expiresAt: -1 }).limit(100));
 });

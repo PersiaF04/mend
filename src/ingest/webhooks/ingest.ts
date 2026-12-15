@@ -24,7 +24,8 @@ export async function ingestWebhook(
   db: Db,
   platform: Platform,
   req: { headers: Record<string, string | string[] | undefined>; rawBody: string },
-  opts: { nonces: NonceStore; secret?: string | undefined; now?: number },
+  /** `onFailure`: told once a new failure is stored, e.g. to send the break alert (#372). It must not throw. */
+  opts: { nonces: NonceStore; secret?: string | undefined; now?: number; onFailure?(failureId: string): void },
 ): Promise<WebhookReply> {
   const secret = "secret" in opts ? opts.secret : secretFor(platform);
   const v = await verifyWebhook({ ...req, secret, nonces: opts.nonces, ...(opts.now ? { now: opts.now } : {}) });
@@ -47,5 +48,6 @@ export async function ingestWebhook(
   const failure = toFailure(run, wf)!;
   const { _id, ...fields } = failure;
   await failures.updateOne({ _id }, { $set: fields }, { upsert: true });
+  if (!duplicate) opts.onFailure?.(_id);
   return { status: 202, body: { stored: true, runId: run._id, failureId: _id, duplicate } };
 }

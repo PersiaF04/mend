@@ -6,7 +6,7 @@
  * Every write the stream sees is also an `atlas` frame (#667), the rail that shows Atlas at work.
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { ChangeStreamDocument, ResumeToken } from "mongodb";
+import type { ChangeStream, ChangeStreamDocument, ChangeStreamOptions, Document, ResumeToken } from "mongodb";
 import { caller } from "../src/server/caller.ts";
 import { workspaceScope } from "../src/server/scope.ts";
 import { COLLECTIONS } from "../src/core/db.ts";
@@ -46,14 +46,26 @@ export function atlasFrame(ev: ChangeStreamDocument): AtlasFrame | undefined {
   return { type: "atlas", coll: ev.ns.coll ?? "", op: ev.operationType, id: String((ev.documentKey as { _id?: unknown })._id), at: at.toISOString() };
 }
 
-export default async function events(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const who = caller(req, process.env.MEND_TRIGGER_TOKEN || undefined);
+/** What the handler needs from outside, so the resume, heartbeat and close are testable without Atlas. */
+export interface EventsDeps {
+  watch(pipeline: Document[], options: ChangeStreamOptions): Promise<ChangeStream>;
+  token?: string;
+  heartbeatMs?: number;
+  lifetimeMs?: number;
+}
+
+export default function events(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  return serveEvents(req, res, { watch: async (pipeline, options) => (await db()).watch(pipeline, options), token: process.env.MEND_TRIGGER_TOKEN || undefined });
+}
+
+export async function serveEvents(req: IncomingMessage, res: ServerResponse, deps: EventsDeps): Promise<void> {
+  const who = caller(req, deps.token);
   if (!who) {
     res.writeHead(401, { "content-type": "application/json" }).end(JSON.stringify({ error: "sign in first" }));
     return;
   }
   const resumeAfter = decodeToken(req.headers["last-event-id"]);
-  const stream = (await db()).watch(
+  const stream = await deps.watch(
     eventsPipeline(who.kind === "session" ? who.ws : undefined),
     { fullDocument: "updateLookup", ...(resumeAfter ? { resumeAfter } : {}) },
   );
@@ -74,9 +86,9 @@ export default async function events(req: IncomingMessage, res: ServerResponse):
     const data = JSON.stringify({ stage, collection, doc: ev.fullDocument });
     res.write(`${id}event: ${stage}\ndata: ${data}\n\n`);
   };
-  const heartbeat = setInterval(() => res.write(": heartbeat\n\n"), HEARTBEAT_MS);
+  const heartbeat = setInterval(() => res.write(": heartbeat\n\n"), deps.heartbeatMs ?? HEARTBEAT_MS);
   const stop = () => void stream.close().catch(() => {});
-  const lifetime = setTimeout(stop, LIFETIME_MS);
+  const lifetime = setTimeout(stop, deps.lifetimeMs ?? LIFETIME_MS);
   req.on("close", stop);
   try {
     // The first round trip opens the stream. With nothing pending, its token marks

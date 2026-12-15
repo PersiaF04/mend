@@ -104,39 +104,6 @@
   cursor: default;
 }
 
-.empty {
-  margin-top: 24px;
-  display: grid;
-  gap: 16px;
-  justify-items: start;
-  background: var(--surface);
-  border-radius: var(--r2);
-  border-left: 4px solid var(--rule);
-  padding: 24px;
-}
-.empty p {
-  font-size: var(--fs-md);
-  color: var(--ink-2);
-  margin: 0;
-}
-
-/* the single primary action on the page */
-.primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font: 800 var(--fs-sm)/1 var(--sans);
-  background: var(--thread);
-  color: var(--on-thread);
-  border-radius: var(--r2);
-  padding: 14px 28px;
-  min-height: 48px;
-  text-decoration: none;
-  transition: transform var(--dur-press) var(--ease-out);
-}
-.primary:active {
-  transform: scale(0.97);
-}
 /* Platform marks + status pills for the connections rebuild (#604). */
 
 .mark {

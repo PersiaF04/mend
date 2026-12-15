@@ -58,6 +58,15 @@ export function saveProgress(progress: OnboardingProgress, storage: Storage = lo
   }
 }
 
+/** Forget saved progress — the run finished, so no "pick up where you left off". */
+export function clearProgress(storage: Storage = localStorage): void {
+  try {
+    storage.removeItem(ONBOARDING_KEY);
+  } catch {
+    /* nothing stored, nothing to clear */
+  }
+}
+
 /** Where "Continue" takes the user — the route for their saved step. */
 export function resumePath(progress: OnboardingProgress | null = loadProgress()): string {
   return STEP_PATHS[clampStep(progress?.step ?? 1) - 1];

@@ -99,7 +99,7 @@ jobs:
       # Scoped to the home round-5 shot for now — the older product/screens
       # specs need their lanes' mocks fixed before the whole suite can gate.
       - if: steps.web.outputs.ready
-        run: npx playwright test e2e/home.spec.ts e2e/width.spec.ts e2e/fit.spec.ts
+        run: npx playwright test e2e/home.spec.ts e2e/width.spec.ts e2e/fit.spec.ts e2e/invite.spec.ts e2e/product.spec.ts
         working-directory: web
         env:
           CI: "true"

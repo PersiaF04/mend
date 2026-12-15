@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import type { Client, ConnectionView, Workflow } from "@core/types";
 import { Automation } from "./clients.tsx";
+import { Sparkline, type ReliabilityPoint } from "../../components/sparkline/Sparkline.tsx";
 import listStyles from "./clients.module.css";
 import styles from "./client-detail.module.css";
 
-export interface ReliabilityPoint { day: string; runs: number; failed: number; uptime: number; uptime7d: number; }
+export type { ReliabilityPoint } from "../../components/sparkline/Sparkline.tsx";
 export interface ReliabilityIncident {
   vendor: string; change: string; workflow: string; platform: string; detectedAt: string;
   minutesToProvenFix: number; caughtBeforeCustomers: boolean; failedRuns: number; fixedBy: string; approvedBy: string;
@@ -22,19 +23,6 @@ const STATUS: Record<ConnectionView["status"], string> = { connected: "Connected
 
 async function readError(res: Response, fallback: string): Promise<string> {
   try { return ((await res.json()) as { error?: { message?: string } }).error?.message || fallback; } catch { return fallback; }
-}
-
-function Sparkline({ series }: { series: ReliabilityPoint[] }) {
-  if (series.length === 0) return null;
-  const x = (i: number) => (series.length === 1 ? 150 : (i / (series.length - 1)) * 296 + 2);
-  const y = (v: number) => 44 - Math.max(0, Math.min(1, v)) * 40;
-  const points = series.map((p, i) => `${x(i).toFixed(1)},${y(p.uptime7d).toFixed(1)}`).join(" ");
-  return (
-    <svg className={styles.spark} viewBox="0 0 300 48" role="img" aria-label="90-day uptime trend">
-      <polyline className={styles.sparkLine} points={points} />
-      {series.map((p, i) => (p.failed > 0 ? <circle key={p.day} className={styles.sparkDip} cx={x(i)} cy={y(p.uptime7d)} r={3} /> : null))}
-    </svg>
-  );
 }
 
 /** Client detail page (#240): reliability, connections, workflows and recent incidents. */
@@ -125,7 +113,7 @@ export function ClientDetailPage() {
         {reliability ? (
           <div className={styles.reliability}>
             <p className={styles.metric}>{(reliability.uptime90d * 100).toFixed(1)}%</p>
-            <Sparkline series={reliability.series} />
+            <Sparkline series={reliability.series} breakDay={reliability.incidents[0]?.detectedAt?.slice(0, 10)} label="90-day uptime trend" />
           </div>
         ) : <p className={styles.muted}>Reliability history isn't live for this workspace yet.</p>}
       </section>

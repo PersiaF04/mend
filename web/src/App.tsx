@@ -1,5 +1,6 @@
 import { Route, Routes, useLocation } from "react-router-dom";
 import { BottomNav, TopBar } from "./components/shell/Shell.tsx";
+import { Shortcuts } from "./components/shortcuts/Shortcuts.tsx";
 import { RouteMeta } from "./lib/meta.tsx";
 import { Activity } from "./routes/product/activity.tsx";
 import { ClientDetailPage } from "./routes/product/client-detail.tsx";
@@ -14,6 +15,7 @@ import { FirstScan } from "./routes/product/onboarding/scan.tsx";
 import { DangerZone } from "./routes/product/settings/danger.tsx";
 import { NotFound } from "./routes/product/NotFound.tsx";
 import { ErrorBoundary } from "./components/ErrorBoundary.tsx";
+import { RoleProvider } from "./components/product/RoleGate.tsx";
 import { Profile } from "./routes/product/Profile.tsx";
 import { InviteLink } from "./routes/product/settings/invite.tsx";
 import { Members } from "./routes/product/settings/members.tsx";
@@ -32,6 +34,7 @@ import { Ship } from "./routes/demo/Ship.tsx";
 import { StageBreak } from "./routes/demo/StageBreak.tsx";
 import { StageQr } from "./routes/demo/StageQr.tsx";
 import { Stage } from "./routes/demo/Stage.tsx";
+import { Vendors } from "./routes/demo/Vendors.tsx";
 import styles from "./App.module.css";
 
 /** Demo pages — devin ports the raw web/*.html versions into these slots. */
@@ -47,6 +50,7 @@ const demoRoutes = [
   { path: "/stage", name: "Stage", element: <Stage /> },
   { path: "/stage/break", name: "Break it live", element: <StageBreak /> },
   { path: "/stage/qr", name: "Judge QR", element: <StageQr /> },
+  { path: "/vendors", name: "Vendor changes", element: <Vendors /> },
 ];
 
 /**
@@ -82,9 +86,12 @@ export function App() {
         Skip to content
       </a>
       <RouteMeta />
+      <Shortcuts />
       {!stage && <TopBar />}
       <main id="main" className={stage ? styles.wrapStage : styles.wrap}>
         <ErrorBoundary>
+        {/* One /api/me read for every role gate on the pages below (#259). */}
+        <RoleProvider>
         <Routes>
           {demoRoutes.map((r) => (
             <Route key={r.path} path={r.path} element={r.element} />
@@ -94,6 +101,7 @@ export function App() {
           ))}
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </RoleProvider>
         </ErrorBoundary>
       </main>
       {/* Demo pages whose own action bar pins to the viewport bottom — the tab bar would cover them. */}

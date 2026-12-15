@@ -2,6 +2,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import type { Client, Workflow } from "@core/types";
 import { useClients, useImpacts, useWorkflows } from "../../lib/hooks.ts";
 import { useLive } from "../../lib/useEvents.ts";
+import { NewWorkspaceEmpty } from "../../components/product/NewWorkspaceEmpty.tsx";
 import { ClientDetail } from "./client-detail.tsx";
 import styles from "./clients.module.css";
 
@@ -134,6 +135,9 @@ export function Clients() {
   const client = clients.find((c) => c._id === params.get("id"));
   if (client)
     return <ClientDetail client={client} workflows={workflows.filter((w) => w.client === client.name)} atRisk={atRisk} />;
+  // A brand-new workspace — the API answered with no clients — gets the guided empty
+  // state as the whole page, so its heading is the only h1 (#258).
+  if (state === "live" && clients.length === 0) return <NewWorkspaceEmpty />;
   return (
     <section>
       <header className={styles.head}>
@@ -143,7 +147,7 @@ export function Clients() {
             Who Mend looks after, and what each of their automations is doing.{example ? <> <span className={styles.ex}>Example data</span></> : null}
           </p>
         </div>
-        <Link className={styles.textlink} to="/onboarding/client">Add a client</Link>
+        <Link className={styles.textlink} data-primary to="/onboarding/client">Add a client</Link>
       </header>
       <ClientList clients={clients} workflows={workflows} atRisk={atRisk} />
     </section>

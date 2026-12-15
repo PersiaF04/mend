@@ -24,3 +24,18 @@
   --sans: "Onest", system-ui, sans-serif;
   --mono: "JetBrains Mono", "JetBrains Mono fallback", ui-monospace, Consolas, monospace;
 }
+
+/* #469 — the light scheme: same tokens, re-valued. Pages never carry raw
+   colours, so flipping data-theme re-skins everything at once. */
+[data-theme="light"] {
+  --ground: oklch(96% 0.012 255); --surface: oklch(99.5% 0.004 250); --sunk: oklch(92.5% 0.015 255); --scrim: oklch(25% 0.06 262 / .45);
+  --ink: oklch(24% 0.06 262); --ink-2: oklch(42% 0.03 262); --rule: oklch(84% 0.02 255);
+  --thread: oklch(78% 0.15 82); --on-thread: oklch(24% 0.06 262);
+  --torn: oklch(58% 0.16 25); --held: oklch(48% 0.13 152);
+  --torn-bg: oklch(74% 0.15 25 / .16); --held-bg: oklch(83% 0.14 152 / .28);
+  --torn-edge: oklch(52% 0.17 25); --held-edge: oklch(42% 0.12 152);
+  --warn: oklch(55% 0.12 75); --warn-bg: oklch(80% 0.14 75 / .3); --warn-edge: oklch(48% 0.12 75);
+  --paper-tint: oklch(90% 0.02 255);
+  --paper: oklch(99.5% 0.004 250); --paper-ink: oklch(22% 0.03 262); --paper-ink-2: oklch(42% 0.02 262);
+  --focus: oklch(55% 0.14 82);
+}

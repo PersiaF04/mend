@@ -48,3 +48,29 @@ export function incidentTotals(workspaceId: string): Document[] {
     },
   ];
 }
+
+/** One client's breaks, newest first, with the vendor change's title and the workflow's name joined in. */
+export function clientIncidents(workspaceId: string, client: string, from: Date, limit = 20): Document[] {
+  return [
+    { $match: { workspaceId, client, detectedAt: { $gte: from } } },
+    { $sort: { detectedAt: -1 } },
+    { $limit: limit },
+    { $lookup: { from: "past_changes", localField: "changeId", foreignField: "_id", as: "change" } },
+    { $lookup: { from: "workflows", localField: "workflowId", foreignField: "_id", as: "wf" } },
+    {
+      $project: {
+        _id: 0,
+        vendor: { $ifNull: [{ $first: "$change.vendor" }, "unknown"] },
+        change: { $ifNull: [{ $first: "$change.title" }, "$changeId"] },
+        workflow: { $ifNull: [{ $first: "$wf.name" }, "$workflowId"] },
+        platform: 1,
+        detectedAt: 1,
+        minutesToProvenFix: { $max: [0, { $dateDiff: { startDate: "$detectedAt", endDate: "$provenAt", unit: "minute" } }] },
+        caughtBeforeCustomers: 1,
+        failedRuns: 1,
+        fixedBy: 1,
+        approvedBy: 1,
+      },
+    },
+  ];
+}

@@ -1,10 +1,14 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
+import { loadProgress, saveProgress } from "./progress.ts";
 import { CreateWorkspace } from "./workspace.tsx";
 
 // vitest runs with globals off, so testing-library's auto-cleanup never registers.
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 const at = () =>
   render(
@@ -41,6 +45,14 @@ describe("onboarding step 1 — create workspace", () => {
     fireEvent.change(nameField(), { target: { value: "Acme" } });
     fireEvent.click(createButton());
     expect(screen.getByText("step two: add a client")).toBeInTheDocument();
+    expect(loadProgress()).toEqual({ step: 2 });
+  });
+
+  it("offers to pick up a saved run instead of starting over", () => {
+    saveProgress({ step: 3 });
+    at();
+    expect(screen.getByText("Pick up where you left off — step 3 of 4")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Continue" })).toHaveAttribute("href", "/onboarding/connect");
   });
 
   it("links out to sign-in for the demo workspace", () => {
