@@ -44,3 +44,17 @@ test("learnChecks keeps only fields that were never null", () => {
   assert.deepEqual(learned, [{ kind: "notNull", field: "amount" }, { kind: "notNull", field: "customerId" }]);
   assert.deepEqual(learnChecks([]), []);
 });
+
+test("#487: a string built from a removed read ('renew-' + undefined) counts as missing", () => {
+  const sub = [runs[0]!];
+  const concat = { subscriptionId: { literal: "renew-undefined" } };
+  const [red] = judge(replay(concat, sub), sub, [checks[1]!, { kind: "notNull", field: "subscriptionId" }]);
+  assert.equal(red.verdict, "red");
+  assert.equal(red.silentWrongData, true);
+  assert.match(red.failures[0]!.message, /subscriptionId is "renew-undefined"/);
+  assert.equal(red.failures.length, 2);
+  for (const ok of ["renew-sub_1", "nullable-plan", "Undefined Corp"]) {
+    const [green] = judge(replay({ subscriptionId: { literal: ok } }, sub), sub, [checks[1]!]);
+    assert.equal(green.verdict, "green", ok);
+  }
+});

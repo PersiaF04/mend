@@ -21,6 +21,14 @@ export interface RunVerdict extends ReplayResult {
   silentWrongData: boolean;
 }
 
+/**
+ * A value that is missing, or a string built from one: `'renew-' + undefined` replays as
+ * "renew-undefined", which would pass a plain null check while the run writes wrong data (#487).
+ */
+const LEAKED = /(?:^|[^\w$])(?:undefined|null|NaN)(?![\w$])/;
+const missing = (value: unknown) => value == null || (typeof value === "string" && LEAKED.test(value));
+const shown = (value: unknown) => (typeof value === "string" ? JSON.stringify(value) : "null");
+
 function checkRun(check: Check, output: Record<string, unknown>, input: unknown): string | null {
   const value = output[check.field];
   switch (check.kind) {
@@ -29,10 +37,10 @@ function checkRun(check: Check, output: Record<string, unknown>, input: unknown)
       return value === expected ? null : `${check.field} is ${String(value)}, expected ${String(expected)} from ${check.path}`;
     }
     case "notNull":
-      return value == null ? `${check.field} is null` : null;
+      return missing(value) ? `${check.field} is ${shown(value)}` : null;
     case "notNullWhen":
       if (readPathSafe(input, check.when.path) !== check.when.equals) return null;
-      return value == null ? `${check.field} is null although ${check.when.path} is ${String(check.when.equals)}` : null;
+      return missing(value) ? `${check.field} is ${shown(value)} although ${check.when.path} is ${String(check.when.equals)}` : null;
     case "unique":
       return null; // judged across runs below
   }
