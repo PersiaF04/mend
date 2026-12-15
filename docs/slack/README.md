@@ -21,7 +21,7 @@ Mend posts to Slack in three places: the **approval request** (before and after,
 
 - **`chat:write`** posts messages as Mend.
 - **`chat:write.public`** posts to a public channel the bot hasn't joined.
-- **Interactivity** sends the Approve and Reject button presses to `POST /api/slack/actions`. Mend checks Slack's signature over the raw body with `SLACK_SIGNING_SECRET` (`src/notify/slack/verify.ts`) before deciding anything.
+- **Interactivity** sends the Approve and Reject button presses to `POST /api/slack/interactions`. Mend checks Slack's signature over the raw body with `SLACK_SIGNING_SECRET` (`src/notify/slack/verify.ts`) before deciding anything.
 
 > **Status (14 Dec):** the handler is `src/notify/slack/interactivity.ts`, but no server route mounts it yet (#299). The approver allowlist and replay guard are in #339. Until both land, approve in the app or on the phone page.
 
