@@ -151,15 +151,15 @@
 }
 .mark_n8n {
   background: var(--pf-n8n);
-  color: var(--ink);
+  color: var(--paper);
 }
 .mark_make {
   background: var(--pf-make);
-  color: var(--ink);
+  color: var(--paper);
 }
 .mark_zapier {
   background: var(--pf-zapier);
-  color: var(--ink);
+  color: var(--paper);
 }
 
 .pill {
