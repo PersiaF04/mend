@@ -123,9 +123,15 @@ test("the stage loop: tap → bad run → proof → approve → patch published"
     // Verified rides the second approvals write over SSE (instant); the patch
     // marker waits on the projector's own 15s status poll, so it needs a cycle.
     await expect(stage.getByRole("listitem", { name: /8\. Verified — done/ })).toBeVisible({ timeout: 30_000 });
+    // The page's own poll, run in-page: if this reads true but the marker stays
+    // "now", the gap is the page's 15s cadence, not the read-back.
+    const inPage = await stage.evaluate(async () => {
+      const r = await fetch("/api/stage/status", { credentials: "same-origin" });
+      return { status: r.status, body: await r.text() };
+    });
     await expect(
       stage.getByRole("listitem", { name: /7\. .+ — done/ }),
-      `spec poll: ${JSON.stringify(status)} || page polls: ${statusBodies.join(" || ")}`,
+      `spec poll: ${JSON.stringify(status)} || in-page: ${JSON.stringify(inPage)} || page polls: ${statusBodies.join(" || ")}`,
     ).toBeVisible({ timeout: 60_000 });
     await expect(hero).toContainText("Verified", { timeout: 30_000 });
   } finally {
