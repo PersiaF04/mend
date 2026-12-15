@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const BASE_URL = "http://localhost:5173";
+const BASE_URL = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:4173";
 
 // Same shell rewrite + signed-in mocks as home.spec.ts: every client route serves app.html,
 // APIs get the "{}" catch-all (wrong-shape → fixtures) and /api/me gets a demo user.
