@@ -1,5 +1,7 @@
-import { FixSchema, type Failure, type Fix, type Patch, type VendorChange, type Workflow } from "../core/types.ts";
+import { FixSchema, type Failure, type Fix, type Patch, type Run, type VendorChange, type Workflow } from "../core/types.ts";
 import { timeoutMs } from "../core/timeouts.ts";
+import { draftFix, type Evidence } from "./draft.ts";
+import type { Flag } from "./patch.ts";
 import { rewriteDefinition, type FixKind } from "./rewrite.ts";
 import { memoryContext } from "../memory/similar.ts";
 import { shapeOnly } from "../memory/shape.ts";
@@ -16,12 +18,21 @@ export interface GenerateInput {
   failure?: Pick<Failure, "_id" | "message">;
   /** Past fixes matched from memory; sent to Claude (#667) and cited in the summary. */
   priorFixes?: (Pick<Fix, "_id" | "workflowId"> & { summary?: string })[];
+  /** For the checked draft (#437): the reads it may patch (default: the rule patch's), quoted evidence, and runs it must replay green on. */
+  flags?: Flag[];
+  evidence?: Evidence[];
+  runs?: Run[];
 }
 
 export interface GenerateOptions {
   claude?: ClaudePort | null; // default: the Anthropic SDK when ANTHROPIC_API_KEY is set
   cache?: Map<string, Fix>;
   now?: () => Date;
+  /**
+   * Draft with `draftFix` (#437): a scoped JSON Patch, proof-checked, retried twice, else the rule patch.
+   * Default: `MEND_FIX_DRAFT=1`. Off, the single free-form ask below runs, as on the stage tonight.
+   */
+  draft?: boolean;
 }
 
 const sharedCache = new Map<string, Fix>();
@@ -45,7 +56,13 @@ export async function generateFix(input: GenerateInput, opts: GenerateOptions = 
   let { patches, definition } = rules;
   let summary = ruleSummary(change, kind, patches);
   const claude = kind === "structural" ? (opts.claude === undefined ? await defaultClaude() : opts.claude) : null;
-  if (claude && patches.length) {
+  const checked = opts.draft ?? process.env.MEND_FIX_DRAFT === "1";
+  if (claude && patches.length && checked) {
+    const flags = input.flags ?? [...new Set(patches.map((p) => p.node))].flatMap((node) => change.replacements.map((r) => ({ node, fieldPath: r.from })));
+    const { accepted } = await draftFix(claude, { workflow, change, flags, ...(input.failure && { failure: input.failure }), ...(input.evidence && { evidence: input.evidence }), ...(input.runs && { runs: input.runs }) })
+      .catch(() => ({ accepted: null }));
+    if (accepted) ({ patches, definition, summary } = accepted); // accepted: null keeps the rule patch
+  } else if (claude && patches.length) {
     const drafted = await askClaude(claude, input, patches).catch(() => null);
     const applied = drafted && applyPatches(workflow.definition, drafted.patches);
     if (drafted && applied) ({ patches, definition, summary } = { patches: drafted.patches, definition: applied, summary: drafted.summary });
