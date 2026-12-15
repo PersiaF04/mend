@@ -2,7 +2,11 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import type { Client, ConnectionView, Workflow } from "@core/types";
 import { Automation } from "./clients.tsx";
+import { RunThread } from "../../components/RunThread.tsx";
 import { Sparkline, type ReliabilityPoint } from "../../components/sparkline/Sparkline.tsx";
+import { demoThreads, demoWatch } from "../../fixtures/demo.ts";
+import { useImpacts, useWatchSummary } from "../../lib/hooks.ts";
+import { useLive } from "../../lib/useEvents.ts";
 import listStyles from "./clients.module.css";
 import styles from "./client-detail.module.css";
 
@@ -31,6 +35,10 @@ export function ClientDetailPage() {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [testingId, setTestingId] = useState<string | null>(null);
   const [testNote, setTestNote] = useState<string | null>(null);
+  // #874: each automation's run thread and the client's live at-risk state.
+  const { data: watch, state: watchState, reload: reloadWatch } = useWatchSummary(demoWatch);
+  const { data: impacts, state: impactState, reload } = useImpacts([]);
+  useLive(() => (reload(), reloadWatch()));
 
   useEffect(() => {
     let cancelled = false;
@@ -97,6 +105,12 @@ export function ClientDetailPage() {
 
   const { client, connections, workflows, reliability, canTest } = state;
   const emails = [client.contactEmail && `Contact: ${client.contactEmail}`, client.reportEmail && `Reports: ${client.reportEmail}`].filter(Boolean).join(" · ");
+  // Never mix sources: fixture threads only while the watch summary fell back.
+  const example = watchState === "fixture" || watch.seeded === true;
+  const threads = watchState === "fixture" ? demoThreads : watch.threads ?? {};
+  // Live impacts only — a fixture risk set must never banner a real client's page.
+  const atRisk: ReadonlySet<string> = impactState === "live" ? new Set<string>(impacts.map((i) => i.workflowId)) : new Set<string>();
+  const needsFixing = workflows.filter((w) => atRisk.has(w._id));
   return (
     <section className={styles.page}>
       <Link className={styles.back} to="/clients">All clients</Link>
@@ -107,6 +121,20 @@ export function ClientDetailPage() {
         </div>
         <Link className={styles.primary} to={`/onboarding/connect?clientId=${encodeURIComponent(client._id)}`}>Connect platform</Link>
       </header>
+
+      {needsFixing.length > 0 && (
+        <article className={listStyles.need}>
+          <p className={listStyles.needWhat}>
+            {needsFixing.length === 1
+              ? `${needsFixing[0].name} needs fixing — Mend has the fix ready.`
+              : `${needsFixing.length} automations need fixing — Mend has the fixes ready.`}
+          </p>
+          <div className={listStyles.actions}>
+            <Link className={listStyles.primary} data-primary to="/approve">See the fix</Link>
+            <p className={listStyles.note}>Already tested on recorded runs.</p>
+          </div>
+        </article>
+      )}
 
       <section className={styles.card} aria-labelledby="h-reliability">
         <h2 id="h-reliability" className={styles.sectionTitle}>90-day reliability</h2>
@@ -152,6 +180,10 @@ export function ClientDetailPage() {
                 <div className={styles.rowMain}>
                   <span className={styles.rowTitle}>{w.name}</span>
                   <span className={styles.muted}><span className={listStyles["mark_" + w.platform]}>{w.platform}</span>{w.vendors.length ? ` · ${w.vendors.join(", ")}` : ""}</span>
+                  {atRisk.has(w._id) && <span className={styles.bad}>Needs fixing</span>}
+                </div>
+                <div className={styles.runs}>
+                  <RunThread runs={threads[w._id] ?? []} example={example} />
                 </div>
               </li>
             ))}
