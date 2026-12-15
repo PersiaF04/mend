@@ -4,6 +4,7 @@
 :root {
   --ground: oklch(29% 0.07 262); --surface: oklch(34% 0.072 262); --sunk: oklch(25% 0.06 262);
   --ink: oklch(97% 0.01 250); --ink-2: oklch(85% 0.03 255); --rule: oklch(47% 0.06 262);
+  --overlay: oklch(25% 0.06 262 / .6);
   --thread: oklch(85% 0.15 82); --on-thread: oklch(24% 0.06 262);
   --torn: oklch(74% 0.15 25); --held: oklch(83% 0.14 152);
   --torn-bg: oklch(74% 0.15 25 / .28); --held-bg: oklch(83% 0.14 152 / .35);
