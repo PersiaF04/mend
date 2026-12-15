@@ -18,7 +18,7 @@ test("the Vite entry is not audited as a static page", () => {
 });
 
 test("web/ has pages", () => {
-  test.skip(pages.length === 0, "pending: lane 6 (web/*.html not on main yet)");
+  test.skip(pages.length === 0, "no raw web/*.html left: every page is a React route, audited built in test/quality");
   expect(pages.length).toBeGreaterThan(0);
 });
 
