@@ -64,6 +64,12 @@ async function mockInviteApi(page: Page, opts: { acceptStatus?: number } = {}): 
       ? reply(route, 201, { invite: { _id: "inv_e2e" }, token: TOKEN, path: INVITE_PATH })
       : reply(route, 200, []),
   );
+  // InviteAccept peeks GET /api/invites/:token for { workspace.name, inviter.login } (#256).
+  await page.route("**/api/invites/*", (route) =>
+    route.request().method() === "GET"
+      ? reply(route, 200, { workspace: { name: "Acme Studio" }, inviter: { login: "maya" } })
+      : route.fallback(),
+  );
   await page.route("**/api/invites/accept", (route) =>
     reply(
       route,
@@ -85,7 +91,6 @@ test("owner creates a shareable invite link", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /invite/i })).toBeVisible();
   const make = makeButton(page);
   const field = linkField(page);
-  test.fixme((await make.count()) + (await field.count()) === 0, "invite settings page is still a placeholder (#182)");
 
   if (await make.count()) await make.first().click();
   await expect(field.first(), "the page shows a shareable /invite/ or /join link").toHaveValue(/\/(invite|join)[/?]/);
@@ -93,11 +98,12 @@ test("owner creates a shareable invite link", async ({ page }) => {
 
 test("invitee accepts the link and lands in the workspace", async ({ page }) => {
   const api = await mockInviteApi(page);
+  const peeked = page.waitForResponse("**/api/invites/*");
   await gotoApp(page, INVITE_PATH);
+  await peeked;
 
   const accept = acceptButton(page);
-  test.fixme((await accept.count()) === 0, "invite-accept page at /invite/:token is not merged yet (#256)");
-
+  await expect(accept.first()).toBeVisible();
   await accept.first().click();
   await expect(page, "lands inside the workspace, not on the invite page").not.toHaveURL(/\/(invite|join)[/?]/);
   expect(api.posts.map((p) => p.url).join(" ")).toContain("/api/invites/accept");
@@ -105,11 +111,12 @@ test("invitee accepts the link and lands in the workspace", async ({ page }) => 
 
 test("a used or expired invite shows a plain-words error", async ({ page }) => {
   await mockInviteApi(page, { acceptStatus: 410 });
+  const peeked = page.waitForResponse("**/api/invites/*");
   await gotoApp(page, INVITE_PATH);
+  await peeked;
 
   const accept = acceptButton(page);
-  test.fixme((await accept.count()) === 0, "invite-accept page at /invite/:token is not merged yet (#256)");
-
+  await expect(accept.first()).toBeVisible();
   await accept.first().click();
   await expect(page.getByText(/used|expired|invalid|new link|ask/i).first()).toBeVisible();
 });
@@ -120,7 +127,6 @@ test("invite flow: create → accept → land in workspace", async ({ page, brow
   await gotoApp(page, "/settings/invite");
   const make = makeButton(page);
   const field = linkField(page);
-  test.fixme((await make.count()) + (await field.count()) === 0, "invite settings page is still a placeholder (#182)");
   if (await make.count()) await make.first().click();
   await expect(field.first()).toHaveValue(/\w/);
   const href = await field.first().inputValue();
@@ -131,9 +137,11 @@ test("invite flow: create → accept → land in workspace", async ({ page, brow
   try {
     const tab = await guest.newPage();
     await mockInviteApi(tab);
+    const peeked = tab.waitForResponse("**/api/invites/*");
     await gotoApp(tab, linkPath);
+    await peeked;
     const accept = acceptButton(tab);
-    test.fixme((await accept.count()) === 0, "invite-accept page at /invite/:token is not merged yet (#256)");
+    await expect(accept.first()).toBeVisible();
     await accept.first().click();
     await expect(tab).not.toHaveURL(/\/(invite|join)[/?]/);
     await expect(tab.locator("main"), "workspace content is shown").toBeVisible();
