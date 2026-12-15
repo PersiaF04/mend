@@ -43,7 +43,7 @@ describe("Home", () => {
   });
 
   it("shows what Mend checked today as one sentence, plus the live rail and grouped activity", () => {
-    render(<MemoryRouter><Home /></MemoryRouter>);
+    const { container } = render(<MemoryRouter><Home /></MemoryRouter>);
     expect(screen.getByText(/Mend checked/)).toBeInTheDocument();
     expect(screen.getByText(/runs? and/)).toBeInTheDocument();
     expect(screen.getByText(/outputs? today/)).toBeInTheDocument();
@@ -53,6 +53,11 @@ describe("Home", () => {
     expect(screen.getByText("Mend is watching")).toBeInTheDocument();
     expect(screen.getAllByText("held").length).toBeGreaterThan(0);
     expect(screen.getAllByText("torn")).toHaveLength(1); // the one bad fixture run
+    // #823: every rail run carries its platform mark and name; the torn run
+    // gets the ripped-edge treatment.
+    expect(container.querySelectorAll("[class*='railPlatform']")).toHaveLength(8);
+    expect(container.querySelectorAll("[class*='railRunTorn']")).toHaveLength(1);
+    expect(screen.getAllByText("Zapier").length).toBeGreaterThan(0);
     // Activity is grouped by automation: group names lead their run lists.
     expect(screen.getAllByText(/Order pings/).length).toBeGreaterThanOrEqual(2); // rail entries + group head
     expect(screen.getAllByText("output checked ✓")).toHaveLength(11); // ok fixture runs
