@@ -9,7 +9,7 @@ let client: Promise<MongoClient> | undefined;
 export function db(): Promise<Db> {
   const uri = process.env.MONGODB_URI;
   if (!uri) return Promise.reject(new Error("MONGODB_URI is not set"));
-  client ??= new MongoClient(uri, { maxPoolSize: 10, serverSelectionTimeoutMS: 5_000, monitorCommands: true })
+  client ??= new MongoClient(uri, { maxPoolSize: 5, minPoolSize: 0, maxIdleTimeMS: 30_000, serverSelectionTimeoutMS: 5_000, monitorCommands: true })
     .connect()
     .catch((err: unknown) => {
       client = undefined; // let the next request retry
