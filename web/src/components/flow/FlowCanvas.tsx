@@ -33,6 +33,7 @@ export function FlowCanvas({ nodes, failEdge, note }: { nodes: FlowNode[]; failE
             {i > 0 && (
               <div className={`${styles.edge} ${i === failEdge ? (applied ? styles.edgeFixed : styles.edgeBroken) : ""}`}>
                 {i === failEdge && latest ? <span key={pulseKey} className={styles.edgePulse} /> : null}
+                {i === failEdge && !applied ? <span className={styles.edgeTag} aria-hidden="true">× Broken</span> : null}
               </div>
             )}
             <div className={styles.node}>
