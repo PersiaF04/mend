@@ -120,7 +120,7 @@ function loadFixture(url: URL, input: CrawlInput, taskId: string): AutocuaInvest
   return { ...inv, quote: inv.quote ?? extractQuote(inv.answer) };
 }
 
-function extractQuote(answer: string): string {
+export function extractQuote(answer: string): string {
   const quotes = [...answer.matchAll(/"([^"]+)"/g)]
     .map((m) => m[1]?.trim() ?? "")
     .filter((q) => q.length >= 12 && /\s/.test(q));
