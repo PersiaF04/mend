@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Approval, Proof } from "@core/types";
-import { demoImpacts, demoWorkflows } from "../../fixtures/demo.ts";
+import { demoFix, demoImpacts, demoWorkflows } from "../../fixtures/demo.ts";
 import { useApi } from "../../lib/useApi.ts";
 import { useEvents, type StageEvent } from "../../lib/useEvents.ts";
 import { qr, qrPath } from "../../lib/qr.ts";
@@ -45,7 +45,7 @@ export function Stage() {
   const repeatFix = repeatFlag ? approveds.find((a) => a.at > repeatFlag.at) : undefined;
   const secs = (a: { at: number }, b: { at: number }) => `${((b.at - a.at) / 1000).toFixed(1)}s`;
 
-  const impact = impacts.find((i) => i.workflowId === demoWorkflows[0].workflowId) ?? impacts[0];
+  const impact = impacts.find((i) => i.workflowId === demoFix.workflowId) ?? impacts[0];
   const wf = workflows.find((w) => w._id === impact?.workflowId);
   const nodes = [
     { label: "Trigger", sub: "schedule" },
