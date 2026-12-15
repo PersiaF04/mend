@@ -45,12 +45,12 @@ test("the stage loop: tap → bad run → proof → approve → patch published"
     // Chrome throttles a backgrounded page's 15s status poll to ~1/minute, which
     // would hold "Patch published" back long after n8n's read-back went true.
     await stage.bringToFront();
-    const hero = stage.getByRole("heading", { name: /Step \d of 8/ });
+    const hero = stage.getByRole("heading", { level: 1 });
     await expect(hero).toBeVisible({ timeout: 30_000 });
     // The hub publishes only to already-attached SSE clients — no replay. Wait
-    // for the projector's live signal (step 2's line, rendered once the stream
-    // opens and no break has landed) before the tap, or the frame can be lost.
-    await expect(stage.getByText("Waiting for the judge to break it")).toBeVisible({ timeout: 30_000 });
+    // for the projector's live signal (marker 1 ticks done once the stream
+    // opens) before the tap, or the break frame can be lost.
+    await expect(stage.getByRole("listitem", { name: /1\. Live — done/ })).toBeVisible({ timeout: 30_000 });
 
     // The judge taps, with a name — the projector confirms it was her.
     await phone.getByPlaceholder("First name").fill("Ava");
@@ -89,9 +89,10 @@ test("the stage loop: tap → bad run → proof → approve → patch published"
     expect(postedBody.silentBreak?.changeId, JSON.stringify(postedBody)).toBe("chg-mend-demo-vendor-v2");
 
     // The silent break runs the pipeline on the big screen and parks on approval.
-    // (Bad-message-seen and Proof are transient hero states; Awaiting approval is stable.)
+    // (Detected/Testing are transient hero states; "Waiting for Ava" is stable
+    // — the hero names the person it's waiting on, per #800.)
     await expect(stage.getByText("What the client just got")).toBeVisible({ timeout: 90_000 });
-    await expect(hero).toContainText("Awaiting approval", { timeout: 90_000 });
+    await expect(hero).toContainText("Waiting for Ava", { timeout: 90_000 });
 
     // Approve the parked proof the way the phone card does.
     let proofId = "";
