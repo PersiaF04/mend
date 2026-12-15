@@ -28,4 +28,19 @@ export const styleChecks = [
       } return seen; })()`);
     return pass(Object.entries(seen).filter(([v]) => !bar.radii.includes(v)).map(([v, el]) => `radius ${v} not a token (${el})`));
   } },
+  { id: "mend bar", run: async ({ page }) => {
+    const notes = await page.evaluate(`(() => {
+      const notes = [], seen = {};
+      for (const el of document.querySelectorAll("body *")) {
+        if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+        const f = getComputedStyle(el).fontFamily.split(",")[0].replace(/["']/g, "").trim();
+        seen[f] = (seen[f] || 0) + 1;
+      }
+      const main = Object.entries(seen).sort((a, b) => b[1] - a[1])[0];
+      if (main && !/^Onest/.test(main[0])) notes.push('body type is "' + main[0] + '", want Onest');
+      const logo = document.querySelector('a[aria-label="Mend home"], a.logo, .logo');
+      if (logo && !logo.querySelector("svg")) notes.push("the logo lost its stitch mark");
+      return notes; })()`);
+    return pass(notes);
+  } },
 ];
