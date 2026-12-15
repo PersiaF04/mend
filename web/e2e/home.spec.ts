@@ -100,7 +100,8 @@ test.describe("home — live events (#633)", () => {
     // The landed break leads the card.
     await expect(page.getByRole("heading", { name: /Order pings needs you/ })).toBeVisible({ timeout: 10000 });
     // Approve morphs the card's message to the fixed output (the landed impact's client).
-    await expect(page.getByText("Brontë Bakery", { exact: true })).toBeVisible({ timeout: 10000 });
+    // Scoped to the card's .good span — group headers in Recent activity also name the client.
+    await expect(page.locator(".good", { hasText: "Brontë Bakery" })).toBeVisible({ timeout: 10000 });
     // Advancing past the morph beat clears the settled card; the next need leads.
     await page.clock.runFor(2000);
     await expect(page.getByRole("heading", { name: "Send invoice", exact: true })).toBeVisible({ timeout: 10000 });
