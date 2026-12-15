@@ -108,11 +108,12 @@ test("the stage loop: tap → bad run → proof → approve → patch published"
       if (!status?.patchPublished) await sleep(1500);
     }
     expect(status?.patchPublished, `stage status: ${JSON.stringify(status)}`).toBe(true);
-    // The hero names only the first undone step: assert each marker's done state,
-    // then the hero's final Verified once every step is green.
-    await expect(stage.getByRole("listitem", { name: /7\. .+ — done/ })).toBeVisible({ timeout: 10_000 });
-    await expect(stage.getByRole("listitem", { name: /8\. Verified — done/ })).toBeVisible({ timeout: 60_000 });
-    await expect(hero).toContainText("Verified", { timeout: 10_000 });
+    // The hero names only the first undone step: assert each marker's done state.
+    // Verified rides the second approvals write over SSE (instant); the patch
+    // marker waits on the projector's own 15s status poll, so it needs a cycle.
+    await expect(stage.getByRole("listitem", { name: /8\. Verified — done/ })).toBeVisible({ timeout: 30_000 });
+    await expect(stage.getByRole("listitem", { name: /7\. .+ — done/ })).toBeVisible({ timeout: 60_000 });
+    await expect(hero).toContainText("Verified", { timeout: 30_000 });
   } finally {
     n8n.close();
     await ctx.close();
