@@ -113,6 +113,12 @@ export class N8nRest implements N8nAdapter {
     return (await this.page<RawExecution>("/api/v1/executions", params, limit)).map(toExecution);
   }
 
+  /** When the workflow's newest execution (any status, running included) started, or null if it never ran. */
+  async lastExecutionAt(workflowId: string): Promise<string | null> {
+    const q = new URLSearchParams({ workflowId, limit: "1" });
+    return (await this.call<{ data: RawExecution[] }>("GET", `/api/v1/executions?${q}`)).data[0]?.startedAt ?? null;
+  }
+
   /** Saves a patched workflow. n8n's public API rejects read-only fields, so only these go. */
   updateWorkflow(id: string, wf: N8nWorkflow): Promise<N8nWorkflow> {
     const { name, nodes, connections } = wf;
