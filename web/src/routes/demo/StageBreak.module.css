@@ -40,9 +40,11 @@
 .big:disabled {
   opacity: 0.7;
 }
-.big code {
-  font-family: var(--mono);
-  font-size: var(--fs-2xl);
+.fields {
+  display: block;
+  font: 600 var(--fs-sm)/1.4 var(--mono);
+  opacity: 0.75;
+  margin-top: 12px;
 }
 .arrow {
   font-weight: 400;

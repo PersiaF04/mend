@@ -9,7 +9,7 @@ type State = "ready" | "pressing" | "done" | "error";
 export function StageBreak() {
   const [params] = useSearchParams();
   const token = params.get("token") ?? "";
-  const [state, setState] = useState<State>(token ? "ready" : "error");
+  const [state, setState] = useState<State>("ready");
 
   const flip = async (version: "v1" | "v2") => {
     setState("pressing");
@@ -35,8 +35,9 @@ export function StageBreak() {
     <section className={styles.page}>
       <h1 className={styles.h1}>Break it live.</h1>
       <p className={styles.lede}>
-        Nothing errors — the report just starts sending <b>undefined</b> where the due date was.
-        Mend catches it, proves a fix on the client's real runs, and asks for one tap.
+        Nothing errors — the client's renewal message just starts reading{" "}
+        <b>"Renewal due: undefined · $1,200.00"</b>. Mend catches it, proves a fix on the
+        client's real runs, and asks for one tap.
       </p>
       <button
         type="button"
@@ -44,11 +45,10 @@ export function StageBreak() {
         disabled={state === "pressing"}
         onClick={() => flip("v2")}
       >
-        {state === "pressing" ? "Renaming…" : (
+        {state === "pressing" ? "Changing…" : (
           <>
-            Rename <code>renewal_date</code>
-            <span className={styles.arrow} aria-hidden="true"> → </span>
-            <code>renewal_due</code>
+            Change how the billing app names the customer
+            <span className={styles.fields}><code>customer_name</code> → <code>customer.display_name</code></span>
           </>
         )}
       </button>
