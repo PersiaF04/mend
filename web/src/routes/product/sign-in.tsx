@@ -13,6 +13,10 @@ const FAILURES = {
     title: "The demo workspace wouldn't open",
     detail: "Try again, or sign in with GitHub below.",
   },
+  github: {
+    title: "GitHub sign-in didn't finish",
+    detail: "It took too long or was interrupted. Sign in with GitHub again, or try the demo.",
+  },
 } as const;
 
 /**
@@ -23,7 +27,8 @@ export function SignIn() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [busy, setBusy] = useState(false);
-  const [fail, setFail] = useState<keyof typeof FAILURES | null>(null);
+  // The GitHub callback sends a refused sign-in back here as ?error=github.
+  const [fail, setFail] = useState<keyof typeof FAILURES | null>(params.get("error") === "github" ? "github" : null);
   // #640: sign in to the seeded demo workspace, then go where the visitor was headed.
   // When it fails, say so plainly and offer the onboarding walk-through (#830).
   const tryDemo = async () => {

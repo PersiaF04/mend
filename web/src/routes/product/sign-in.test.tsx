@@ -30,6 +30,11 @@ describe("the sign-in page", () => {
     ).toBeInTheDocument();
   });
 
+  it("says plainly when GitHub sign-in came back refused (?error=github)", () => {
+    renderSignIn("/sign-in?error=github");
+    expect(screen.getByRole("alert")).toHaveTextContent("GitHub sign-in didn't finish");
+  });
+
   it("signs in to the demo workspace and lands on home, or on ?next (#640)", async () => {
     const fetcher = vi.fn(async () => new Response('{"workspace":{"_id":"ws-northlight"}}'));
     vi.stubGlobal("fetch", fetcher);
