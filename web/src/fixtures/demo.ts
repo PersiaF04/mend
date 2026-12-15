@@ -108,5 +108,4 @@ export const demoWatch: WatchSummary = {
   healthy: 1,
   unknown: 0,
   broken: 7,
-  seeded: true,
 };
