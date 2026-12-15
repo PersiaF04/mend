@@ -70,9 +70,9 @@ export function Approvals() {
       // Every incident read failing means the queue can't be known — the fixture stands in.
       if (ids.length > 0 && views.every((v) => v === null)) return setIncidentsDown(true);
       setParked(
-        views.flatMap((v) =>
+        views.flatMap((v, i) =>
           v?.status === "waiting_for_approval" && v.pending?.proof
-            ? [{ changeId: v.pending.changeId, patch: v.pending.patch, proof: v.pending.proof }]
+            ? [{ changeId: v.pending.changeId ?? ids[i]!, patch: v.pending.patch, proof: v.pending.proof }]
             : [],
         ),
       );
