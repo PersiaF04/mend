@@ -1,14 +1,103 @@
-.page { max-width: 640px; }
-.title { font: 800 var(--fs-3xl)/1.1 var(--sans); letter-spacing: -0.025em; }
-.tabs { display: flex; gap: 4px; margin-top: 16px; border-bottom: 1px solid var(--line); }
-.tab { padding: 8px 12px; color: var(--ink-2); text-decoration: none; }
-.tabActive { color: var(--ink); border-bottom: 2px solid var(--ink); }
-.card { margin-top: 24px; padding: 16px; border: 1px solid var(--line); border-left: 4px solid var(--bad); }
-.cardTitle { font-weight: 700; font-size: var(--fs-md); }
-.copy { color: var(--ink-2); margin-top: 8px; max-width: 56ch; }
-.label { display: block; margin-top: 16px; font-weight: 600; }
-.input { width: 100%; min-height: 44px; margin-top: 4px; padding: 8px; font: inherit; }
-.confirm { display: grid; gap: 8px; }
-.danger { min-height: 44px; margin-top: 12px; padding: 0 16px; background: var(--bad); color: var(--paper); border: 0; font-weight: 700; }
-.done { margin-top: 12px; color: var(--ok); }
-.exportLink { display: inline-block; margin-top: 12px; }
+.page {
+  max-width: 640px;
+  padding: 24px 0 48px;
+}
+
+.title {
+  font: 800 var(--fs-3xl)/1.1 var(--sans);
+  letter-spacing: -0.025em;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px 20px;
+  margin-top: 24px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+  flex-wrap: wrap;
+}
+
+.tab,
+.tabActive {
+  font: 600 var(--fs-sm)/1 var(--sans);
+  color: var(--ink-2);
+  text-decoration: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.tab:hover,
+.tabActive {
+  color: var(--ink);
+}
+
+.card {
+  margin-top: 24px;
+  padding: 16px 20px;
+  background: var(--surface);
+  border-radius: var(--r2);
+  border-left: 4px solid var(--torn);
+}
+
+.cardTitle {
+  font: 700 var(--fs-lg)/1.2 var(--sans);
+  margin: 0;
+}
+
+.copy {
+  font-size: var(--fs-md);
+  color: var(--ink-2);
+  margin-top: 8px;
+  max-width: 56ch;
+}
+
+.label {
+  display: block;
+  margin-top: 16px;
+  font: 600 var(--fs-sm)/1.3 var(--sans);
+}
+
+.input {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 8px 12px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--sunk);
+  border: 1px solid var(--rule);
+  border-radius: var(--r1);
+}
+
+.confirm {
+  display: grid;
+  gap: 8px;
+}
+
+.danger {
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 0 20px;
+  background: var(--torn);
+  color: var(--on-thread);
+  border: 0;
+  border-radius: var(--r2);
+  font: 700 var(--fs-sm)/1 var(--sans);
+  cursor: pointer;
+}
+
+.danger:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.done {
+  margin-top: 24px;
+}
+
+.exportLink {
+  display: inline-block;
+  margin-top: 12px;
+  color: var(--ink);
+}
