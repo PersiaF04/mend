@@ -181,6 +181,13 @@ components:
         occurredAt:
           type: string
           format: date-time
+        memory:
+          type: string
+          enum:
+            - episodic
+            - semantic
+            - procedural
+            - state
         embedding:
           type: array
           items:
@@ -255,6 +262,19 @@ components:
         approvedAt:
           type: string
           format: date-time
+        vendor:
+          type: string
+        approved:
+          type: boolean
+        rolledBack:
+          type: boolean
+        memory:
+          type: string
+          enum:
+            - episodic
+            - semantic
+            - procedural
+            - state
       required:
         - _id
         - workflowId
@@ -323,6 +343,19 @@ components:
         approvedAt:
           type: string
           format: date-time
+        vendor:
+          type: string
+        approved:
+          type: boolean
+        rolledBack:
+          type: boolean
+        memory:
+          type: string
+          enum:
+            - episodic
+            - semantic
+            - procedural
+            - state
         score:
           type: number
         scoreDetails:
@@ -687,6 +720,13 @@ components:
         publishedAt:
           type: string
           format: date-time
+        memory:
+          type: string
+          enum:
+            - episodic
+            - semantic
+            - procedural
+            - state
       required:
         - _id
         - vendor
@@ -740,6 +780,13 @@ components:
         publishedAt:
           type: string
           format: date-time
+        memory:
+          type: string
+          enum:
+            - episodic
+            - semantic
+            - procedural
+            - state
       additionalProperties: false
     Error:
       type: object

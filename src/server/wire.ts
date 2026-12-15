@@ -51,15 +51,14 @@ export async function wire(db: Db, opts: WireOptions) {
   });
   /** Reuse only an approved, not rolled back fix of the break's own workspace and vendor (#707); unstamped docs are the demo's (#291). */
   const eligible = (f: { workspaceId?: string; vendor?: string } | null) => ({ workspaceId: f?.workspaceId ?? DEMO_WORKSPACE_ID, ...(f?.vendor && { vendor: f.vendor }) });
-  // The flywheel: an approved fix becomes searchable for the next break, stamped with what the pre-filter checks.
-  const remember = async (fix: Fix) =>
-    rememberFix({
-      ...fix, workspaceId: fix.workspaceId ?? DEMO_WORKSPACE_ID, approved: true, rolledBack: false, memory: "procedural",
-      vendor: fix.vendor ?? (fix.changeId ? (await c.vendorChanges.findOne({ _id: fix.changeId }))?.vendor : undefined),
-    }, { fixes: c.fixes, embedder, timeoutMs: 10_000 }).then(
-      () => {},
+  // The flywheel: an approved fix becomes searchable for the next break, under its change's vendor (#707).
+  const vendorOf = async (fix: Fix) => fix.vendor ?? (fix.changeId ? (await c.vendorChanges.findOne({ _id: fix.changeId }))?.vendor : undefined);
+  const remember = async (fix: Fix) => {
+    const vendor = await vendorOf(fix).catch(() => undefined);
+    await rememberFix({ ...fix, ...(vendor && { vendor }) }, { fixes: c.fixes, embedder, timeoutMs: 10_000 }).catch(
       (err: Error) => opts.log("warn", "fix not remembered yet", { fixId: fix._id, error: err.message }),
     );
+  };
 
   const changeOf = new Map<string, string>(); // investigationId → changeId
   /** Fix memory for the incident: the "matches 2 past breaks" beat, one `matches` doc per hit. */
