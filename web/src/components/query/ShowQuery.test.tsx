@@ -1,5 +1,4 @@
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ShowQuery } from "./ShowQuery.tsx";
 
@@ -17,7 +16,7 @@ describe("ShowQuery", () => {
   it("fetches memory on open and renders the real pipeline + scores", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ status: 200, ok: true, json: async () => mem })));
     render(<ShowQuery incidentId="chg-1" />);
-    await userEvent.click(screen.getByRole("button", { name: /Show query/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Show query/ }));
     expect(fetch).toHaveBeenCalledWith("/api/incidents/chg-1/memory", expect.anything());
     expect(await screen.findByTestId("pipeline")).toHaveTextContent("$rankFusion");
     expect(screen.getByText("0.0325")).toBeInTheDocument();
@@ -27,13 +26,13 @@ describe("ShowQuery", () => {
   it("says nothing is recorded on 404 and falls back to the fixture on failure", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ status: 404, ok: false })));
     const { unmount } = render(<ShowQuery incidentId="chg-9" />);
-    await userEvent.click(screen.getByRole("button", { name: /Show query/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Show query/ }));
     expect(await screen.findByText(/No match recorded/)).toBeInTheDocument();
     unmount();
 
     vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
     render(<ShowQuery incidentId="chg-1" fixture={mem} />);
-    await userEvent.click(screen.getByRole("button", { name: /Show query/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Show query/ }));
     expect(await screen.findByTestId("pipeline")).toBeInTheDocument();
   });
 });
