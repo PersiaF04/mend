@@ -230,3 +230,15 @@
 .wall {
   margin-top: 8px;
 }
+
+.details {
+  margin-top: 24px;
+}
+.detailsSummary {
+  cursor: pointer;
+  color: var(--ink-2);
+  font: 500 var(--fs-sm)/1.5 var(--sans);
+}
+.details[open] .detailsSummary {
+  margin-bottom: 12px;
+}
