@@ -45,6 +45,8 @@ const LAST_RAN: Record<string, string> = {
 /** The message the team actually saw, inline where it broke (#603). */
 const BROKEN: Record<string, { where: string; text: string; bad: string }> = {
   "wf-acme-invoice": { where: "Slack #billing", text: "Invoice total: ", bad: "undefined" },
+  "wf-bloom-plan": { where: "Xero", text: "Plan total: ", bad: "null" },
+  "wf-kite-mrr": { where: "the board sheet", text: "MRR: ", bad: "NaN" },
 };
 
 export const PLATFORM: Record<Workflow["platform"], string> = { n8n: "n8n", make: "Make", zapier: "Zapier" };
@@ -75,7 +77,7 @@ export function ClientList({ clients, workflows }: { clients: Client[]; workflow
   const calm = clients.filter((c) => !needing.includes(c));
   return (
     <>
-      {needing.map((c) => {
+      {needing.map((c, idx) => {
         const wfs = forClient(c);
         const brokeWf = wfs.find((w) => BROKEN[w._id]);
         const broke = brokeWf ? BROKEN[brokeWf._id] : undefined;
@@ -96,7 +98,7 @@ export function ClientList({ clients, workflows }: { clients: Client[]; workflow
               </div>
             )}
             <div className={styles.actions}>
-              <Link className={styles.primary} data-primary to="/approve">See the fix</Link>
+              <Link className={styles.primary} {...(idx === 0 ? { "data-primary": true } : {})} to="/approve">See the fix</Link>
               <p className={styles.note}>Already tested on 20 past invoices.</p>
             </div>
             <ul className={styles.autos}>
