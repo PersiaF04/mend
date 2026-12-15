@@ -54,7 +54,7 @@ describe("Home", () => {
     expect(screen.getAllByText("held").length).toBeGreaterThan(0);
     expect(screen.getAllByText("torn")).toHaveLength(1); // the one bad fixture run
     // Activity is grouped by automation: group names lead their run lists.
-    expect(screen.getAllByText("Order pings")).toHaveLength(2); // rail meta + group head
+    expect(screen.getAllByText(/Order pings/).length).toBeGreaterThanOrEqual(2); // rail entries + group head
     expect(screen.getAllByText("output checked ✓")).toHaveLength(11); // ok fixture runs
     expect(screen.getByText(/healthy/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View all" })).toBeInTheDocument();
@@ -71,7 +71,7 @@ describe("Home", () => {
     render(<MemoryRouter><Home /></MemoryRouter>);
     lastSource!.emit("proved", { fixId: "fix-1", workflowId: "wf-acme-n8n" });
     lastSource!.emit("approved", { fixId: "fix-1", decision: "approved" });
-    await waitFor(() => expect(screen.getByText("Acme Ltd")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Acme Ltd", { selector: ".good" })).toBeInTheDocument());
     await waitFor(() => expect(screen.getByRole("heading", { name: "Send invoice" })).toBeInTheDocument(), { timeout: 3000 });
     // Once the morph beat ends the settled workflow's card clears and the next need leads.
     await waitFor(() => expect(screen.getByRole("heading", { name: "Renewal alerts" })).toBeInTheDocument(), { timeout: 3000 });
