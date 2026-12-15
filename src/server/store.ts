@@ -4,6 +4,7 @@ import { VendorChangeSchema, type VendorChange } from "../core/types.ts";
 import { BASIL } from "../core/fixtures-runs.ts";
 import type { ApiStore } from "./app.ts";
 import { enqueue } from "./jobs.ts";
+import { workspaceScope } from "./scope.ts";
 
 /**
  * Changes the phone page and the e2e storyline can ship by id alone: lane 0's, the same
@@ -26,10 +27,11 @@ export function resolveChange(body: unknown, known: VendorChange[] = KNOWN_CHANG
 export function mongoStore(db: Db, opts: { onShip?(change: VendorChange): Promise<void> } = {}): ApiStore {
   const c = collections(db);
   return {
-    workflows: () => c.workflows.find().sort({ client: 1, platform: 1 }).toArray(),
-    impacts: (filter = {}) => c.impacts.find(filter.changeId ? { changeId: filter.changeId } : {}).sort({ detectedAt: 1, _id: 1 }).toArray(),
-    failure: (id) => c.failures.findOne({ _id: id }),
-    proof: (id) => c.proofs.findOne({ _id: id }),
+    workflows: (ws) => c.workflows.find(workspaceScope(ws)).sort({ client: 1, platform: 1 }).toArray(),
+    impacts: (filter = {}) =>
+      c.impacts.find({ ...(filter.changeId ? { changeId: filter.changeId } : {}), ...workspaceScope(filter.ws) }).sort({ detectedAt: 1, _id: 1 }).toArray(),
+    failure: (id, ws) => c.failures.findOne({ _id: id, ...workspaceScope(ws) }),
+    proof: (id, ws) => c.proofs.findOne({ _id: id, ...workspaceScope(ws) }),
     async shipChange(body) {
       const change = resolveChange(body);
       // The same vendor version under another id (e.g. seeded) would trip the unique index.
