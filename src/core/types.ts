@@ -59,6 +59,7 @@ export const RunSchema = z.object({
   vendorApiVersion: z.string().optional(), // e.g. "2025-02-24.acacia"
   steps: z.array(RunStepSchema),
   error: z.object({ node: z.string(), message: z.string() }).optional(),
+  seeded: z.boolean().optional(), // seeded demo history, labelled "Example data" on screen (#705)
 });
 export type Run = z.infer<typeof RunSchema>;
 
