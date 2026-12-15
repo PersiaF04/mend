@@ -1,5 +1,6 @@
 import { Route, Routes } from "react-router-dom";
 import { BottomNav, TopBar } from "./components/shell/Shell.tsx";
+import { RouteMeta } from "./lib/meta.tsx";
 import { Activity } from "./routes/product/activity.tsx";
 import { ClientDetailPage } from "./routes/product/client-detail.tsx";
 import { Clients } from "./routes/product/clients.tsx";
@@ -77,6 +78,7 @@ export function App() {
       <a className={styles.skip} href="#main">
         Skip to content
       </a>
+      <RouteMeta />
       <TopBar />
       <main id="main" className={styles.wrap}>
         <ErrorBoundary>
