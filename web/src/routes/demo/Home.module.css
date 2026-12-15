@@ -225,3 +225,98 @@
     transition: none;
   }
 }
+
+/* #705 — the calm home shows what Mend checked, not missing repairs. */
+
+/* The watch block in .hello's right column: monitoring numbers, not stat tiles. */
+.watch {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: right;
+}
+.watchNums {
+  font: 600 var(--fs-sm)/1.5 var(--sans);
+  color: var(--ink);
+}
+.watchNums b {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.watchNums .ok {
+  color: var(--held);
+}
+.watchWhen {
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+/* Recent runs — each a small message chip with its real Slack text. */
+.recent {
+  grid-column: 1 / -1;
+  margin-top: -8px;
+}
+.recentList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.run {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  background: var(--sunk);
+  border-radius: var(--r2);
+  padding: 8px 14px;
+  font-size: var(--fs-xs);
+}
+.runText {
+  color: var(--ink);
+  font-family: var(--mono);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.runMeta {
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.runOk {
+  margin-left: auto;
+  color: var(--held);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.runBad .runOk {
+  color: var(--torn);
+}
+
+/* The collapsed healthy line replaces the per-workflow rows. */
+.calmLine {
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+.calmLine b {
+  color: var(--held);
+  font-weight: 600;
+}
+
+/* Nothing broken: the Needs-you column is one quiet line. */
+.quiet {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+.quiet b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .watch {
+    text-align: left;
+  }
+}
