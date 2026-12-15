@@ -45,7 +45,7 @@ describe("ShowQuery", () => {
     await screen.findByTestId("pipeline");
     expect(screen.getByText("Approved")).toBeInTheDocument();
     expect(screen.getByText("Vendor: mend-demo-vendor")).toBeInTheDocument();
-    expect(screen.getByText("Post to Slack…")).toBeInTheDocument(); // semantic-only hit, in both views
+    expect(screen.getAllByText("Post to Slack…").length).toBeGreaterThan(1); // semantic-only hit, in the list and the fused order
     expect(screen.getByRole("link", { name: "Proof 50/50" })).toHaveAttribute("href", "/api/proofs/proof-1");
     expect(screen.getByText(/Filtered out — another vendor/)).toBeInTheDocument();
     expect(screen.getByText("What happened")).toBeInTheDocument();
