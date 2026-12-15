@@ -21,7 +21,7 @@
   --fs-hero: 92px;
   --fs-2xl: 24px; --fs-3xl: 32px; --fs-4xl: 48px; --fs-5xl: 56px;
   --dur-press: 140ms; --dur-hover: 160ms; --dur-land: 420ms; --dur-pulse: 900ms; --dur-morph: 600ms; --ease-out: cubic-bezier(.2, .8, .2, 1);
-  --sans: "Onest", system-ui, sans-serif;
+  --sans: "Onest Variable", "Onest Variable fallback", system-ui, sans-serif;
   --mono: "JetBrains Mono", "JetBrains Mono fallback", ui-monospace, Consolas, monospace;
 }
 

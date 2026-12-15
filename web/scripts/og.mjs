@@ -15,7 +15,7 @@ const vars = USED.map((name) => {
 
 const chips = Array.from({ length: 50 }, (_, i) => `<rect x="${80 + (i % 25) * 28}" y="${456 + Math.floor(i / 25) * 28}" width="20" height="20" rx="4" style="fill: var(--held)"/>`).join("");
 export const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-<style>:root { ${vars.join(" ")} } text { font-family: Inter, Onest, system-ui, sans-serif; }</style>
+<style>:root { ${vars.join(" ")} } text { font-family: Onest, "Onest Variable", system-ui, sans-serif; }</style>
 <rect width="1200" height="630" style="fill: var(--ground)"/>
 <text x="80" y="120" font-size="40" font-weight="800" letter-spacing="-0.8" style="fill: var(--ink)">Mend</text>
 <path d="M80 150 H1120" stroke-width="4" stroke-dasharray="20 12" style="stroke: var(--thread)"/>
