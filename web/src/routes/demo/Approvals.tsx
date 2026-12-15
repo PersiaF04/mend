@@ -69,6 +69,7 @@ export function Approvals() {
       if (!alive) return;
       // Every incident read failing means the queue can't be known — the fixture stands in.
       if (ids.length > 0 && views.every((v) => v === null)) return setIncidentsDown(true);
+      setIncidentsDown(false);
       setParked(
         views.flatMap((v, i) =>
           v?.status === "waiting_for_approval" && v.pending?.proof
