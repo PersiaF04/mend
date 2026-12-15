@@ -6,7 +6,7 @@ import { timingSafeEqual } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import { requireSession } from "../auth/session.ts";
 
-export type Caller = { kind: "session"; login: string } | { kind: "token" };
+export type Caller = { kind: "session"; login: string; ws: string } | { kind: "token" };
 
 export function sameToken(given: string, expected: string): boolean {
   const a = Buffer.from(given);
@@ -23,7 +23,8 @@ export function caller(req: IncomingMessage, token: string | undefined, env: Nod
   const secret = env.MEND_SESSION_SECRET ?? "";
   if (secret.length >= 32) {
     try {
-      return { kind: "session", login: requireSession(req, secret).login };
+      const s = requireSession(req, secret);
+      return { kind: "session", login: s.login, ws: s.ws };
     } catch {
       // no valid session: fall through to the token
     }

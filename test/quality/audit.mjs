@@ -36,7 +36,7 @@ for (const file of pages) {
     const errors = [];
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
     page.on("pageerror", (e) => errors.push(e.message));
-    const name = `${file.replace(/\.html$/, "").replace(/^\/$/, "index").replace(/\//g, "")}-${vp.name}`;
+    const name = `${file.replace(/\.html$/, "").replace(/^\/$/, "index").replace(/["<>|:*?\/]/g, "")}-${vp.name}`;
     try {
       await page.goto(`${server.url}/${file.replace(/^\//, "")}`, { waitUntil: "networkidle" });
       await page.evaluate(() => document.fonts.ready); // font swap is not animation; sample after it

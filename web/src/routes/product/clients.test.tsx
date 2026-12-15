@@ -26,12 +26,13 @@ describe("clients", () => {
     fireEvent.click(screen.getByRole("link", { name: /Acme Gym/ }));
     expect(screen.getByRole("heading", { name: "Acme Gym" })).toBeInTheDocument();
     expect(screen.getByText(/sam@acmegym\.co/)).toBeInTheDocument();
-    expect(screen.getByText("Send invoice")).toBeInTheDocument();
+    expect(screen.getByText("Sends the invoice when a job is marked done")).toBeInTheDocument();
   });
 
-  it("flags the at-risk workflow on the detail view", () => {
+  it("shows the broken message and the fix on the detail view", () => {
     at(<Clients />, "/clients?id=cl-acme");
-    expect(screen.getByText("Will break on the Stripe change")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "View report preview" })).toBeInTheDocument();
+    expect(screen.getByText(/Invoice total:/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See the fix" })).toBeInTheDocument();
+    expect(screen.getByText("90-day reliability")).toBeInTheDocument();
   });
 });

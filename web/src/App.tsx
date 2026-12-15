@@ -1,5 +1,5 @@
-import { NavLink, Route, Routes } from "react-router-dom";
-import { Placeholder } from "./components/Placeholder.tsx";
+import { Route, Routes } from "react-router-dom";
+import { BottomNav, TopBar } from "./components/shell/Shell.tsx";
 import { Activity } from "./routes/product/activity.tsx";
 import { ClientDetailPage } from "./routes/product/client-detail.tsx";
 import { Clients } from "./routes/product/clients.tsx";
@@ -11,6 +11,8 @@ import { ConnectPlatform } from "./routes/product/onboarding/connect.tsx";
 import { CreateWorkspace } from "./routes/product/onboarding/workspace.tsx";
 import { FirstScan } from "./routes/product/onboarding/scan.tsx";
 import { DangerZone } from "./routes/product/settings/danger.tsx";
+import { NotFound } from "./routes/product/NotFound.tsx";
+import { ErrorBoundary } from "./components/ErrorBoundary.tsx";
 import { Profile } from "./routes/product/Profile.tsx";
 import { InviteLink } from "./routes/product/settings/invite.tsx";
 import { Members } from "./routes/product/settings/members.tsx";
@@ -19,10 +21,12 @@ import { ApprovalPolicy } from "./routes/product/settings/policy.tsx";
 import { SignIn } from "./routes/product/sign-in.tsx";
 import { Workflows } from "./routes/product/workflows.tsx";
 import { Approve } from "./routes/demo/Approve.tsx";
+import { Approvals } from "./routes/demo/Approvals.tsx";
 import { Break } from "./routes/demo/Break.tsx";
 import { Fixed } from "./routes/demo/Fixed.tsx";
 import { Home } from "./routes/demo/Home.tsx";
 import { Map } from "./routes/demo/Map.tsx";
+import { Report } from "./routes/demo/Report.tsx";
 import { Ship } from "./routes/demo/Ship.tsx";
 import styles from "./App.module.css";
 
@@ -30,9 +34,11 @@ import styles from "./App.module.css";
 const demoRoutes = [
   { path: "/", name: "Home", element: <Home /> },
   { path: "/approve", name: "Approve", element: <Approve /> },
+  { path: "/approvals", name: "Approvals", element: <Approvals /> },
   { path: "/break", name: "Break", element: <Break /> },
   { path: "/fixed", name: "Fixed", element: <Fixed /> },
   { path: "/map", name: "Blast radius", element: <Map /> },
+  { path: "/report", name: "Client report", element: <Report /> },
   { path: "/ship", name: "Ship the change", element: <Ship /> },
 ];
 
@@ -61,27 +67,15 @@ const productRoutes = [
   { path: "/workflows", name: "Workflows", element: <Workflows /> },
 ];
 
-const navRoutes = productRoutes.filter((r) => ["/clients", "/connections", "/activity", "/settings/members"].includes(r.path));
-
 export function App() {
   return (
     <div className={styles.app}>
       <a className={styles.skip} href="#main">
         Skip to content
       </a>
-      <header className={styles.bar}>
-        <NavLink to="/" className={styles.logo}>
-          Mend
-        </NavLink>
-        <nav className={styles.nav} aria-label="Product">
-          {navRoutes.map((r) => (
-            <NavLink key={r.path} to={r.path} className={({ isActive }) => (isActive ? styles.navActive : styles.navLink)}>
-              {r.name}
-            </NavLink>
-          ))}
-        </nav>
-      </header>
+      <TopBar />
       <main id="main" className={styles.wrap}>
+        <ErrorBoundary>
         <Routes>
           {demoRoutes.map((r) => (
             <Route key={r.path} path={r.path} element={r.element} />
@@ -89,9 +83,12 @@ export function App() {
           {productRoutes.map((r) => (
             <Route key={r.path} path={r.path} element={r.element} />
           ))}
-          <Route path="*" element={<Placeholder name="Page not found" />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
+        </ErrorBoundary>
       </main>
+      {/* Demo pages whose own action bar pins to the viewport bottom — the tab bar would cover them. */}
+      <BottomNav exclude={["/break", "/map"]} />
     </div>
   );
 }

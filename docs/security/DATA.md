@@ -27,7 +27,7 @@ Scope: `main` as of 14 Dec 2026, plus the data lifecycle lane (#374 to #379). Ev
 | `run_daily`, `past_changes`, `incidents` | the 90-day history behind the analytics | `workspaceId` (`meta.workspaceId` for `run_daily`) | until the workspace is deleted |
 | `vendor_changes` | public vendor changelog facts | shared, not customer data | kept |
 | `rate_limits` | the client IP or user id (plain, in `_id`) and a counter | none | about 1 minute (TTL index on `expiresAt`) |
-| `checkpoints`, `checkpoint_writes` | LangGraph agent state while an approval waits | thread id | see gaps |
+| `checkpoints`, `checkpoint_writes` | LangGraph agent state while an approval waits | `thread_id` prefix `ws:<id>/` | see gaps |
 
 `runs` and `failures` can carry personal data from a client's own systems (names and emails inside an invoice payload). Mend treats them as the client's data: a workspace can export them and delete them, and they're the first to expire under retention.
 
@@ -54,5 +54,5 @@ MEND_RETENTION_RUNS_DAYS=30 MEND_RETENTION_FAILURES_DAYS=90 node src/product/lif
 ## Known gaps
 
 - **Rows without a workspace id:** `workspaceId` is still optional on the core types (#149). Rows written before every writer sets it aren't reached by export or delete. The demo writers tag the demo workspace.
-- **Agent checkpoints** are keyed by thread id, not workspace, so workspace delete doesn't reach them yet. They hold the incident state while an approval waits.
+- **Agent checkpoints** are found by the `ws:<id>/` prefix on their thread id (#485). An incident whose impacts span several workspaces is untagged, so it is not exported or deleted with any of them.
 - **Audit retention:** `audit_events` is append-only and has no TTL. It goes only with its workspace.

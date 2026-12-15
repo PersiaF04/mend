@@ -2,7 +2,7 @@
    colours, sizes or rounds comes from these vars; the stylelint token rule
    refuses raw colour/size/radius values. */
 :root {
-  --ground: oklch(29% 0.07 262); --surface: oklch(34% 0.072 262); --sunk: oklch(25% 0.06 262);
+  --ground: oklch(29% 0.07 262); --surface: oklch(34% 0.072 262); --sunk: oklch(25% 0.06 262); --scrim: oklch(25% 0.06 262 / .6);
   --ink: oklch(97% 0.01 250); --ink-2: oklch(85% 0.03 255); --rule: oklch(47% 0.06 262);
   --thread: oklch(85% 0.15 82); --on-thread: oklch(24% 0.06 262);
   --torn: oklch(74% 0.15 25); --held: oklch(83% 0.14 152);
@@ -11,12 +11,14 @@
   --paper-tint: oklch(88% 0.03 255);
   --paper: oklch(98.5% 0.004 250); --paper-ink: oklch(22% 0.03 262); --paper-ink-2: oklch(42% 0.02 262);
   --focus: oklch(90% 0.12 82);
+  /* platform marks (#603) — each brand said once, never reused for meaning */
+  --pf-n8n: oklch(72% 0.19 15); --pf-make: oklch(66% 0.24 300); --pf-zapier: oklch(72% 0.19 50);
   --r1: 4px; --r2: 6px; --r3: 8px;
   /* type scale — the sizes the design uses, as tokens (the stylelint rule
      only allows these in font-size) */
   --fs-xs: 14px; --fs-sm: 16px; --fs-md: 18px; --fs-lg: 20px;
   --fs-2xl: 24px; --fs-3xl: 32px; --fs-4xl: 48px; --fs-5xl: 56px;
   --dur-press: 140ms; --dur-hover: 160ms; --ease-out: cubic-bezier(.2, .8, .2, 1);
-  --sans: "Inter Variable", "Inter Variable fallback", system-ui, sans-serif;
+  --sans: "Onest", system-ui, sans-serif;
   --mono: "JetBrains Mono", "JetBrains Mono fallback", ui-monospace, Consolas, monospace;
 }
