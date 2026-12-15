@@ -64,3 +64,15 @@ export async function seedSample(db: Db, workspaceId: string, now = new Date()):
   if (!(await c.runs.findOne({ workspaceId, sample: true }, { projection: { _id: 1 } }))) await c.runs.insertMany(docs.runs);
   return { clients: docs.clients.length, workflows: docs.workflows.length, runs: docs.runs.length };
 }
+
+/** Deletes every `sample: true` client, workflow and run in `workspaceId`, and nothing else. */
+export async function removeSample(db: Db, workspaceId: string): Promise<SampleCounts> {
+  const c = collections(db);
+  const own = { workspaceId, sample: true };
+  const ids = (await c.workflows.find(own, { projection: { _id: 1 } }).toArray()).map((w) => w._id);
+  // Delete runs by their time-series meta field (workflowId), then the workflows and clients.
+  const runs = ids.length ? (await c.runs.deleteMany({ workflowId: { $in: ids }, ...own })).deletedCount : 0;
+  const workflows = (await c.workflows.deleteMany(own)).deletedCount;
+  const clients = (await productCollections(db).clients.deleteMany(own)).deletedCount;
+  return { clients, workflows, runs };
+}
