@@ -15,8 +15,8 @@ import { mongoNonces } from "../approve/phoneLink.ts";
 import { phoneApprover } from "./phone.ts";
 import { collections } from "../core/db.ts";
 import { resetDemo } from "../demo/reset.ts";
-import type { Fix, Investigation } from "../core/types.ts";
-import { analyzeChange } from "../impact/analyze.ts";
+import type { Fix, Impact, Investigation, Proof, VendorChange } from "../core/types.ts";
+import { analyzeChange, blastRadius } from "../impact/analyze.ts";
 import { rememberFix } from "../memory/remember.ts";
 import { interactivityHandler } from "../notify/slack/interactivity.ts";
 import { similar, toMatches, type Embedder, type SimilarResult } from "../memory/similar.ts";
@@ -25,6 +25,8 @@ import { createOrchestrator, mongoIncidents, stagePorts } from "./orchestrator.t
 import { inputsFrom, proposeFix, proveFix } from "./proofs.ts";
 import { secondBreak } from "./second.ts";
 import { HttpError, type Services } from "./routes.ts";
+import { approvalMessage } from "../notify/slack/message.ts";
+import { postToSlack } from "../notify/slack/post.ts";
 
 export interface WireOptions {
   uri?: string;
@@ -94,7 +96,17 @@ export async function wire(db: Db, opts: WireOptions) {
   );
 
   const checkpointer = await openCheckpointer(opts.uri, opts.dbName);
-  const orchestrator = createOrchestrator({ analyze: (change) => analyzeChange(db, change), agent: createAgent(ports, checkpointer.checkpointer, checkpointer.claims), log: opts.log, incidents: mongoIncidents(db) });
+  // The approval card goes to Slack once the incident is parked with a fix and its proof (#637); Approve lands on /api/slack/interactions.
+  const onParked = async (change: VendorChange, impacts: Impact[], incident: { state?: unknown }) => {
+    const { fix, proof } = (incident.state ?? {}) as { fix?: Fix; proof?: Proof };
+    const channel = env.MEND_SLACK_CHANNEL;
+    if (!channel || !fix || !proof || !impacts[0]) return;
+    const failure = { client: impacts[0].client, platform: impacts[0].platform, node: impacts[0].node, message: change.title };
+    const msg = approvalMessage({ failure, fix, proof: { passed: proof.passed, failed: proof.failed, _id: proof._id }, reach: blastRadius(impacts) });
+    const sent = await postToSlack({ channel, ...msg }, { env, log: (l) => opts.log("info", l) });
+    opts.log("info", "approval request posted", { changeId: change._id, proofId: proof._id, status: sent.status });
+  };
+  const orchestrator = createOrchestrator({ analyze: (change) => analyzeChange(db, change), agent: createAgent(ports, checkpointer.checkpointer, checkpointer.claims), log: opts.log, incidents: mongoIncidents(db), onParked });
 
   const results = (r: SimilarResult) =>
     r.hits.map((h) => ({ ...h.fix, score: h.score, scoreDetails: { ...h.scoreDetails, method: r.method } }));

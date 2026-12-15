@@ -13,7 +13,7 @@ const fix: Fix = {
   summary: "Read the subscription id from its new home.",
   searchText: "stripe basil invoice.subscription",
   patches: [{ node: "Set deal", before: "invoice.subscription", after: "invoice.parent.subscription_details.subscription" }],
-  patchedDefinition: { name: "Send invoice", nodes: [{ name: "Set deal" }] },
+  patchedDefinition: { name: "Send invoice", nodes: [{ name: "Set deal" }], connections: {} },
   createdAt: new Date(),
 };
 
@@ -34,7 +34,7 @@ test("n8n PUTs the patched definition to the workflow URL with the api key", asy
   const headers = seen?.init?.headers as Record<string, string>;
   assert.equal(headers["X-N8N-API-KEY"], "test-key");
   assert.equal(headers["content-type"], "application/json");
-  assert.equal(seen?.init?.body, JSON.stringify(fix.patchedDefinition));
+  assert.equal(seen?.init?.body, JSON.stringify({ ...(fix.patchedDefinition as object), settings: {} }));
 });
 
 test("a non-ok n8n answer reports the status instead of throwing", async () => {
@@ -98,4 +98,17 @@ test("#205: a workflowId can't change the n8n API path", async () => {
   await n8nApplier({ ...env, fetchImpl }).apply({ ...fix, workflowId: "../credentials" });
   assert.equal(url, `${base}/api/v1/workflows/..%2Fcredentials`);
   assert.equal(new URL(url).pathname, "/api/v1/workflows/..%2Fcredentials");
+});
+
+test("#637: n8n's own id and only the writable fields go to n8n; N8N_API_URL works; a Make fix is not PUT", async () => {
+  const seen: Array<{ url: string; body: string }> = [];
+  const fetchImpl = (async (url: string, init: RequestInit) => (seen.push({ url, body: String(init.body) }), new Response("{}"))) as typeof fetch;
+  const def = { id: "LiveDemo1", name: "Renewals", active: true, createdAt: "x", nodes: [{ name: "Compose alert" }], connections: {}, settings: { executionOrder: "v1" } };
+  assert.equal((await n8nApplier({ baseUrl: `${base}/`, apiKey: "k", fetchImpl }).apply({ ...fix, workflowId: "wf-live-demo-n8n-LiveDemo1", patchedDefinition: def })).ok, true);
+  assert.equal(seen[0]?.url, `${base}/api/v1/workflows/LiveDemo1`);
+  assert.deepEqual(JSON.parse(seen[0]!.body), { name: "Renewals", nodes: def.nodes, connections: {}, settings: { executionOrder: "v1" } });
+  const make = await n8nApplier({ ...env, fetchImpl }).apply({ ...fix, patchedDefinition: { flow: [] } });
+  assert.deepEqual([make.ok, seen.length], [true, 1]);
+  const [n8n] = platformAppliers({ N8N_API_URL: base, N8N_API_KEY: "k" });
+  assert.doesNotMatch((await n8n!.apply({ ...fix, patchedDefinition: { flow: [] } })).detail ?? "", /recorded/);
 });

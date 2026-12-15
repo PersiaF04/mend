@@ -18,12 +18,17 @@ export function n8nApplier(opts: { baseUrl: string; apiKey: string; fetchImpl?: 
     platform: "n8n",
     async apply(fix: Fix): Promise<ApplyResult> {
       if (fix.patchedDefinition === undefined) return fail("no patched definition to PUT");
+      const def = fix.patchedDefinition as { id?: string; name?: string; nodes?: unknown; connections?: unknown; settings?: unknown };
+      // A Make or Zapier fix is not this applier's to PUT.
+      if (!Array.isArray(def.nodes) || !def.connections) return { platform: "n8n", ok: true, detail: "not an n8n workflow; nothing to apply" };
+      // The definition's own id is n8n's (Mend's workflowId is not), and the public API rejects read-only fields.
+      const id = def.id ?? fix.workflowId;
       let res: Response;
       try {
-        res = await doFetch(`${opts.baseUrl}/api/v1/workflows/${encodeURIComponent(fix.workflowId)}`, {
+        res = await doFetch(`${opts.baseUrl.replace(/\/+$/, "")}/api/v1/workflows/${encodeURIComponent(id)}`, {
           method: "PUT",
           headers: { "X-N8N-API-KEY": opts.apiKey, "content-type": "application/json" },
-          body: JSON.stringify(fix.patchedDefinition),
+          body: JSON.stringify({ name: def.name, nodes: def.nodes, connections: def.connections, settings: def.settings ?? {} }),
         });
       } catch {
         return fail("n8n unreachable");
@@ -45,14 +50,15 @@ export function recordedApplier(platform: Platform, note = "recorded apply (fixt
 }
 
 /**
- * One applier per platform. n8n is real only when both env vars are present;
+ * One applier per platform. n8n is real only when N8N_API_URL (or N8N_URL) and N8N_API_KEY are set;
  * with no keys the result is honest fakes all the way down — recorded by
  * default is the point.
  */
-export function platformAppliers(env: { N8N_URL?: string; N8N_API_KEY?: string } = {}): FixApplier[] {
+export function platformAppliers(env: { N8N_API_URL?: string; N8N_URL?: string; N8N_API_KEY?: string } = {}): FixApplier[] {
+  const baseUrl = env.N8N_API_URL || env.N8N_URL;
   const n8n =
-    env.N8N_URL && env.N8N_API_KEY
-      ? n8nApplier({ baseUrl: env.N8N_URL, apiKey: env.N8N_API_KEY })
+    baseUrl && env.N8N_API_KEY
+      ? n8nApplier({ baseUrl, apiKey: env.N8N_API_KEY })
       : recordedApplier("n8n");
   return [n8n, recordedApplier("make"), recordedApplier("zapier")];
 }

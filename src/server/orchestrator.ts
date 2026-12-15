@@ -69,7 +69,14 @@ export function mongoIncidents(db: Db): IncidentIndex {
   };
 }
 
-export function createOrchestrator(deps: { analyze(change: VendorChange): Promise<Impact[]>; agent: IncidentAgent; log?: Logger; incidents?: IncidentIndex }) {
+export function createOrchestrator(deps: {
+  analyze(change: VendorChange): Promise<Impact[]>;
+  agent: IncidentAgent;
+  log?: Logger;
+  incidents?: IncidentIndex;
+  /** Runs once an incident is parked for approval, e.g. to post the Slack approval card (#637). */
+  onParked?(change: VendorChange, impacts: Impact[], incident: IncidentView): Promise<void>;
+}) {
   const log = deps.log ?? silentLog;
   const index = deps.incidents ?? memoryIncidents();
 
@@ -85,6 +92,7 @@ export function createOrchestrator(deps: { analyze(change: VendorChange): Promis
     const proofId = (incident.state as { proof?: { _id?: string } } | undefined)?.proof?._id;
     await index.put({ changeId: change._id, threadId: incident.threadId, ...(proofId && { proofId }), ...(workspaceId && { workspaceId }) });
     log("info", "incident parked", { changeId: change._id, incidentId: incident.threadId, status: incident.status });
+    await deps.onParked?.(change, impacts, incident).catch((err: Error) => log("warn", "approval request not posted", { changeId: change._id, error: err.message }));
     return { impacts, incident };
   }
 
