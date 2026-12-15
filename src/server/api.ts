@@ -19,6 +19,7 @@ import type { Logger } from "./log.ts";
 import { createLimiter, mongoCounter, type CounterStore } from "./ratelimit/index.ts";
 import { productRouter } from "./routes/product.ts";
 import { enqueue, runOnce, waitUntil } from "./jobs.ts";
+import { investigateBreak } from "../investigate/live.ts";
 import { EventHub } from "./sse.ts";
 import { mongoStore } from "./store.ts";
 import { stageRoutes } from "./stage.ts";
@@ -58,10 +59,12 @@ export async function createApi(db: Db, opts: ApiOptions) {
   });
   // n8n's Error Trigger authenticates with its own shared secret, so it is served before the app's guards.
   // A silent break (#637) runs the change's job the way a shipped change does: queued once, run once.
-  const onBreak = async (change: VendorChange, ingest?: { startedAt: Date; endedAt: Date }) => {
+  const onBreak = async (change: VendorChange, ingest?: { startedAt: Date; endedAt: Date }, brk?: { failureId: string; fieldPath?: string }) => {
     // Every bad alert reports in; only the first opens the incident (the demo vendor's reset clears it).
     if (await db.collection<{ _id: string }>(COLLECTIONS.incidents).findOne({ _id: change._id })) return;
     if ((await enqueue(db, change._id)) === "running") return;
+    // #951: that first report also sends AutoCua to the changelog, detached so the 202 doesn't wait.
+    if (brk?.fieldPath) waitUntil(investigateBreak(db, { failureId: brk.failureId, fieldPath: brk.fieldPath, change }, { env, log: opts.log }));
     if (ingest) await recordIngest(db, change._id, ingest); // the stage timings' ingest (#538); never throws
     if (onShip) return onShip(change, wired);
     await runOnce(db, change, async (c) => void (await wired.orchestrator.onChange(c)));

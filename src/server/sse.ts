@@ -3,8 +3,8 @@ import type { ServerResponse } from "node:http";
 /** Pipeline stages the UI shows, in order. */
 export const STAGES = ["flagged", "matched", "proved", "approved", "autofix"] as const;
 export type Stage = (typeof STAGES)[number];
-/** Stage-only moments, written to `stage_events` (#706): the judge's break, and the fix landing in the vector index (#707). */
-export const STAGE_EVENT_KINDS = ["break", "memory_indexed"] as const;
+/** Stage-only moments, written to `stage_events` (#706): the judge's break, the fix landing in the vector index (#707), AutoCua's finding (#951). */
+export const STAGE_EVENT_KINDS = ["break", "memory_indexed", "investigated"] as const;
 export type StageEventKind = (typeof STAGE_EVENT_KINDS)[number];
 
 export interface StageEvent {

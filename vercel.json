@@ -15,7 +15,7 @@
       "maxDuration": 300
     },
     "api/[...path].ts": {
-      "maxDuration": 60,
+      "maxDuration": 180,
       "includeFiles": "VERSION"
     }
   },
