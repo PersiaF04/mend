@@ -102,37 +102,55 @@ export function Stage() {
   const lastRun = status?.lastExecutionAt ? new Date(status.lastExecutionAt).toLocaleTimeString("en-GB") : undefined;
 
   const qrMatrix = useMemo(() => qr(`${window.location.origin}/approve`), []);
-  const heading = fixed
-    ? "Mend fixed it — renewals send the right details again."
-    : proved
-      ? "Proven on every past run — approve on your phone."
-      : broken
-        ? "Renewal alerts are sending undefined — and n8n says it worked."
-        : "Watching the renewal alerts — nothing wrong.";
+
+  // #728: the room reads one hero state — "STEP n OF 8 · NAME" — plus one
+  // secondary line. Markers carry the eight steps; words only on current+next.
+  const stepNames = [
+    "Live", "Break confirmed", "Next run", "Bad message seen",
+    "Proof", "Awaiting approval",
+    status?.patchPublished !== undefined ? "Patch published" : "Fix saved", "Verified",
+  ];
+  const stepDone = [
+    state === "live", !!breakEvt, nextIn !== undefined || flagged.length > 0,
+    flagged.length > 0, !!proof, fixed,
+    patchConfirmed || !!fixSaved, verified,
+  ];
+  const cur = stepDone.indexOf(false) === -1 ? 7 : Math.min(stepDone.indexOf(false), 7);
+  const secondary = [
+    state === "live" ? "Watching every run" : "Connecting to live events…",
+    "Waiting for the judge to break it",
+    nextIn !== undefined ? `Next run in ${fmt(nextIn)}` : lastRun ? `Polling every 15s · last run ${lastRun}` : "Polling every 15s",
+    "Waiting for the garbled post",
+    proof ? `Proof ${proof.passed}/${proof.runs.length} · 0 messages sent` : "Proving the fix on past runs",
+    fixed ? "Approved" : "Approve on your phone — undo for 10 minutes",
+    patchConfirmed ? "Live in n8n" : fixSaved ? "Saved by Mend — publishing" : "Saving the patch",
+    approveds.length > 1 && flagged.length > 1 && repeatFix && repeatFlag ? `Repeat fix in ${secs(repeatFlag, repeatFix)}` : "Fresh run clean",
+  ][cur];
 
   return (
     <section className={styles.page}>
       <p className={styles.mark} aria-hidden="true">Mend</p>
-      <ol className={styles.strip} aria-label="Where the demo is">
-        {([
-          ["LIVE", state === "live", state === "live" ? "events connected" : "connecting…"],
-          ["Break confirmed", !!breakEvt, breakEvt ? `${breakEvt.name} · ${new Date(breakEvt.at).toLocaleTimeString("en-GB")}` : "waiting"],
-          ["Next run", nextIn !== undefined, nextIn !== undefined ? fmt(nextIn) : lastRun ? `Polling every 15s · last run ${lastRun}` : "Polling every 15s"],
-          ["Bad message seen", flagged.length > 0, flagged.length ? "posted to Slack" : "waiting"],
-          ["Proof", !!proof, proof ? `${proof.passed}/${proof.runs.length}` : "waiting"],
-          ["Awaiting approval", !!proof, fixed ? "approved" : proof ? "waiting for your tap" : "waiting"],
-          [status?.patchPublished !== undefined ? "Patch published" : "Fix saved", status?.patchPublished !== undefined ? patchConfirmed : !!fixSaved, patchConfirmed ? "live in n8n" : fixSaved ? "saved by Mend" : "waiting"],
-          ["Verified", verified, verified ? "fresh run clean" : "waiting"],
-        ] as const).map(([label, on, detail]) => (
-          <li key={label} className={on ? styles.stepOn : styles.step} data-on={on || undefined}>
-            <b>{label}</b>
-            <span>{detail}</span>
-          </li>
-        ))}
+
+      <header className={styles.heroWrap}>
+        <h1 key={cur} className={styles.hero}>
+          Step {cur + 1} of 8 · {stepNames[cur]}
+        </h1>
+        <p className={styles.heroSub} aria-live="polite">{secondary}</p>
+      </header>
+
+      <ol className={styles.marks} aria-label="Where the demo is">
+        {stepNames.map((name, i) => {
+          const mk = stepDone[i] ? styles.mkDone : i === cur ? styles.mkCur : styles.mkTodo;
+          return (
+            <li key={name} className={`${styles.mk} ${mk} ${i === 6 ? styles.mkWarn : i === 7 ? styles.mkOk : ""}`} aria-label={`${i + 1}. ${name} — ${stepDone[i] ? "done" : i === cur ? "now" : "waiting"}`}>
+              <span className={styles.mkDot} aria-hidden="true">{stepDone[i] ? "✓" : i + 1}</span>
+              {(i === cur || i === cur + 1) && <span className={styles.mkName}>{name}</span>}
+            </li>
+          );
+        })}
       </ol>
 
       <div className={styles.story} key={resetKey}>
-        <h1 className={styles.h1}>{heading}</h1>
 
         <FlowCanvas nodes={nodes} failEdge={flagged.length || fixed ? 2 : 0} note={flagged.length ? "This is where the customer name went missing." : ""} />
 

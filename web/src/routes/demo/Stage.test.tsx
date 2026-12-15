@@ -16,9 +16,10 @@ describe("Stage", () => {
     // no proof wall or approve QR until real events land
     expect(screen.getByText(/Waiting for the next run/)).toBeInTheDocument();
     expect(screen.queryByText(/Approve on your phone/)).not.toBeInTheDocument();
-    // the milestone strip reads waiting until real events land
-    for (const l of ["LIVE", "Break confirmed", "Next run", "Proof", "Fix saved", "Verified"])
-      expect(screen.getByText(l)).toBeInTheDocument();
-    expect(screen.getByText(/Polling every 15s/)).toBeInTheDocument();
+    // hero reads the current step; markers show words only for current + next
+    expect(screen.getByText(/Step 1 of 8 · Live/i)).toBeInTheDocument();
+    expect(screen.getByText("Break confirmed")).toBeInTheDocument();
+    expect(screen.queryByText("Patch published")).not.toBeInTheDocument();
+    expect(screen.getByText(/Polling every 15s|Connecting/)).toBeInTheDocument();
   });
 });
