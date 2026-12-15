@@ -4,6 +4,7 @@
  * behind an injected interface, so the server runs with stubs until each lands.
  */
 import type { AgentPorts, Decision } from "../agent/ports.ts";
+import { incidentThreadId } from "../agent/thread.ts";
 import type { Db } from "mongodb";
 import { COLLECTIONS } from "../core/db.ts";
 import type { Impact, VendorChange } from "../core/types.ts";
@@ -45,13 +46,13 @@ export class UnknownIncident extends Error {
 
 /** Where a change's incident thread is recorded: Atlas in production (#514), memory in tests. */
 export interface IncidentIndex {
-  put(ref: { changeId: string; threadId: string; proofId?: string }): Promise<void>;
+  put(ref: { changeId: string; threadId: string; proofId?: string; workspaceId?: string }): Promise<void>;
   threadOf(changeId: string): Promise<string | undefined>;
   changeForProof(proofId: string): Promise<string | undefined>;
 }
 
 export function memoryIncidents(): IncidentIndex {
-  const refs = new Map<string, { threadId: string; proofId?: string }>();
+  const refs = new Map<string, { threadId: string; proofId?: string; workspaceId?: string }>();
   return {
     put: async ({ changeId, ...ref }) => void refs.set(changeId, ref),
     threadOf: async (changeId) => refs.get(changeId)?.threadId,
@@ -60,7 +61,7 @@ export function memoryIncidents(): IncidentIndex {
 }
 
 export function mongoIncidents(db: Db): IncidentIndex {
-  const col = db.collection<{ _id: string; threadId: string; proofId?: string; at: Date }>(COLLECTIONS.incidents);
+  const col = db.collection<{ _id: string; threadId: string; proofId?: string; workspaceId?: string; at: Date }>(COLLECTIONS.incidents);
   return {
     put: async ({ changeId, ...ref }) => void (await col.replaceOne({ _id: changeId }, { ...ref, at: new Date() }, { upsert: true })),
     threadOf: async (changeId) => (await col.findOne({ _id: changeId }))?.threadId,
@@ -77,9 +78,12 @@ export function createOrchestrator(deps: { analyze(change: VendorChange): Promis
     const impacts = await deps.analyze(change);
     log("info", "impacts flagged", { changeId: change._id, impacts: impacts.length });
     if (!impacts.length) return { impacts };
-    const incident = await deps.agent.startIncident(change._id, `incident-${change._id}-${Date.now()}`);
+    // Tie the thread to its workspace when every impact has the same one, so the checkpoints are exported and deleted with it (#485).
+    const owners = new Set(impacts.map((i) => i.workspaceId));
+    const workspaceId = owners.size === 1 ? [...owners][0] : undefined;
+    const incident = await deps.agent.startIncident(change._id, incidentThreadId(change._id, String(Date.now()), workspaceId));
     const proofId = (incident.state as { proof?: { _id?: string } } | undefined)?.proof?._id;
-    await index.put({ changeId: change._id, threadId: incident.threadId, ...(proofId && { proofId }) });
+    await index.put({ changeId: change._id, threadId: incident.threadId, ...(proofId && { proofId }), ...(workspaceId && { workspaceId }) });
     log("info", "incident parked", { changeId: change._id, incidentId: incident.threadId, status: incident.status });
     return { impacts, incident };
   }
