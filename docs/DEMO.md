@@ -2,6 +2,8 @@
 
 Buildathon London, Tue 15 Dec 2026, 20:15. One presenter (Persia) on the laptop and one phone. The rule: **if anything stalls for more than 10 seconds, take the fallback for that step and keep talking.** Q&A crib: [JUDGES.md](JUDGES.md).
 
+Live break on a real n8n and Slack (vendor rename → `undefined` alert → approve on the phone → fixed): [live-demo.md](live-demo.md).
+
 ## Before the show (T-30 min)
 
 1. Phone hotspot on and the laptop joined to it. Venue wifi is the backup, not the plan.
