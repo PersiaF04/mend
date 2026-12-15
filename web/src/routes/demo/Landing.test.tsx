@@ -24,7 +24,7 @@ describe("the signed-out landing", () => {
     const fetcher = vi.fn(async () => new Response('{"workspace":{"_id":"ws-northlight"}}'));
     vi.stubGlobal("fetch", fetcher);
     renderLanding();
-    fireEvent.click(screen.getByRole("button", { name: "Try the demo" }));
+    fireEvent.click(screen.getByRole("button", { name: "or try the demo" }));
     expect(await screen.findByText("Home")).toBeInTheDocument();
     expect(fetcher).toHaveBeenCalledWith("/api/auth/demo", expect.objectContaining({ method: "POST" }));
   });
@@ -32,7 +32,7 @@ describe("the signed-out landing", () => {
   it("falls back to onboarding when the demo sign-in fails", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 500 })));
     renderLanding();
-    fireEvent.click(screen.getByRole("button", { name: "Try the demo" }));
+    fireEvent.click(screen.getByRole("button", { name: "or try the demo" }));
     expect(await screen.findByText("Workspace onboarding")).toBeInTheDocument();
   });
 });
