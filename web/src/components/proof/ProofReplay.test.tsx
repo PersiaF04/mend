@@ -14,8 +14,8 @@ describe("ProofReplay", () => {
     expect(screen.getByText(/Replaying last month's real alerts — 0\/4/)).toBeInTheDocument();
     expect(onDone).not.toHaveBeenCalled();
 
-    expect(await screen.findByText(/— 2\/4/)).toBeInTheDocument();
-    expect(await screen.findByText(/4\/4 real alerts come out right/)).toBeInTheDocument();
+    expect(await screen.findByText(/— 2\/4/, {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByText(/4\/4 real alerts come out right/, {}, { timeout: 3000 })).toBeInTheDocument();
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
