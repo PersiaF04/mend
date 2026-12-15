@@ -4,13 +4,16 @@ name: diagrams
 # this job fails when a generated file is out of date with it.
 on:
   pull_request:
+    # Prose, screenshots and media can't change a diagram or the API spec.
+    paths-ignore: ["**/*.md", "docs/media/**", "docs/screens/**", "media/**"]
   push:
     branches: [main]
 
-# A new push to a PR cancels that PR's older run of this workflow; pushes to main all run.
+# A newer push cancels the older run: on a PR, and on main too, where a merge wave
+# would otherwise test every intermediate commit. The newest main commit covers them.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:
