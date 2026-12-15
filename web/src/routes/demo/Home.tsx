@@ -146,13 +146,13 @@ export function Home() {
             {brokeMore > 0 ? ` ${brokeMore} more broke too — this one needs you first.` : ""}
             {shown && others > 0 ? ` The other ${plural(others, "automation")} ran fine today.` : ""}
           </p>
+          <p className={styles.watchLine}>
+            Mend checked <b>{watch.runsCheckedToday}</b> {watch.runsCheckedToday === 1 ? "run" : "runs"} and{" "}
+            <b>{watch.outputsCheckedToday}</b> {watch.outputsCheckedToday === 1 ? "output" : "outputs"} today —{" "}
+            <b className={watch.wrongToday === 0 ? "" : styles.neg}>{watch.wrongToday} wrong</b> · Last checked {checked}
+            {watchExample ? <span className="ex">Example data</span> : null}
+          </p>
         </div>
-        <p className={styles.watchLine}>
-          Mend checked <b>{watch.runsCheckedToday}</b> {watch.runsCheckedToday === 1 ? "run" : "runs"} and{" "}
-          <b>{watch.outputsCheckedToday}</b> {watch.outputsCheckedToday === 1 ? "output" : "outputs"} today —{" "}
-          <b className={watch.wrongToday === 0 ? "" : styles.neg}>{watch.wrongToday} wrong</b> · Last checked {checked}
-          {watchExample ? <span className="ex">Example data</span> : null}
-        </p>
       </div>
 
       <div className={styles.cols}>
@@ -220,13 +220,13 @@ export function Home() {
         </section>
         </div>
         <aside className={styles.rail} aria-labelledby="rail-t">
-          <p className={styles.railHead}>
-            <span className={`${styles.railTitle} ${styles.live} ${stream === "live" ? styles.on : ""}`} id="rail-t">
+          <div className={styles.railHead}>
+            <h2 className={`${styles.railTitle} ${styles.live} ${stream === "live" ? styles.on : ""}`} id="rail-t">
               <span className={styles.liveDot} aria-hidden="true" />
               Mend is watching
-            </span>
+            </h2>
             {watchExample ? <span className="ex">Example data</span> : null}
-          </p>
+          </div>
           {railRuns.length === 0 ? (
             <p className={styles.quiet}>No runs yet.</p>
           ) : (
