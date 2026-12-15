@@ -53,7 +53,8 @@ export const demoPorts: AgentPorts = {
     };
   },
   async fix(_investigation, matches, impacts) {
-    const hit = impacts.find((i) => demo().workflows.some((w) => w._id === i.workflowId && w.definition));
+    // The n8n demo workflow: Make/Zapier exports carry a definition too (#418), but the patcher writes n8n expressions.
+    const hit = impacts.find((i) => demo().workflows.some((w) => w._id === i.workflowId && w.platform === "n8n" && w.definition));
     if (!hit) throw new Error("no affected workflow has a definition to patch");
     const workflow = demo().workflows.find((w) => w._id === hit.workflowId)!;
     return generateFix({ workflow, change: change(hit.changeId), kind: "structural", priorFixes: matches });
