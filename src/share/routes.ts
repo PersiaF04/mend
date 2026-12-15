@@ -9,10 +9,12 @@ import { collections } from "../core/db.ts";
 import { clientIn } from "../product/clients.ts";
 import { newId } from "../product/db.ts";
 import { HttpError, sendJson } from "../product/http.ts";
-import type { Ctx, Route } from "../server/routes/product.ts";
+import type { Ctx, Route } from "../product/route.ts";
 import { DEFAULT_TTL, MAX_TTL, MIN_TTL, ShareKindSchema, signShare, type Share } from "./token.ts";
 
-export const shares = (db: Db) => db.collection<Share>("shares");
+/** The `shares` collection, named once (ADR 1, #294). */
+export const SHARES = "shares";
+export const shares = (db: Db) => db.collection<Share>(SHARES);
 
 const CreateBody = z.object({
   kind: ShareKindSchema,
