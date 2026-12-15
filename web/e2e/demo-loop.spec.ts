@@ -36,6 +36,10 @@ test("the stage loop: tap → bad run → proof → approve → patch published"
     await phone.goto(`${APP}/stage/break?token=${ADMIN}`);
     const hero = stage.getByRole("heading", { name: /Step \d of 8/ });
     await expect(hero).toBeVisible({ timeout: 30_000 });
+    // The hub publishes only to already-attached SSE clients — no replay. Wait
+    // for the projector's live signal (step 2's line, rendered once the stream
+    // opens and no break has landed) before the tap, or the frame can be lost.
+    await expect(stage.getByText("Waiting for the judge to break it")).toBeVisible({ timeout: 30_000 });
 
     // The judge taps, with a name — the projector confirms it was her.
     await phone.getByPlaceholder("First name").fill("Ava");
