@@ -44,3 +44,26 @@ test("learnChecks keeps only fields that were never null", () => {
   assert.deepEqual(learned, [{ kind: "notNull", field: "amount" }, { kind: "notNull", field: "customerId" }]);
   assert.deepEqual(learnChecks([]), []);
 });
+
+test("#487: a string built from a removed read ('renew-' + undefined) counts as missing", () => {
+  const sub = [runs[0]!];
+  const concat = { subscriptionId: { literal: "renew-undefined" } };
+  const [red] = judge(replay(concat, sub), sub, [checks[1]!, { kind: "notNull", field: "subscriptionId" }]);
+  assert.equal(red.verdict, "red");
+  assert.equal(red.silentWrongData, true);
+  assert.match(red.failures[0]!.message, /subscriptionId is "renew-undefined"/);
+  assert.equal(red.failures.length, 2);
+  for (const ok of ["renew-sub_1", "nullable-plan", "Undefined Corp"]) {
+    const [green] = judge(replay({ subscriptionId: { literal: ok } }, sub), sub, [checks[1]!]);
+    assert.equal(green.verdict, "green", ok);
+  }
+});
+
+test("#487: arithmetic on a removed read (undefined / 100 is NaN) counts as missing", () => {
+  const sub = [runs[0]!];
+  const [red] = judge(replay({ amount: { literal: Number.NaN } }, sub), sub, [{ kind: "notNull", field: "amount" }]);
+  assert.equal(red.verdict, "red");
+  assert.match(red.failures[0]!.message, /amount is NaN/);
+  const [zero] = judge(replay({ amount: { literal: 0 } }, sub), sub, [{ kind: "notNull", field: "amount" }]);
+  assert.equal(zero.verdict, "green", "0 is a real amount");
+});
