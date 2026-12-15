@@ -116,7 +116,7 @@ export function Stage() {
   // #728: the room reads one hero state — "STEP n OF 8 · NAME" — plus one
   // secondary line. Markers carry the eight steps; words only on current+next.
   const stepNames = [
-    "Live", "Break confirmed", "Next run", "Bad message seen",
+    "Live", breakEvt ? `Break confirmed · ${breakEvt.name}` : "Break confirmed", "Next run", "Bad message seen",
     "Proof", "Awaiting approval",
     status?.patchPublished !== undefined ? "Patch published" : "Fix saved", "Verified",
   ];
