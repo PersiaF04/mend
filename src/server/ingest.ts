@@ -41,6 +41,8 @@ export interface N8nWebhookDeps {
   nonces?: NonceStore;
   /** A silent break's vendor change, for the orchestrator (api.ts queues it like a shipped change). */
   onBreak?(change: VendorChange): Promise<void>;
+  /** Told once per stored failure; the break alert (#372) then runs in the background. Must not throw. */
+  onFailure?(failureId: string): void;
 }
 
 const sameSecret = (given: string, expected: string) => {
@@ -80,7 +82,7 @@ export function n8nWebhook(deps: N8nWebhookDeps) {
     const report = N8nRunReport.safeParse(json);
     if (!report.success) {
       // Already verified: the inner check must not claim the same nonce twice.
-      const r = await ingestWebhook(deps.db, "n8n", { headers, rawBody }, { nonces: { claim: async () => true }, secret: env.N8N_WEBHOOK_SECRET });
+      const r = await ingestWebhook(deps.db, "n8n", { headers, rawBody }, { nonces: { claim: async () => true }, secret: env.N8N_WEBHOOK_SECRET, ...(deps.onFailure && { onFailure: deps.onFailure }) });
       return send(res, r.status, r.body);
     }
     const r = await ingestRunReport(deps.db, report.data);
@@ -91,6 +93,7 @@ export function n8nWebhook(deps: N8nWebhookDeps) {
     }
     const { change: _c, ...silentBreak } = r.silentBreak ?? {};
     send(res, 202, { ...r, ...(r.silentBreak && { silentBreak: { ...silentBreak, changeId: change?._id } }) });
+    if (r.silentBreak) deps.onFailure?.(r.silentBreak.failureId);
   }
   return async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
     if (req.method !== "POST" || new URL(req.url ?? "/", "http://mend").pathname !== N8N_WEBHOOK_PATH) return false;
@@ -112,6 +115,7 @@ export function n8nWebhook(deps: N8nWebhookDeps) {
       const r = await ingest(body.workflow.id);
       deps.log("info", "n8n failure ingested", { executionId: body.execution.id, workflowId: body.workflow.id, newRuns: r.newRuns, failures: r.failures.length });
       send(res, 202, { executionId: body.execution.id, newRuns: r.newRuns, failures: r.failures.map((f) => f._id), unknownWorkflow: r.unknownWorkflow });
+      for (const f of r.failures) deps.onFailure?.(f._id);
     } catch (err) {
       deps.log("error", "n8n ingest failed", { executionId: body.execution.id, workflowId: body.workflow.id, error: (err as Error).stack ?? (err as Error).message });
       send(res, 502, { error: "could not read the execution from n8n" });
