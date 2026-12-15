@@ -180,3 +180,12 @@ test("#205: only allowlisted approvers decide, on a fresh request, for the fix's
   });
   assert.equal(calls.length, 0);
 });
+
+test("#637: a Block Kit click carries the proof in its block_id (no callback_id)", async () => {
+  const calls: DecideInput[] = [];
+  await withServer({ decide: async (i) => void calls.push(i) }, async (base) => {
+    const payload = buttonPayload({ callback_id: undefined, actions: [{ action_id: "mend_approve", value: "fix-1", type: "button", block_id: "proof-1" }] });
+    assert.deepEqual(await (await post(base, body(payload))).json(), { text: "Approved — Mend is applying the fix." });
+  });
+  assert.equal(calls[0]?.proofId, "proof-1");
+});

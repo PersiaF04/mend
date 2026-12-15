@@ -17,7 +17,7 @@ export interface ApprovalMessageInput {
   failure: { client: string; platform: string; node: string; message: string };
   fix: Fix;
   /** Replay proof counts (from a `Proof`: `passed`/`failed` runs). */
-  proof: { passed: number; failed: number };
+  proof: { passed: number; failed: number; _id?: string };
   /** Blast radius: how much the same vendor change touches overall. */
   reach: { workflows: number; clients: number; platforms: number };
 }
@@ -65,6 +65,8 @@ export function approvalBlocks(input: ApprovalMessageInput): unknown[] {
     },
     {
       type: "actions",
+      // The interactions endpoint reads the proof back from here (block_actions carry no callback_id).
+      ...(proof._id && { block_id: proof._id }),
       elements: [
         {
           type: "button",
