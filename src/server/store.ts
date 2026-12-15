@@ -36,6 +36,9 @@ export function mongoStore(db: Db, opts: { onShip?(change: VendorChange): Promis
     change: (id) => c.vendorChanges.findOne({ _id: id }),
     failure: (id, ws) => c.failures.findOne({ _id: id, ...workspaceScope(ws) }),
     proof: (id, ws) => c.proofs.findOne({ _id: id, ...workspaceScope(ws) }),
+    // A proof's fixId points at proposed_fixes while it waits, then at fixes once applied (#924).
+    fix: async (id, ws) =>
+      (await c.proposedFixes.findOne({ _id: id, ...workspaceScope(ws) })) ?? c.fixes.findOne({ _id: id, ...workspaceScope(ws) }),
     async memory(id, ws) {
       // Written by toMatches on the best match at match time: the real query, not a reconstruction (#667).
       const best = await c.matches.findOne(

@@ -14,6 +14,7 @@ const store: ApiStore = {
   change: async (id) => (id === "chg-stripe-basil" ? { _id: id, vendor: "stripe" } : null),
   failure: async (id) => (id === "f-1" ? { id } : null),
   proof: async () => null,
+  fix: async (id) => (id === "fix-1" ? { _id: id, summary: "pin stripe" } : null),
   shipChange: async (body) => (shipped.push(body), { id: "c-1" }),
   ping: async () => {
     if (!up) throw new Error("db down");
@@ -46,12 +47,14 @@ test("serves REST reads to a session or the token", () =>
     assert.equal((await fetch(`${base}/api/proofs/nope`, { headers: auth })).status, 404);
     assert.deepEqual(await (await fetch(`${base}/api/changes/chg-stripe-basil`, { headers: auth })).json(), { _id: "chg-stripe-basil", vendor: "stripe" });
     assert.equal((await fetch(`${base}/api/changes/nope`, { headers: auth })).status, 404);
+    assert.deepEqual(await (await fetch(`${base}/api/fixes/fix-1`, { headers: auth })).json(), { _id: "fix-1", summary: "pin stripe" });
+    assert.equal((await fetch(`${base}/api/fixes/nope`, { headers: auth })).status, 404);
     assert.equal((await fetch(`${base}/api/nothing`)).status, 404);
   }));
 
 test("#204: anonymous reads are refused, and a forged cookie is not a session", () =>
   withServer(async (base) => {
-    for (const path of ["/api/workflows", "/api/impacts", "/api/failures/f-1", "/api/proofs/p", "/api/events", "/api/search?q=x"]) {
+    for (const path of ["/api/workflows", "/api/impacts", "/api/failures/f-1", "/api/proofs/p", "/api/fixes/fix-1", "/api/events", "/api/search?q=x"]) {
       assert.equal((await fetch(base + path)).status, 401, path);
     }
     const forged = issueSession({ uid: "demo", login: "demo", ws: "ws-1" }, "y".repeat(32)).split(";")[0]!;

@@ -17,6 +17,8 @@ export interface ApiStore {
   change?(id: string): Promise<unknown | null>;
   failure(id: string, ws?: string): Promise<unknown | null>;
   proof(id: string, ws?: string): Promise<unknown | null>;
+  /** The fix a proof's `fixId` names — proposed while pending, remembered once applied (`GET /api/fixes/:id`, #924). */
+  fix?(id: string, ws?: string): Promise<unknown | null>;
   /** The fix-memory query recorded when the incident matched (#667); by change or failure id. */
   memory?(incidentId: string, ws?: string): Promise<unknown | null>;
   /** Records a vendor change; the change stream on `vendor_changes` does the rest. */
@@ -105,6 +107,7 @@ export function createHandler(opts: AppOptions) {
     ],
     ["GET", /^\/api\/failures\/([\w-]+)$/, async (req, res, id) => found(res, await store.failure(id, ws(req)))],
     ["GET", /^\/api\/proofs\/([\w-]+)$/, async (req, res, id) => found(res, await store.proof(id, ws(req)))],
+    ["GET", /^\/api\/fixes\/([\w.-]+)$/, async (req, res, id) => found(res, await store.fix?.(id, ws(req)))],
     ["GET", /^\/api\/incidents\/([\w.-]+)\/memory$/, async (req, res, id) => found(res, await store.memory?.(id, ws(req)))],
     ["GET", /^\/api\/changes\/([\w.-]+)$/, async (req, res, id) => found(res, await store.change?.(id))],
     ["GET", /^\/api\/events$/, async (_q, res) => hub.attach(res)],
