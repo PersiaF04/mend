@@ -34,7 +34,12 @@ export class EventHub {
   }
 
   publish(event: StageEvent): void {
-    const frame = `event: ${event.stage}\ndata: ${JSON.stringify(event)}\n\n`;
+    this.frame(event.stage, event);
+  }
+
+  /** A named frame with an arbitrary payload — the atlas rail's ticks aren't StageEvents. */
+  frame(name: string, data: unknown): void {
+    const frame = `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
     for (const res of this.#clients) res.write(frame);
   }
 }
