@@ -26,12 +26,15 @@ export function Stage() {
   const [atlas, setAtlas] = useState<AtlasTick[]>([]);
   const [status, setStatus] = useState<RunStatus | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const [lastHeard, setLastHeard] = useState(() => Date.now());
+  const [statusAt, setStatusAt] = useState<number | undefined>();
   const [resetKey, setResetKey] = useState(0);
   // #729: the auto-fix gate arrives on the SSE `autofix` frame (doc.gate, or the
   // doc itself carrying the fields) — absent until lane Q's engine lands.
   const [gate, setGate] = useState<FixGate | null>(null);
   const { state } = useEvents(50, (e) => {
     setLog((l) => [...l, { e, at: Date.now() }].slice(-200));
+    setLastHeard(Date.now());
     if (e.stage === "autofix") {
       const d = e.doc as (FixGate & { gate?: FixGate }) | undefined;
       setGate(d?.gate ?? (d && ("sameVendor" in d || "sameFieldSignature" in d || "undoReady" in d) ? d : null));
@@ -46,11 +49,13 @@ export function Stage() {
     src.addEventListener("atlas", (ev) => {
       const f = JSON.parse((ev as MessageEvent).data) as { coll: string; op: string };
       setAtlas((a) => [...a, { coll: f.coll, op: f.op, at: Date.now() }].slice(-100));
+      setLastHeard(Date.now());
     });
     // #706 engine: the judge pressed "Break it live" — carries their name.
     src.addEventListener("break", (ev) => {
       const d = JSON.parse((ev as MessageEvent).data) as { name?: string; judge?: string; by?: string; doc?: { by?: string | null; name?: string } | null };
       setBreakEvt({ name: d.doc?.by ?? d.doc?.name ?? d.name ?? d.judge ?? d.by ?? "the judge", at: Date.now() });
+      setLastHeard(Date.now());
     });
     return () => src.close();
   }, []);
@@ -61,7 +66,12 @@ export function Stage() {
     const poll = () =>
       fetch("/api/stage/status", { credentials: "same-origin" })
         .then((r) => (r.ok ? r.json() : null))
-        .then((s) => !dead && setStatus(s))
+        .then((s) => {
+          if (dead) return;
+          setStatus(s);
+          setStatusAt(Date.now());
+          setLastHeard(Date.now()); // a good poll is a heartbeat too
+        })
         .catch(() => !dead && setStatus(null));
     void poll();
     const t = setInterval(poll, 15_000);
@@ -86,6 +96,7 @@ export function Stage() {
   }, []);
 
   const flagged = log.filter((l) => l.e.stage === "flagged");
+  const matched = log.filter((l) => l.e.stage === "matched");
   const proved = log.find((l) => l.e.stage === "proved");
   const approveds = log.filter((l) => l.e.stage === "approved" && (l.e.doc as Approval)?.decision === "approved");
   const broken = flagged.length > 0 && !approveds.length;
@@ -126,24 +137,82 @@ export function Stage() {
     patchConfirmed || !!fixSaved, verified,
   ];
   const cur = stepDone.indexOf(false) === -1 ? 7 : Math.min(stepDone.indexOf(false), 7);
-  const secondary = [
-    state === "live" ? "Watching every run" : "Connecting to live events…",
-    breakEvt ? `${breakEvt.name} broke it · ${new Date(breakEvt.at).toLocaleTimeString("en-GB")}` : "Waiting for the judge to break it",
-    nextIn !== undefined ? `Next run in ${fmt(nextIn)}` : lastRun ? `Polling every 15s · last run ${lastRun}` : "Polling every 15s",
-    "Waiting for the garbled post",
-    proof ? `Proof ${proof.passed}/${proof.runs.length} · 0 messages sent` : "Proving the fix on past runs",
-    fixed ? "Approved" : "Approve on your phone — undo for 10 minutes",
-    patchConfirmed ? "Live in n8n" : fixSaved ? "Saved by Mend — publishing" : "Saving the patch",
-    approveds.length > 1 && flagged.length > 1 && repeatFix && repeatFlag ? `Repeat fix in ${secs(repeatFlag, repeatFix)}` : "Fresh run clean",
-  ][cur];
+
+  // #800 — the back-row hero: one word-state label plus one labelled time.
+  // The word carries the meaning (colour only repeats it); a countdown only
+  // from a real lastRun/nextRun, a count-up while Mend works, no clock while a
+  // person is expected to act, a frozen stamp once a thing is done.
+  const hhmmss = (at: number) => new Date(at).toLocaleTimeString("en-GB");
+  const detectedAt = breakEvt?.at ?? flagged[0]?.at;
+  const provingAt = matched[0]?.at;
+  const publishedAt = fixSaved?.at ?? (patchConfirmed ? statusAt : undefined);
+  const verifiedTick = atlas.find((a) => a.coll === "incidents" && a.op !== "insert" && approveds[0] && a.at > approveds[0].at);
+  const verifiedAt = approveds[1]?.at ?? verifiedTick?.at;
+  const badField = (flagged[0]?.e.doc as { fieldPath?: string; field?: string } | undefined)?.fieldPath
+    ?? (flagged[0]?.e.doc as { field?: string } | undefined)?.field;
+  const pastRuns = (matched[0]?.e.doc as { runs?: number } | undefined)?.runs ?? proof?.runs.length;
+
+  type HeroId = "watching" | "broken" | "proving" | "approval" | "publishing" | "published" | "verified";
+  const heroId: HeroId = verified ? "verified"
+    : (patchConfirmed || fixSaved) ? "published"
+    : fixed ? "publishing"
+    : proved ? "approval"
+    : provingAt ? "proving"
+    : detectedAt ? "broken" : "watching";
+  const hero = ({
+    watching: {
+      label: status?.lastExecutionAt ? "Watching · last run OK" : "Watching",
+      time: nextIn !== undefined ? `Next run in ${fmt(nextIn)}` : lastRun ? `Last run ${lastRun}` : "Connecting to live events…",
+      tone: "watch",
+    },
+    broken: {
+      label: `Problem detected · ${badField ?? "a field"} went missing`,
+      time: `Detected ${hhmmss(detectedAt ?? now)}`,
+      tone: "bad",
+    },
+    proving: {
+      label: pastRuns ? `Testing fix · ${pastRuns} past runs` : "Testing fix",
+      time: fmt(Math.max(0, Math.floor((now - (provingAt ?? now)) / 1000))),
+      tone: "sky",
+    },
+    approval: {
+      label: `Waiting for ${breakEvt?.name ?? "approval"}`,
+      time: "Approve on the phone — undo for 10 minutes",
+      tone: "warn",
+    },
+    publishing: {
+      label: "Publishing patch",
+      time: fmt(Math.max(0, Math.floor((now - (approveds[0]?.at ?? now)) / 1000))),
+      tone: "warn",
+    },
+    published: {
+      label: "Patch published · not yet verified",
+      time: publishedAt ? `Published ${hhmmss(publishedAt)}` : "Published just now",
+      tone: "warn",
+    },
+    verified: {
+      label: "Verified",
+      time: verifiedAt ? `Verified ${hhmmss(verifiedAt)}` : "Fresh run clean",
+      tone: "ok",
+    },
+  } satisfies Record<HeroId, { label: string; time: string | null; tone: string }>)[heroId];
+
+  // Honest stale state (#800): the corner always says how fresh the screen is;
+  // two missed 15s heartbeats (~30s) greys the hero into "Connection lost —
+  // never a stale green. Any frame or a good status poll heals it.
+  const silentFor = Math.max(0, now - lastHeard);
+  const lost = state === "closed" || silentFor > 30_000;
 
   return (
     <section className={styles.page}>
       <header className={styles.heroWrap}>
-        <h1 key={cur} className={styles.hero}>
-          Step {cur + 1} of 8 · {stepNames[cur]}
+        <p className={styles.fresh}>{lost ? "No heartbeat" : `Updated ${Math.round(silentFor / 1000)}s ago`}</p>
+        <h1 className={`${styles.hero} ${lost ? styles.heroLost : styles[`hero_${hero.tone}`]}`}>
+          {lost ? `Connection lost · last: ${hero.label}` : hero.label}
         </h1>
-        <p className={styles.heroSub} aria-live="polite">{secondary}</p>
+        <p className={`${styles.heroSub} ${lost ? styles.heroLostSub : ""}`} aria-live="polite">
+          {lost ? `Silent for ${fmt(Math.floor(silentFor / 1000))} — reconnecting` : (hero.time ?? "")}
+        </p>
       </header>
 
       <ol className={styles.marks} aria-label="Where the demo is">

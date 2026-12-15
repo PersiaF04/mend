@@ -15,8 +15,9 @@ describe("Stage", () => {
     // no proof wall or approve QR until real events land
     expect(screen.getByText(/Waiting for the next run/)).toBeInTheDocument();
     expect(screen.queryByText(/Approve on your phone/)).not.toBeInTheDocument();
-    // hero reads the current step; markers show words only for current + next
-    expect(screen.getByText(/Step 1 of 8 · Live/i)).toBeInTheDocument();
+    // hero reads the watching word-state (#800); markers carry the 8 steps
+    expect(screen.getByText("Watching")).toBeInTheDocument();
+    expect(screen.getByText(/Updated \d+s ago/)).toBeInTheDocument();
     expect(screen.getByText("Break confirmed")).toBeInTheDocument();
     expect(screen.queryByText("Patch published")).not.toBeInTheDocument();
     expect(screen.getByText(/Polling every 15s|Connecting/)).toBeInTheDocument();

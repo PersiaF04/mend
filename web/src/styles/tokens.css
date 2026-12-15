@@ -9,6 +9,7 @@
   --torn-bg: oklch(74% 0.15 25 / .28); --held-bg: oklch(83% 0.14 152 / .35);
   --torn-edge: oklch(55% 0.17 25); --held-edge: oklch(52% 0.13 152);
   --warn: oklch(80% 0.14 75); --warn-bg: oklch(80% 0.14 75 / .25); --warn-edge: oklch(58% 0.13 75);
+  --sky: oklch(80% 0.11 235); --sky-bg: oklch(80% 0.11 235 / .25); --sky-edge: oklch(60% 0.10 235);
   --paper-tint: oklch(88% 0.03 255);
   --paper: oklch(98.5% 0.004 250); --paper-ink: oklch(22% 0.03 262); --paper-ink-2: oklch(42% 0.02 262);
   --focus: oklch(90% 0.12 82);
@@ -35,6 +36,7 @@
   --torn-bg: oklch(74% 0.15 25 / .16); --held-bg: oklch(83% 0.14 152 / .28);
   --torn-edge: oklch(52% 0.17 25); --held-edge: oklch(42% 0.12 152);
   --warn: oklch(55% 0.12 75); --warn-bg: oklch(80% 0.14 75 / .3); --warn-edge: oklch(48% 0.12 75);
+  --sky: oklch(52% 0.10 235); --sky-bg: oklch(80% 0.11 235 / .3); --sky-edge: oklch(45% 0.10 235);
   --paper-tint: oklch(90% 0.02 255);
   --paper: oklch(99.5% 0.004 250); --paper-ink: oklch(22% 0.03 262); --paper-ink-2: oklch(42% 0.02 262);
   --focus: oklch(55% 0.14 82);
