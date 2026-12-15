@@ -1,5 +1,8 @@
 import { Route, Routes } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { apiGet } from "./lib/api.ts";
 import { BottomNav, TopBar } from "./components/shell/Shell.tsx";
+import { Landing } from "./routes/landing/Landing.tsx";
 import { Activity } from "./routes/product/activity.tsx";
 import { ClientDetailPage } from "./routes/product/client-detail.tsx";
 import { Clients } from "./routes/product/clients.tsx";
@@ -33,8 +36,24 @@ import { StageQr } from "./routes/demo/StageQr.tsx";
 import styles from "./App.module.css";
 
 /** Demo pages — devin ports the raw web/*.html versions into these slots. */
+/** #635 — `/` shows Home for signed-in visitors, the public landing otherwise. */
+function HomeGate() {
+  const [auth, setAuth] = useState<"loading" | "in" | "out">("loading");
+  useEffect(() => {
+    let alive = true;
+    apiGet("/api/me").then(
+      () => { if (alive) setAuth("in"); },
+      () => { if (alive) setAuth("out"); }
+    );
+    return () => { alive = false; };
+  }, []);
+  if (auth === "out") return <Landing />;
+  if (auth === "loading") return null;
+  return <Home />;
+}
+
 const demoRoutes = [
-  { path: "/", name: "Home", element: <Home /> },
+  { path: "/", name: "Home", element: <HomeGate /> },
   { path: "/approve", name: "Approve", element: <Approve /> },
   { path: "/approvals", name: "Approvals", element: <Approvals /> },
   { path: "/break", name: "Break", element: <Break /> },
