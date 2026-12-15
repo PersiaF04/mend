@@ -1,0 +1,35 @@
+/**
+ * Typed API hooks (#456): one per endpoint the pages read, over useApi. Each takes the
+ * page's fixture, shown only while loading or when the API is unreachable. Types come
+ * from the shared zod schemas in src/core/types.ts.
+ */
+import type { Approval, AuditEvent, Client, ConnectionView, Failure, Impact, Incident, Proof, Workflow, Workspace } from "@core/types";
+import { useApi } from "./useApi.ts";
+
+export interface Me {
+  user: { id: string; login: string; demo: boolean };
+  workspace: Workspace | null;
+  role: string | null;
+  workspaces: { _id: string; name: string; slug: string; role?: string }[];
+}
+export interface AuditPage { events: AuditEvent[]; nextCursor: string | null }
+
+const q = (path: string, params: Record<string, string | undefined>) => {
+  const s = new URLSearchParams(Object.entries(params).filter((e): e is [string, string] => !!e[1])).toString();
+  return s ? `${path}?${s}` : path;
+};
+const id = (path: string, v: string | undefined) => (v ? `${path}/${encodeURIComponent(v)}` : null);
+
+export const useMe = () => useApi<Me | null>("/api/me", null);
+export const useVersion = <T extends { version: string; sha: string }>(fixture: T) => useApi("/api/version", fixture);
+export const useWorkflows = (fixture: Workflow[]) => useApi("/api/workflows", fixture);
+export const useImpacts = (fixture: Impact[], changeId?: string) => useApi(q("/api/impacts", { changeId }), fixture);
+export const useFailure = (failureId: string | undefined, fixture: Failure | null) => useApi(id("/api/failures", failureId), fixture);
+export const useProof = (proofId: string | undefined, fixture: Proof | null) => useApi(id("/api/proofs", proofId), fixture);
+export const useApprovals = (fixture: Approval[]) => useApi("/api/approvals", { approvals: fixture });
+export const useIncident = (incidentId: string | undefined, fixture: Incident | null) => useApi(id("/api/incidents", incidentId), fixture);
+export const useSearch = (text: string) => useApi<{ results: unknown[] }>(text ? q("/api/search", { q: text }) : null, { results: [] });
+export const useClients = (fixture: Client[]) => useApi("/api/clients", fixture);
+export const useClient = (clientId: string | undefined, fixture: Client | null) => useApi(id("/api/clients", clientId), fixture);
+export const useConnections = (fixture: ConnectionView[], clientId?: string) => useApi(q("/api/connections", { clientId }), fixture);
+export const useAudit = (fixture: AuditEvent[]) => useApi<AuditPage>("/api/audit", { events: fixture, nextCursor: null });

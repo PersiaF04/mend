@@ -6,6 +6,8 @@
  */
 import type { Db } from "mongodb";
 import type { VendorChange } from "../core/types.ts";
+import { analyzeChange } from "../impact/analyze.ts";
+import type { Logger } from "./log.ts";
 
 export const JOBS = "jobs";
 export const LEASE_MS = 60_000;
@@ -68,4 +70,21 @@ export async function runOnce(db: Db, change: VendorChange, work: (change: Vendo
 export function waitUntil(work: Promise<unknown>): void {
   const ctx = (globalThis as Record<symbol, { get?(): { waitUntil?(p: Promise<unknown>): void } } | undefined>)[Symbol.for("@vercel/request-context")];
   ctx?.get?.()?.waitUntil?.(work);
+}
+
+/**
+ * onShip on Vercel (no watcher, #88). The impacts are written inside the request, so a
+ * GET /api/impacts right after the 202 sees them (deploy-smoke), with or without
+ * waitUntil; the incident then runs as the claimed job after the 202. Its re-analysis
+ * is idempotent: the same impacts, no new writes.
+ */
+export function shipOnVercel(db: Db, log: Logger) {
+  return async (change: VendorChange, wired: { orchestrator: { onChange(c: VendorChange): Promise<unknown> } }): Promise<void> => {
+    await analyzeChange(db, change);
+    waitUntil(
+      runOnce(db, change, async (c) => void (await wired.orchestrator.onChange(c))).catch((err: Error) =>
+        log("error", "shipped change failed", { changeId: change._id, error: err.stack ?? err.message }),
+      ),
+    );
+  };
 }

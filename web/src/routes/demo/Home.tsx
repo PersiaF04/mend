@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
-import { demoImpacts, demoWorkflows } from "../../fixtures/demo.ts";
-import { useApi } from "../../lib/useApi.ts";
+import { demoApproval, demoImpacts, demoWorkflows } from "../../fixtures/demo.ts";
+import { useApprovals, useImpacts, useMe, useWorkflows } from "../../lib/hooks.ts";
+import { useLive } from "../../lib/useEvents.ts";
 import styles from "./Home.module.css";
 
 const plural = (n: number, word: string) =>
@@ -14,12 +15,16 @@ const greeting = (login?: string) => {
   return `${part}${name}.`;
 };
 
-type Me = { user?: { login?: string } };
+const FIXTURE_FIXED = [demoApproval, { ...demoApproval, _id: "ap-2" }, { ...demoApproval, _id: "ap-3" }];
 
 export function Home() {
-  const { data: workflows } = useApi("/api/workflows", demoWorkflows);
-  const { data: impacts } = useApi("/api/impacts", demoImpacts);
-  const { data: me } = useApi<Me | null>("/api/me", null);
+  const { data: workflows, state } = useWorkflows(demoWorkflows);
+  const { data: impacts, state: impactState, reload } = useImpacts(demoImpacts);
+  const { data: fixed, state: fixedState, reload: reloadFixed } = useApprovals(FIXTURE_FIXED);
+  const { data: me } = useMe();
+  // A flagged impact or a new approval on the stream refreshes the page in place.
+  useLive(() => (reload(), reloadFixed()));
+  const example = state === "fixture" || impactState === "fixture";
   const affected = new Set(impacts.map((i) => i.workflowId));
   const healthy = workflows.filter((w) => !affected.has(w._id));
   const first = impacts.length ? workflows.find((w) => w._id === impacts[0].workflowId) : undefined;
@@ -27,7 +32,7 @@ export function Home() {
   return (
     <section>
       <p className={styles.meta}>
-        Watching {plural(workflows.length, "automation")} · checked just now <span className="ex">Example data</span>
+        Watching {plural(workflows.length, "automation")} · checked just now {example ? <span className="ex">Example data</span> : null}
       </p>
       <div className={styles.hello}>
         <div>
@@ -44,10 +49,10 @@ export function Home() {
         </div>
         <div>
           <div className={styles.tally}>
-            <div className={styles.m}><b>3</b><span>Mend fixed</span></div>
+            <div className={styles.m}><b>{fixed.approvals.length}</b><span>Mend fixed</span></div>
             <div><b>0</b><span>You fixed</span></div>
           </div>
-          <p className={styles.note}>This month · <span className="ex">Example data</span></p>
+          <p className={styles.note}>This month{fixedState === "fixture" ? <> · <span className="ex">Example data</span></> : null}</p>
         </div>
       </div>
 

@@ -32,17 +32,19 @@ const server = createServer((req, res) => void (req.url?.startsWith("/api/events
 await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
 const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
+// Reads need a session or the trigger token (#325).
+const auth = { authorization: `Bearer ${token}` };
 const get = async (path: string): Promise<any> => {
-  const res = await fetch(base + path);
+  const res = await fetch(base + path, { headers: auth });
   assert.equal(res.status, 200, `${path} -> ${res.status}`);
   return res.json();
 };
 
 interface Frame { id?: string; event?: string; data?: string }
-/** Opens /api/events, reads `count` frames that carry data, then disconnects. */
-async function readFrames(count: number, lastEventId?: string, during?: () => Promise<void>): Promise<Frame[]> {
+/** Opens /api/events, reads `count` frames that carry data (and pass `keep`), then disconnects. */
+async function readFrames(count: number, lastEventId?: string, during?: () => Promise<void>, keep = (_f: Frame) => true): Promise<Frame[]> {
   const ctl = new AbortController();
-  const res = await fetch(`${base}/api/events`, { signal: ctl.signal, headers: lastEventId ? { "last-event-id": lastEventId } : {} });
+  const res = await fetch(`${base}/api/events`, { signal: ctl.signal, headers: { ...auth, ...(lastEventId && { "last-event-id": lastEventId }) } });
   assert.equal(res.headers.get("content-type"), "text/event-stream");
   const frames: Frame[] = [];
   const decoder = new TextDecoder();
@@ -58,7 +60,7 @@ async function readFrames(count: number, lastEventId?: string, during?: () => Pr
         if (m) frame[m[1] as keyof Frame] = m[2];
       }
       buf = buf.slice(end + 2);
-      if (!frame.event) continue; // heartbeat or retry
+      if (!frame.event || !keep(frame)) continue; // heartbeat, retry, or not counted
       frames.push(frame);
       if (!started && during) (started = true), await during();
       if (frames.length === count) break;
@@ -89,7 +91,7 @@ try {
   assert.equal(ready!.event, "ready");
   assert.ok(ready!.id, "ready frame carries a resume token");
 
-  // Ship Basil while nobody is listening: the analysis runs inside the request.
+  // Ship Basil while nobody is listening: the analysis runs inside the request (the incident after it).
   const shipped = await fetch(`${base}/api/changes`, {
     method: "POST",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
@@ -105,10 +107,10 @@ try {
   assert.equal(flagged.length, impacts.length, "no frame missed");
   assert.equal(new Set(flagged.map(docId)).size, impacts.length, "no frame repeated");
 
-  // Reconnect from the last frame: only the next write comes through.
+  // Reconnect from the last frame: only the next write comes through (the incident's own frames aside).
   const last = flagged.at(-1)!.id;
   const extra = { _id: "imp-smoke-extra", changeId: BASIL._id, workflowId: "wf-smoke", client: "Smoke", platform: "n8n", node: "n", fieldPath: "invoice.subscription", severity: "low", detectedAt: new Date() };
-  const after = await readFrames(2, last, async () => void (await db.collection("impacts").insertOne(extra as never)));
+  const after = await readFrames(2, last, async () => void (await db.collection("impacts").insertOne(extra as never)), (f) => f.event === "ready" || f.event === "flagged");
   assert.deepEqual(after.filter((f) => f.event === "flagged").map(docId), [extra._id]);
   console.log(`deploy smoke ok: ${impacts.length} impacts streamed, resume from Last-Event-ID exact`);
 } finally {
