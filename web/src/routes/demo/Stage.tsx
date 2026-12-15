@@ -49,8 +49,8 @@ export function Stage() {
     });
     // #706 engine: the judge pressed "Break it live" — carries their name.
     src.addEventListener("break", (ev) => {
-      const d = JSON.parse((ev as MessageEvent).data) as { name?: string; judge?: string; by?: string };
-      setBreakEvt({ name: d.name ?? d.judge ?? d.by ?? "the judge", at: Date.now() });
+      const d = JSON.parse((ev as MessageEvent).data) as { name?: string; judge?: string; by?: string; doc?: { by?: string | null; name?: string } | null };
+      setBreakEvt({ name: d.doc?.by ?? d.doc?.name ?? d.name ?? d.judge ?? d.by ?? "the judge", at: Date.now() });
     });
     return () => src.close();
   }, []);
