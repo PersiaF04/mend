@@ -1,0 +1,107 @@
+import { useState, type ReactNode } from "react";
+import { NavLink } from "react-router-dom";
+import styles from "./shell.module.css";
+
+/**
+ * App shell — the chrome around every product page.
+ * `TopBar`: logo, workspace switcher, inline nav (desktop), user menu.
+ * `BottomNav`: the same nav as a fixed tab bar at phone width (390px).
+ */
+
+type Item = { to: string; name: string };
+
+const TABS: (Item & { icon: string })[] = [
+  { to: "/clients", name: "Clients", icon: "M4 5h16M4 12h16M4 19h10" },
+  { to: "/connections", name: "Connections", icon: "M5 12h4l3-6v12l3-6h4" },
+  { to: "/activity", name: "Activity", icon: "M12 4v8l5 3M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18Z" },
+  { to: "/settings/members", name: "Settings", icon: "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm8 3-2 1v2l2 1-1 3-3-1h-2l-1 3h-2l-1-3H8l-3 1-1-3 2-1v-2l-2-1 1-3 3 1h2l1-3h2l1 3h2l3-1 1 3Z" },
+];
+
+/** Shared popover behaviour for the switcher and user menus. */
+function Menu({ label, className, items }: { label: ReactNode; className: string; items: Item[] }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={styles.menuWrap}>
+      <button type="button" className={className} aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen((v) => !v)}>
+        {label}
+      </button>
+      {open && (
+        <ul className={styles.menu} role="menu">
+          {items.map((item) => (
+            <li key={item.to}>
+              <NavLink to={item.to} role="menuitem" className={styles.menuItem} onClick={() => setOpen(false)}>
+                {item.name}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+const switcherLabel = (
+  <>
+    <span className={styles.switcherDot} aria-hidden="true" />
+    <span className={styles.switcherName}>acme-ops</span>
+    <span className={styles.switcherCaret} aria-hidden="true">▾</span>
+  </>
+);
+
+const userLabel = (
+  <>
+    <span className={styles.avatar} aria-hidden="true">PL</span>
+    <span className={styles.userName}>Persia</span>
+    <span className={styles.switcherCaret} aria-hidden="true">▾</span>
+  </>
+);
+
+export function TopBar() {
+  return (
+    <header className={styles.topbar}>
+      <NavLink to="/" className={styles.logo}>
+        Mend
+      </NavLink>
+      <Menu
+        className={styles.switcher}
+        label={switcherLabel}
+        items={[
+          { to: "/clients", name: "acme-ops" },
+          { to: "/clients", name: "studio-demo" },
+          { to: "/onboarding/workspace", name: "New workspace" },
+        ]}
+      />
+      <nav className={styles.nav} aria-label="Product">
+        {TABS.map((t) => (
+          <NavLink key={t.to} to={t.to} className={({ isActive }) => (isActive ? styles.navActive : styles.navLink)}>
+            {t.name}
+          </NavLink>
+        ))}
+      </nav>
+      <Menu
+        className={styles.user}
+        label={userLabel}
+        items={[
+          { to: "/profile", name: "Profile" },
+          { to: "/sign-in", name: "Sign out" },
+        ]}
+      />
+    </header>
+  );
+}
+
+/** Fixed bottom tab bar — CSS hides it above 900px. */
+export function BottomNav() {
+  return (
+    <nav className={styles.bottomnav} aria-label="Product">
+      {TABS.map((t) => (
+        <NavLink key={t.to} to={t.to} className={({ isActive }) => `${styles.tab} ${isActive ? styles.tabActive : ""}`}>
+          <svg className={styles.tabIcon} viewBox="0 0 24 24" aria-hidden="true">
+            <path d={t.icon} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span className={styles.tabLabel}>{t.name}</span>
+        </NavLink>
+      ))}
+    </nav>
+  );
+}

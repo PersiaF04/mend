@@ -1,4 +1,5 @@
-import { NavLink, Route, Routes } from "react-router-dom";
+import { Route, Routes } from "react-router-dom";
+import { BottomNav, TopBar } from "./components/shell/Shell.tsx";
 import { Placeholder } from "./components/Placeholder.tsx";
 import { Activity } from "./routes/product/activity.tsx";
 import { ClientDetailPage } from "./routes/product/client-detail.tsx";
@@ -7,6 +8,7 @@ import { Connections } from "./routes/product/connections.tsx";
 import { ConnectionDetail } from "./routes/product/connections/detail.tsx";
 import { InviteAccept } from "./routes/product/InviteAccept.tsx";
 import { AddClient } from "./routes/product/onboarding/client.tsx";
+import { ConnectPlatform } from "./routes/product/onboarding/connect.tsx";
 import { CreateWorkspace } from "./routes/product/onboarding/workspace.tsx";
 import { FirstScan } from "./routes/product/onboarding/scan.tsx";
 import { DangerZone } from "./routes/product/settings/danger.tsx";
@@ -14,6 +16,7 @@ import { NotFound } from "./routes/product/NotFound.tsx";
 import { ErrorBoundary } from "./components/ErrorBoundary.tsx";
 import { Profile } from "./routes/product/Profile.tsx";
 import { InviteLink } from "./routes/product/settings/invite.tsx";
+import { Members } from "./routes/product/settings/members.tsx";
 import { Notifications } from "./routes/product/settings/notifications.tsx";
 import { ApprovalPolicy } from "./routes/product/settings/policy.tsx";
 import { SignIn } from "./routes/product/sign-in.tsx";
@@ -52,20 +55,18 @@ const productRoutes = [
   { path: "/connections/:id", name: "Connection detail", element: <ConnectionDetail /> },
   { path: "/invite/:token", name: "Join workspace", element: <InviteAccept /> },
   { path: "/onboarding/client", name: "Add a client", element: <AddClient /> },
-  { path: "/onboarding/connect", name: "Connect a platform", element: <Placeholder name="Connect a platform" /> },
+  { path: "/onboarding/connect", name: "Connect a platform", element: <ConnectPlatform /> },
   { path: "/onboarding/scan", name: "First scan", element: <FirstScan /> },
   { path: "/onboarding/workspace", name: "Create workspace", element: <CreateWorkspace /> },
   { path: "/profile", name: "Profile", element: <Profile /> },
   { path: "/settings/danger", name: "Danger zone", element: <DangerZone /> },
   { path: "/settings/invite", name: "Invite link", element: <InviteLink /> },
-  { path: "/settings/members", name: "Members", element: <Placeholder name="Members" /> },
+  { path: "/settings/members", name: "Members", element: <Members /> },
   { path: "/settings/notifications", name: "Notifications", element: <Notifications /> },
   { path: "/settings/policy", name: "Approval policy", element: <ApprovalPolicy /> },
   { path: "/sign-in", name: "Sign in", element: <SignIn /> },
   { path: "/workflows", name: "Workflows", element: <Workflows /> },
 ];
-
-const navRoutes = productRoutes.filter((r) => ["/clients", "/connections", "/activity", "/settings/members"].includes(r.path));
 
 export function App() {
   return (
@@ -73,18 +74,7 @@ export function App() {
       <a className={styles.skip} href="#main">
         Skip to content
       </a>
-      <header className={styles.bar}>
-        <NavLink to="/" className={styles.logo}>
-          Mend
-        </NavLink>
-        <nav className={styles.nav} aria-label="Product">
-          {navRoutes.map((r) => (
-            <NavLink key={r.path} to={r.path} className={({ isActive }) => (isActive ? styles.navActive : styles.navLink)}>
-              {r.name}
-            </NavLink>
-          ))}
-        </nav>
-      </header>
+      <TopBar />
       <main id="main" className={styles.wrap}>
         <ErrorBoundary>
         <Routes>
@@ -98,6 +88,7 @@ export function App() {
         </Routes>
         </ErrorBoundary>
       </main>
+      <BottomNav />
     </div>
   );
 }
