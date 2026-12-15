@@ -7,7 +7,7 @@ import { seed } from "./seed.ts";
 // Runs against Atlas Local in CI (services: mongo). Set MONGODB_TEST_URI to run locally.
 const uri = process.env.MONGODB_TEST_URI;
 test("seed loads the demo world and is safe to re-run", { skip: !uri && "MONGODB_TEST_URI not set", timeout: 120_000 }, async () => {
-  const { client, db } = await connect(uri, `mend_seed_${Date.now()}`);
+  const { client, db } = await connect(uri, `mend_core_seed_${Date.now()}`);
   try {
     await seed(db, new FakeVoyage());
     const result = await seed(db, new FakeVoyage());

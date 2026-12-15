@@ -1,47 +1,27 @@
 .page {
-  max-width: 560px;
+  max-width: 74rem;
   padding: 24px 0 48px;
-}
-
-.subnav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-  margin-bottom: 32px;
-}
-
-.subLink,
-.subActive {
-  font: 600 var(--fs-sm)/1 var(--sans);
-  text-decoration: none;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-}
-.subLink {
-  color: var(--ink-2);
-}
-.subLink:hover {
-  color: var(--ink);
-}
-.subActive {
-  color: var(--ink);
-  text-decoration-line: underline;
-  text-decoration-color: var(--thread);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 6px;
 }
 
 .title {
   font: 800 var(--fs-3xl)/1.1 var(--sans);
   letter-spacing: -0.025em;
-  margin: 0 0 32px;
+  margin: 0;
 }
 
-.group {
-  font: 700 var(--fs-lg)/1.2 var(--sans);
-  margin: 32px 0 16px;
+.lede { font-size: var(--fs-md); color: var(--ink-2); margin: 12px 0 24px; }
+
+/* #842 — the 8/4 split from members (#811): form left, delivery rail right. */
+.cols { display: grid; gap: 24px; }
+@media (min-width: 1024px) {
+  .cols { grid-template-columns: 2fr 1fr; align-items: start; }
 }
+.main { display: grid; gap: 24px; align-content: start; }
+
+.card,
+.rail { background: var(--surface); border-radius: var(--r2); padding: 20px; }
+
+.cardTitle { margin: 0 0 16px; font: 700 var(--fs-lg)/1.2 var(--sans); }
 
 .label {
   display: block;
@@ -69,31 +49,37 @@
 .hint {
   font: 400 var(--fs-xs)/1.4 var(--sans);
   color: var(--ink-2);
-  margin: 8px 0 0;
+  margin: 8px 0 16px;
 }
 
+/* Switch control — same pattern as settings/policy.module.css. */
 .toggle {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 44px;
+  min-height: 48px;
   font: 400 var(--fs-sm)/1.4 var(--sans);
   cursor: pointer;
 }
-
-.toggle input {
-  width: 24px;
-  height: 24px;
-  accent-color: var(--thread);
-  cursor: pointer;
-}
+.box { position: absolute; opacity: 0; }
+.track { position: relative; flex: none; width: 48px; height: 28px; border-radius: var(--r3); background: var(--sunk); border: 1px solid var(--rule); }
+.track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: var(--r2); background: var(--ink-2); transition: transform var(--dur-hover) var(--ease-out), background var(--dur-hover); }
+.box:checked + .track { background: var(--thread); }
+.box:checked + .track::after { transform: translateX(20px); background: var(--on-thread); }
+.box:focus-visible + .track { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .actions {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: 32px;
 }
+
+.dirty { margin: 0; font: 600 var(--fs-sm)/1.4 var(--sans); color: var(--ink-2); }
+
+.rail { display: grid; gap: 10px; align-content: start; }
+.railTitle { margin: 0; font: 700 var(--fs-md)/1.2 var(--sans); }
+.railLine { margin: 0; font-size: var(--fs-sm); }
 
 .primary,
 .secondary {
@@ -113,7 +99,7 @@
   background: var(--thread);
   border: 0;
 }
-.primary:hover {
+.primary:hover:not(:disabled) {
   background: var(--focus);
 }
 
@@ -123,14 +109,15 @@
   border: 1px solid var(--rule);
 }
 .secondary:hover:not(:disabled) {
-  background: var(--surface);
+  background: var(--sunk);
 }
 
-.primary:active,
+.primary:active:not(:disabled),
 .secondary:active:not(:disabled) {
   transform: scale(0.97);
 }
 
+.primary:disabled,
 .secondary:disabled {
   opacity: 0.5;
   cursor: default;

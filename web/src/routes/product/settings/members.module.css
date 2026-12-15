@@ -1,6 +1,6 @@
 .page {
-  max-width: 640px;
-  padding: 24px 0;
+  max-width: 74rem;
+  padding: 24px 0 48px;
 }
 
 .title {
@@ -41,20 +41,23 @@
   color: var(--ink);
 }
 
+.subnavActive { border-bottom: 2px solid var(--thread); }
+
 .list {
   list-style: none;
-  margin: 24px 0 0;
+  margin: 20px 0 0;
   padding: 0;
   display: grid;
-  gap: 12px;
+  gap: 10px;
+  min-width: 0;
 }
 
 .row {
   background: var(--surface);
   border-radius: var(--r2);
-  padding: 14px 16px;
+  padding: 12px 16px;
   display: grid;
-  gap: 6px;
+  gap: 4px;
 }
 
 .who {
@@ -81,7 +84,14 @@
   border: 1px solid var(--rule);
   border-radius: var(--r1);
   padding: 8px 10px;
+  min-height: 44px;
+  cursor: pointer;
   text-transform: capitalize;
+  transition: border-color var(--dur-hover);
+}
+
+.select:hover:not(:disabled) {
+  border-color: var(--ink-2);
 }
 
 .select:disabled {
@@ -89,7 +99,8 @@
   cursor: not-allowed;
 }
 
-.select:focus-visible {
+.select:focus-visible,
+.inviteField:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
@@ -99,15 +110,12 @@
   color: var(--ink-2);
 }
 
-.lock {
-  font-size: var(--fs-xs);
-  color: var(--ink-2);
+.lock::before {
+  content: " · ";
+  color: var(--rule);
 }
 
-/* #811 — the 8/4 split: members work left, approvers + invite rail right. */
-.page {
-  max-width: 74rem;
-}
+/* #811 — the 8/4 split: member cards left, approvers + invite rail right. */
 .cols {
   display: grid;
   gap: 24px;
@@ -123,6 +131,7 @@
   display: grid;
   gap: 10px;
   align-content: start;
+  min-width: 0;
 }
 .railTitle {
   margin: 0;
@@ -137,9 +146,19 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
-.railRole { color: var(--ink-2); font-size: var(--fs-xs); }
+.approver {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.railRole {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  text-transform: capitalize;
+}
 .railNote {
   margin: 0;
   font-size: var(--fs-xs);
@@ -148,34 +167,86 @@
 .railNote a { color: var(--ink); }
 .inviteRow {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .inviteField {
-  flex: 1;
+  flex: 1 1 180px;
   min-width: 0;
-  font: 400 var(--fs-xs)/1 var(--mono);
+  min-height: 44px;
+  font: 400 var(--fs-xs)/1.4 var(--mono);
   color: var(--ink);
   background: var(--sunk);
   border: 1px solid var(--rule);
   border-radius: var(--r1);
   padding: 10px;
 }
+/* Primary mint action and the ghost copy button share one frame. */
+.mint,
 .copy {
-  font: 600 var(--fs-sm)/1 var(--sans);
-  color: var(--ink);
-  background: transparent;
+  font: 700 var(--fs-sm)/1 var(--sans);
   border: 0;
-  box-shadow: inset 0 0 0 2px var(--rule);
   border-radius: var(--r2);
   padding: 12px 20px;
   min-height: 44px;
   cursor: pointer;
+  transition: box-shadow var(--dur-hover), color var(--dur-hover), background var(--dur-hover), transform var(--dur-press) var(--ease-out);
+}
+.mint {
+  justify-self: start;
+  color: var(--on-thread);
+  background: var(--thread);
+}
+.mint:hover:not(:disabled) { background: var(--focus); }
+.copy {
+  font-weight: 600;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--rule);
 }
 .copy:hover:not(:disabled) { box-shadow: inset 0 0 0 2px var(--ink-2); }
+.mint:active:not(:disabled),
+.copy:active:not(:disabled) { transform: scale(0.97); }
+.mint:focus-visible,
 .copy:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.mint:disabled,
 .copy:disabled { opacity: 0.6; cursor: default; }
+.copied,
+.copied:hover:not(:disabled) {
+  color: var(--held);
+  box-shadow: inset 0 0 0 2px var(--held-edge);
+}
+.status {
+  min-height: 1.4em;
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--held);
+}
+.inviteError {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--ink);
+  background: var(--torn-bg);
+  border-left: 4px solid var(--torn);
+  border-radius: var(--r1);
+  padding: 10px 12px;
+}
+.inviteError a {
+  color: var(--ink);
+  font-weight: 600;
+}
 .note {
   font-size: var(--fs-xs);
   color: var(--warn);
   margin-top: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .select,
+  .mint,
+  .copy {
+    transition: none;
+  }
+  .mint:active:not(:disabled),
+  .copy:active:not(:disabled) {
+    transform: none;
+  }
 }

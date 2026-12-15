@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { allowedOrigin, caller, hasToken } from "./caller.ts";
 import { versionInfo } from "../version.ts";
+import { errorCode, sendApiError as fail } from "./errors.ts";
 import { jsonLog, type Logger } from "./log.ts";
 import { HttpError, serviceRoutes, type Route, type Services } from "./routes.ts";
 import type { EventHub } from "./sse.ts";
@@ -12,6 +13,8 @@ export interface ApiStore {
   workflows(ws?: string): Promise<unknown[]>;
   /** Impacts, optionally for one change (`GET /api/impacts?changeId=`). */
   impacts(filter?: { changeId?: string; ws?: string }): Promise<unknown[]>;
+  /** The vendor change an impact's `changeId` names (`GET /api/changes/:id`). */
+  change?(id: string): Promise<unknown | null>;
   failure(id: string, ws?: string): Promise<unknown | null>;
   proof(id: string, ws?: string): Promise<unknown | null>;
   /** The fix-memory query recorded when the incident matched (#667); by change or failure id. */
@@ -49,16 +52,16 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
   let raw = "";
   for await (const chunk of req) {
     raw += chunk;
-    if (raw.length > 64_000) throw new Error("body too large");
+    if (raw.length > 64_000) throw new HttpError(413, "body over 64 KB");
   }
-  return raw ? JSON.parse(raw) : {};
+  try { return raw ? JSON.parse(raw) : {}; } catch { throw new HttpError(400, "invalid_json", "body is not JSON"); }
 }
 
 export function createHandler(opts: AppOptions) {
   const { store, hub } = opts;
   const log = opts.log ?? jsonLog;
   const found = (res: ServerResponse, doc: unknown) =>
-    doc ? send(res, 200, doc) : send(res, 404, { error: "not found" });
+    doc ? send(res, 200, doc) : fail(res, 404, "nothing with that id here");
 
   const authorized = (req: IncomingMessage) => hasToken(req, opts.triggerToken);
   /** Session or trigger token, else 401. Returns the signed-in login, or null for the token. */
@@ -103,12 +106,13 @@ export function createHandler(opts: AppOptions) {
     ["GET", /^\/api\/failures\/([\w-]+)$/, async (req, res, id) => found(res, await store.failure(id, ws(req)))],
     ["GET", /^\/api\/proofs\/([\w-]+)$/, async (req, res, id) => found(res, await store.proof(id, ws(req)))],
     ["GET", /^\/api\/incidents\/([\w.-]+)\/memory$/, async (req, res, id) => found(res, await store.memory?.(id, ws(req)))],
+    ["GET", /^\/api\/changes\/([\w.-]+)$/, async (req, res, id) => found(res, await store.change?.(id))],
     ["GET", /^\/api\/events$/, async (_q, res) => hub.attach(res)],
     [
       "POST",
       /^\/api\/changes$/,
       async (req, res) => {
-        if (!authorized(req)) return send(res, 401, { error: "bad trigger token" });
+        if (!authorized(req)) return fail(res, 401, "bad trigger token");
         send(res, 202, await store.shipChange(await readJson(req)));
       },
     ],
@@ -116,7 +120,7 @@ export function createHandler(opts: AppOptions) {
       "POST",
       /^\/api\/changes\/([\w.-]+)\/ship$/,
       async (req, res, id) => {
-        if (!authorized(req)) return send(res, 401, { error: "bad trigger token" });
+        if (!authorized(req)) return fail(res, 401, "bad trigger token");
         send(res, 202, await store.shipChange({ _id: id }));
       },
     ],
@@ -153,15 +157,18 @@ export function createHandler(opts: AppOptions) {
         if (!PUBLIC.test(path)) guard(req);
         return await handler(req, res, m[1] ?? "");
       } catch (err) {
-        if (err instanceof HttpError) return send(res, err.status, { error: err.message });
-        if ((err as Error).name === "UnknownIncident") return send(res, 404, { error: (err as Error).message });
-        if ((err as Error).name === "AlreadyDecided") return send(res, 409, { error: (err as Error).message });
-        const bad = err instanceof SyntaxError || (err as Error).name === "ZodError" || (err as Error).message === "body too large";
-        if (bad) return send(res, 400, { error: (err as Error).message });
-        log("error", "unhandled", { reqId, method: req.method, path, error: (err as Error).message, stack: (err as Error).stack });
-        return send(res, 500, { error: "something went wrong", reqId });
+        const e = err as Error;
+        if (err instanceof HttpError) return fail(res, err.status, err.message, { error: err.code === "error" ? errorCode(err.status) : err.code });
+        if (e.name === "UnknownIncident") return fail(res, 404, e.message);
+        if (e.name === "AlreadyDecided") return fail(res, 409, e.message);
+        if (err instanceof SyntaxError || e.name === "ZodError") return fail(res, 400, e.message);
+        log("error", "unhandled", { reqId, method: req.method, path, error: e.message, stack: e.stack });
+        return fail(res, 500, "something went wrong on our side; quote this reqId if it keeps happening", { reqId });
       }
     }
-    send(res, 404, { error: "no such route" });
+    // A path some route serves under another method is a 405 that names the method to use.
+    const allow = [...new Set(routes.filter(([, pattern]) => pattern.test(path)).map(([method]) => method))];
+    if (allow.length) return fail(res, 405, `${req.method} ${path} isn't served; use ${allow.join(" or ")}`, {}, { allow: allow.join(", ") });
+    fail(res, 404, `no API route for ${req.method} ${path}`);
   };
 }

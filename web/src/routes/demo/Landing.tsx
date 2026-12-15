@@ -13,9 +13,9 @@ const reducedMotion = () =>
 
 // Three of last month's real runs — each appears as the replay passes it.
 const ROWS = [
-  { date: "18 Nov", at: 12 },
-  { date: "25 Nov", at: 30 },
-  { date: "2 Dec", at: 50 },
+  { date: "18 Nov", iso: "2026-11-18", at: 12 },
+  { date: "25 Nov", iso: "2026-11-25", at: 30 },
+  { date: "2 Dec", iso: "2026-12-02", at: 50 },
 ] as const;
 
 const BROKEN = "Renewal due: undefined";
@@ -45,7 +45,7 @@ export function Landing() {
   return (
     <section className={styles.page}>
       <h1 className={styles.h1}>
-        Your automations say ✓.
+        Your automations say&nbsp;✓.
         <br />
         Some send garbage.
       </h1>
@@ -57,7 +57,7 @@ export function Landing() {
         <ol className={styles.rows}>
           {ROWS.map((r) => (
             <li key={r.date} className={`${styles.row} ${n >= r.at ? styles.in : ""}`}>
-              <time className={styles.date}>{r.date}</time>
+              <time className={styles.date} dateTime={r.iso}>{r.date}</time>
               <span className={styles.flip}>
                 <span className={styles.before}>{BROKEN}</span>
                 <span className={styles.arrow} aria-hidden="true">→</span>
@@ -71,13 +71,16 @@ export function Landing() {
         </p>
         <Link className="btn primary" to="/stage/break">Try it: break the demo vendor</Link>
       </div>
-      <p className={styles.details}>
-        <Link className="textlink" to="/sign-in">Sign in</Link>
-        {" · "}
-        <button type="button" className="textlink" onClick={tryDemo} disabled={busy}>
-          or try the demo
-        </button>
-      </p>
+      <footer className={styles.footer}>
+        <p className={styles.note}>Mend watches your n8n, Make and Zapier runs.</p>
+        <p className={styles.details}>
+          <Link className="textlink" to="/sign-in">Sign in</Link>
+          {" · "}
+          <button type="button" className="textlink" onClick={tryDemo} disabled={busy}>
+            or try the demo
+          </button>
+        </p>
+      </footer>
     </section>
   );
 }

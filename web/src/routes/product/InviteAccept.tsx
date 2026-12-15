@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import styles from "./InviteAccept.module.css";
 
 type State = { kind: "loading" } | { kind: "ready"; workspace: string; inviter: string } | { kind: "invalid" } | { kind: "failed" };
@@ -51,10 +51,15 @@ export function InviteAccept() {
   }
 
   return (
-    <section className={styles.box}>
-      {state.kind === "loading" && <p className={styles.lede}>Checking your invite…</p>}
+    <section className={styles.arrive}>
+      {state.kind === "loading" && (
+        <p className={styles.lede} role="status">
+          Checking your invite…
+        </p>
+      )}
       {(state.kind === "invalid" || state.kind === "failed") && (
         <>
+          <p className={styles.kicker}>Mend</p>
           <h1 className={styles.title}>{state.kind === "invalid" ? "This link doesn't work" : "Can't reach Mend"}</h1>
           <p className={styles.lede}>
             {state.kind === "invalid"
@@ -62,19 +67,27 @@ export function InviteAccept() {
               : "Check your connection and try again."}
           </p>
           {state.kind === "failed" && (
-            <button className={styles.primary} onClick={() => void load()}>
+            <button type="button" className={styles.primary} data-primary onClick={() => void load()}>
               Try again
             </button>
+          )}
+          {state.kind === "invalid" && (
+            <Link className={styles.secondary} data-primary to="/sign-in">
+              Back to sign in
+            </Link>
           )}
         </>
       )}
       {state.kind === "ready" && (
         <>
-          <h1 className={styles.title}>Join {state.workspace}</h1>
+          <p className={styles.kicker}>You're invited</p>
+          <h1 className={styles.title}>
+            <span className={styles.leadIn}>Join</span> {state.workspace}
+          </h1>
           <p className={styles.lede}>
             <strong>{state.inviter}</strong> invited you to work on Mend together.
           </p>
-          <button className={styles.primary} onClick={() => void join()} disabled={joining}>
+          <button type="button" className={styles.primary} data-primary onClick={() => void join()} disabled={joining}>
             {joining ? "Joining…" : "Join workspace"}
           </button>
           {joinError && (

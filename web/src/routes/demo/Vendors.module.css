@@ -38,3 +38,14 @@
 .vendor { font: 700 var(--fs-sm) var(--sans); margin: 0 0 2px; }
 .title { font: 400 var(--fs-sm)/1.4 var(--sans); margin: 0 0 6px; }
 .note { font-size: var(--fs-xs); color: var(--ink-2); margin: 0; }
+/* #881 — a row earns this link when workspace impacts name the change. */
+.impact {
+  display: inline-block;
+  margin-top: 8px;
+  font: 600 var(--fs-xs) var(--sans);
+  color: var(--torn-edge);
+  text-decoration: underline;
+  text-decoration-color: var(--thread);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}

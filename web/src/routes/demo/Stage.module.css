@@ -4,6 +4,9 @@
   min-height: 100dvh;
   display: grid;
   grid-template-columns: 2fr 1fr;
+  /* hero and step track hug their content; the story row takes what is left,
+     so the rhythm stays tight instead of stretching dead space under the hero */
+  grid-template-rows: auto auto 1fr;
   gap: 32px;
   padding: 45px 72px 32px; /* #800 safe area: must-read text inside x72 y45 at 1440×900 */
   background: var(--ground);
@@ -14,10 +17,6 @@
   gap: 24px;
   align-content: start;
 }
-.h1 {
-  margin: 0;
-  font: 700 var(--fs-3xl)/1.15 var(--sans);
-}
 .beat {
   display: grid;
   gap: 20px;
@@ -26,6 +25,11 @@
   align-self: stretch;
   min-height: 0;
   overflow: hidden auto;
+}
+@media (min-width: 901px) {
+  /* Let the Atlas card fill the column instead of dying halfway down the row. */
+  .rail { display: flex; flex-direction: column; }
+  .rail > * { flex: 1 1 auto; }
 }
 
 /* The Slack card — the message the client sees, good or garbled. */
@@ -87,50 +91,29 @@
 }
 .qr { width: 160px; height: auto; display: block; }
 
-/* Beat 7 — the memory closer: real seconds, first vs repeat. */
-.watch {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
-}
-.watchCell {
-  padding: 20px 24px;
-  background: var(--surface);
-  border-radius: var(--r3);
-}
-.watchCell dt {
-  margin: 0 0 6px;
-  color: var(--ink-2);
-  font: 500 var(--fs-xs)/1.4 var(--sans);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-.watchCell dd {
-  margin: 0;
-  font: 700 var(--fs-4xl)/1 var(--mono);
-}
+/* Waiting beats read as a recessed placeholder, not a stray caption. */
 .waiting {
+  margin: 0;
+  padding: 18px 24px;
+  background: var(--sunk);
+  border: 1px dashed var(--rule);
+  border-radius: var(--r3);
   color: var(--ink-2);
   font: 400 var(--fs-md)/1.5 var(--sans);
 }
 
 @media (min-width: 1200px) {
-  .h1 { font-size: var(--fs-4xl); }
   .msgText { font-size: var(--fs-2xl); }
   .saysOk { font-size: var(--fs-2xl); }
   .approveText { font-size: var(--fs-3xl); }
-  .watchCell dd { font-size: var(--fs-5xl); }
 }
 
 @media (max-width: 900px) {
-  .strip { flex-wrap: wrap; }
-  .step, .stepOn { flex: 1 1 40%; }
   .page {
     grid-template-columns: 1fr;
     padding: 24px 20px;
     gap: 24px;
   }
-  .h1 { font-size: var(--fs-2xl); }
   .approve { grid-template-columns: 1fr; }
   .qr { width: 200px; }
   .rail { max-height: 40dvh; }
@@ -139,13 +122,14 @@
 /* #728 + #800 hero — one sentence-case state label plus one labelled time the
    back row reads. Layout lock: the same elements stay mounted; only text and
    colour change, so nothing jumps. */
-.heroWrap { grid-column: 1 / -1; display: grid; gap: 4px; }
+.heroWrap { grid-column: 1 / -1; display: grid; gap: 8px; }
 .hero {
   margin: 0;
   font: 800 var(--fs-hero)/1.05 var(--sans);
   letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
   min-height: 1.05em;
+  text-wrap: balance;
   transition: color var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out);
 }
 .hero_watch { color: var(--ink); }
@@ -167,32 +151,77 @@
   font-variant-numeric: tabular-nums;
   min-height: 1.2em;
 }
-.heroLostSub { color: var(--ink-2); }
+/* Lost reads as attention, not as a dead grey wall — the word still carries it. */
+.heroLostSub { color: var(--warn); }
+
+/* Freshness stamp — a small chip with a beating dot while frames land; it
+   flips to a torn stillness when the heartbeat stops. */
 .fresh {
   margin: 0;
   justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--sunk);
+  border: 1px solid var(--rule);
+  border-radius: var(--r3);
   color: var(--ink-2);
   font: 500 var(--fs-sm)/1.2 var(--sans);
   font-variant-numeric: tabular-nums;
   min-height: 1.2em;
 }
+.fresh::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--held);
+  animation: fresh-beat var(--dur-pulse) var(--ease-out) infinite;
+}
+.freshLost {
+  color: var(--warn);
+  border-color: var(--warn-edge);
+}
+.freshLost::before { background: var(--torn); animation: none; }
+@keyframes fresh-beat {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fresh::before { animation: none; }
+}
 
-/* Numbered markers — filled for done, ring for now, outline for next. */
+/* Numbered markers — filled for done, ring for now, outline for next — joined
+   by a track so the eight steps read as one journey, not loose dots. */
 .marks {
   grid-column: 1 / -1;
   display: flex;
   flex-wrap: nowrap;
-  gap: 10px;
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
+  align-items: center;
 }
 .mk {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: 1 1 0;
   min-width: 0;
 }
+.mk::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 2px;
+  min-width: 6px;
+  background: var(--rule);
+}
+.mkDone::after { background: var(--held-edge); }
+.mk:last-child { flex: 0 0 auto; }
+.mk:last-child::after { display: none; }
 .mkDot {
   display: grid;
   place-items: center;
@@ -217,14 +246,20 @@
 .mkWarn .mkDot { border-color: var(--warn-edge); }
 .mkWarn.mkDone .mkDot { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-edge); }
 .mkOk.mkDone .mkDot { background: var(--held); color: var(--on-thread); border-color: var(--held); }
+/* Step names hang under their dot like axis labels, so a long name never
+   squeezes the track between two dots. */
 .mkName {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
   font: 600 var(--fs-sm)/1.2 var(--sans);
   color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 180px;
+  max-width: 200px;
 }
+.mk:last-child .mkName { left: auto; right: 0; }
 .mkTodo .mkName { color: var(--ink-2); }
 
 @media (min-width: 901px) {
@@ -240,14 +275,4 @@
   .mkName { display: none; }
 }
 
-/* Tiny mark — the only chrome on the projector screen. */
-.mark {
-  position: absolute;
-  top: 14px;
-  right: 20px;
-  margin: 0;
-  color: var(--ink-2);
-  font: 600 var(--fs-xs)/1 var(--sans);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
+

@@ -38,6 +38,10 @@ test("GET /api/watch/summary: today's checks for the session's workspace only", 
       ["r0", "Flow w1", "Renewal due: Northwind Dental · $480.00", true, true],
     ]);
     assert.deepEqual([s.healthy, s.unknown, s.broken, s.seeded], [1, 1, 1, true]);
+    // #809: each workflow's thread is its own recent runs, oldest→newest; ws-b's never leak in.
+    assert.deepEqual(Object.keys(s.threads).sort(), ["w1", "w2"]);
+    assert.deepEqual(s.threads.w1?.map((r) => r.runId), ["r0", "r1"]);
+    assert.deepEqual(s.threads.w2?.map((r) => [r.runId, r.ok]), [["r2", false]]);
     assert.equal((await p.call("GET", "/api/watch/summary")).status, 401);
   } finally {
     await p.close();

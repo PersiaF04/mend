@@ -5,6 +5,7 @@
 .cols { display: grid; gap: 28px; }
 @media (min-width: 1024px) {
   .cols { grid-template-columns: 2fr 1fr; align-items: start; }
+  .rail { position: sticky; top: 16px; }
 }
 .rail {
   background: var(--surface);
@@ -23,24 +24,43 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 14px;
+}
+.chain + .chain {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
 }
 .chainName {
   margin: 0;
   font-size: var(--fs-sm);
+  font-weight: 600;
   line-height: 1.4;
 }
 .chainSteps {
-  margin: 4px 0 0;
+  margin: 6px 0 0;
   font-size: var(--fs-xs);
+  line-height: 1.8; /* room for the step links' hit area */
   color: var(--ink-2);
 }
 .chainLink {
   color: var(--ink);
   text-decoration-color: var(--rule);
   text-underline-offset: 3px;
+  padding: 4px 1px; /* ≥24px hit target on the 14px steps */
+  border-radius: var(--r1);
 }
-.chainLink:hover { text-decoration-color: var(--ink-2); }
+.chainLink:hover {
+  color: var(--thread);
+  text-decoration-color: var(--thread);
+}
+.chainLink:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.chainLink[data-step="reject"] {
+  color: var(--torn);
+  text-decoration-color: var(--torn);
+}
 .railNote {
   margin: 0;
   font-size: var(--fs-xs);
@@ -62,52 +82,6 @@
   list-style: none;
   margin: 28px 0 0;
   padding: 0;
-}
-
-.row {
-  padding: 12px 0;
-  border-bottom: 1px solid var(--rule);
-  font-size: var(--fs-sm);
-  line-height: 1.5;
-}
-
-.actor {
-  font-weight: 700;
-}
-
-.row time {
-  color: var(--ink-2);
-}
-
-.more {
-  margin-top: 24px;
-  width: 100%;
-  min-height: 48px;
-  font: 600 var(--fs-sm)/1 var(--sans);
-  color: var(--ink);
-  background: transparent;
-  border: 0;
-  border-radius: var(--r2);
-  box-shadow: inset 0 0 0 2px var(--rule);
-  cursor: pointer;
-  transition: transform var(--dur-press) var(--ease-out), box-shadow var(--dur-hover);
-}
-.more:hover {
-  box-shadow: inset 0 0 0 2px var(--ink-2);
-}
-.more:active {
-  transform: scale(0.97);
-}
-
-.end {
-  margin-top: 24px;
-  text-align: center;
-  font-size: var(--fs-xs);
-  color: var(--ink-2);
-}
-
-/* Timeline styles for the activity rebuild (#604); .row/.actor retire when it lands. */
-.list {
   position: relative;
 }
 .list::before {
@@ -119,21 +93,36 @@
   width: 2px;
   background: var(--rule);
 }
+
+/* Day headers and the empty state sit on the thread: a ground band opens a
+   gap in the connecting line so each day's run reads as its own segment. */
+.day,
+.empty {
+  position: relative;
+  background: var(--ground);
+}
+.day {
+  padding: 4px 0 8px;
+  font: 600 var(--fs-xs)/1.2 var(--sans);
+  color: var(--ink-2);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.day:not(:first-child) { margin-top: 24px; }
+
 .item {
   position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
   padding: 14px 0 14px 28px;
+  scroll-margin-top: 16px;
 }
-.day {
-  flex-basis: 100%;
-  order: -1;
-  padding: 6px 0 2px;
-  font: 600 var(--fs-xs)/1.2 var(--sans);
-  color: var(--ink-2);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+.item:target .body { /* a chain-step anchor lands here — lift the text, not the thread */
+  margin: -4px;
+  padding: 4px;
+  border-radius: var(--r1);
+  background: var(--sky-bg);
 }
 .dot {
   position: absolute;
@@ -142,15 +131,13 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-}
-.day + .dot {
-  top: 40px;
+  box-shadow: 0 0 0 3px var(--ground); /* the thread visibly breaks at each node */
 }
 .mend {
   background: var(--thread);
 }
 .person {
-  box-shadow: inset 0 0 0 2px var(--ink-2);
+  box-shadow: 0 0 0 3px var(--ground), inset 0 0 0 2px var(--ink-2);
 }
 .body {
   flex: 1;
@@ -167,4 +154,61 @@
 .time {
   color: var(--ink-2);
   font-size: var(--fs-xs);
+}
+
+.empty {
+  padding: 14px 0 14px 28px;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+
+.more {
+  margin-top: 24px;
+  width: 100%;
+  min-height: 48px;
+  font: 600 var(--fs-sm)/1 var(--sans);
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: var(--r2);
+  box-shadow: inset 0 0 0 2px var(--rule);
+  cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-out), box-shadow var(--dur-hover);
+}
+.more:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 2px var(--ink-2);
+}
+.more:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.more:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.more:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+@media (prefers-reduced-motion: reduce) {
+  .more {
+    transition: none;
+  }
+  .more:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+.end {
+  margin-top: 28px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+.end::before,
+.end::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--rule);
 }

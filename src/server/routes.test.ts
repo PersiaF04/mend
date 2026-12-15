@@ -120,7 +120,7 @@ test("a product HttpError(409) thrown from a service route answers 409, not 500 
   try {
     const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/approvals`, { headers: { authorization: "Bearer t" } });
     assert.equal(res.status, 409);
-    assert.deepEqual(await res.json(), { error: "already decided" });
+    assert.deepEqual(await res.json(), { error: "already_decided", message: "already decided" });
   } finally {
     server.close();
   }

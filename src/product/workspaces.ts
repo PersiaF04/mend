@@ -8,6 +8,7 @@ import { recordAudit } from "./audit.ts";
 import { newId, productCollections } from "./db.ts";
 import { cleanupRemovedMember } from "./lifecycle/members.ts";
 import { DEMO_USER } from "./demo.ts";
+import { forgetMember } from "./member-cache.ts";
 import { removeSample, seedSample } from "./sample.ts";
 import { HttpError, sendJson } from "./http.ts";
 
@@ -96,6 +97,7 @@ export const workspaceRoutes: Route[] = [
       if (!target) throw new HttpError(404, "not_found", "no such member");
       if (role !== "owner") await lastOwnerGuard(ctx, target);
       await members.updateOne({ _id: target._id, workspaceId: session.ws }, { $set: { role } });
+      forgetMember(session.ws, target.userId);
       await recordAudit(ctx.db, { workspaceId: session.ws, actor: session.uid, action: "update", target: { type: "member", id: target._id }, detail: { role } });
       sendJson(ctx.res, 200, { ...target, role });
     },
@@ -110,6 +112,7 @@ export const workspaceRoutes: Route[] = [
       if (!target) throw new HttpError(404, "not_found", "no such member");
       await lastOwnerGuard(ctx, target);
       await members.deleteOne({ _id: target._id, workspaceId: session.ws });
+      forgetMember(session.ws, target.userId);
       const cleanup = await cleanupRemovedMember(ctx.db, session.ws, target.userId);
       await recordAudit(ctx.db, { workspaceId: session.ws, actor: session.uid, action: "delete", target: { type: "member", id: target._id }, detail: { ...cleanup } });
       sendJson(ctx.res, 200, { ok: true });

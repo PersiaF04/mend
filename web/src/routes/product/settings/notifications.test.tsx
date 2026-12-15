@@ -43,9 +43,14 @@ describe("settings — notifications", () => {
     expect(report).toBeChecked();
   });
 
-  it("confirms on save", () => {
+  it("confirms on save, and stays disabled until something changes", () => {
     at();
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    const save = screen.getByRole("button", { name: "Save changes" });
+    expect(save).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: "A client report is sent" }));
+    expect(save).toBeEnabled();
+    expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
+    fireEvent.click(save);
     expect(screen.getByText("Notification settings saved.")).toBeInTheDocument();
   });
 

@@ -18,7 +18,7 @@ test("the demo world matches the contract and the storyline", () => {
 
 const uri = process.env.MONGODB_TEST_URI;
 test("reset then seed is repeatable on Atlas Local", { skip: !uri && "MONGODB_TEST_URI not set", timeout: 60_000 }, async () => {
-  const { client, db } = await connect(uri, `mend_seed_${Date.now()}`);
+  const { client, db } = await connect(uri, `mend_demo_seed_${Date.now()}`);
   try {
     await ensureIndexes(db);
     for (let i = 0; i < 2; i++) {

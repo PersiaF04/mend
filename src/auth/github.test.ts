@@ -55,3 +55,17 @@ test("GitHub sign-in without config is a clear 503", { skip }, async () => {
     await p.close();
   }
 });
+
+test("#858: GET /api/auth/github redirects to /start, keeping the query", { skip }, async () => {
+  const p = await startProduct({ env, fetch: fakeGitHub });
+  try {
+    for (const path of ["/api/auth/github", "/api/auth/github/"]) {
+      const r = await p.call("GET", path);
+      assert.deepEqual([r.status, r.location], [302, "/api/auth/github/start"]);
+    }
+    assert.equal((await p.call("GET", "/api/auth/github?next=%2Fclients")).location, "/api/auth/github/start?next=%2Fclients");
+    assert.equal((await p.call("POST", "/api/auth/github")).status, 404, "GET only");
+  } finally {
+    await p.close();
+  }
+});

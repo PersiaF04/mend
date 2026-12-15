@@ -10,6 +10,12 @@ import styles from "./Home.module.css";
 
 const runKey = (r: WatchRun) => `${r.workflow}|${r.at}`;
 
+/** #823 — the platform's mark: the same chip glyphs Map and FlowCanvas draw
+ *  (n8n / M / Z over the --pf-* brand tokens). The full name stays available to
+ *  screen readers as hidden text beside the decorative chip. */
+const PLATFORM_MARK: Record<string, string> = { n8n: "n8n", make: "M", zapier: "Z" };
+const PLATFORM_NAME: Record<string, string> = { n8n: "n8n", make: "Make", zapier: "Zapier" };
+
 const plural = (n: number, word: string) =>
   `${new Intl.NumberFormat("en-GB").format(n)} ${new Intl.PluralRules("en-GB").select(n) === "one" ? word : `${word}s`}`;
 
@@ -232,7 +238,15 @@ export function Home() {
           ) : (
             <ol className={styles.railList}>
               {railRuns.map((r) => (
-                <li key={runKey(r)} className={`${styles.railRun} ${fresh.has(runKey(r)) ? styles.fresh : ""}`}>
+                <li key={runKey(r)} className={`${styles.railRun} ${r.ok ? "" : styles.railRunTorn} ${fresh.has(runKey(r)) ? styles.fresh : ""}`}>
+                  <span
+                    className={`${styles.railPlatform} ${styles[`mark_${r.platform}`] ?? ""}`}
+                    title={PLATFORM_NAME[r.platform] ?? r.platform}
+                    aria-hidden="true"
+                  >
+                    {PLATFORM_MARK[r.platform] ?? r.platform.slice(0, 2)}
+                  </span>
+                  <span className={styles.visuallyHidden}>{PLATFORM_NAME[r.platform] ?? r.platform}</span>
                   <span className={styles.railRunText}>{r.outputText}</span>
                   <span className={styles.railRunMeta}>
                     <span>{r.workflow} · {r.client} · {relativeTime(r.at, now)}</span>

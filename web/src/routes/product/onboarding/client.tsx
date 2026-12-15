@@ -17,7 +17,13 @@ export function AddClient() {
   const [touched, setTouched] = useState<Record<Field, boolean>>({ name: false, contact: false, report: false });
 
   const nameError = touched.name && name.trim() === "" ? "Give the client a name" : "";
-  const contactError = touched.contact && !looksLikeEmail(contact) ? "That doesn't look like an email" : "";
+  const contactError = !touched.contact
+    ? ""
+    : contact.trim() === ""
+      ? "Give a contact email"
+      : looksLikeEmail(contact)
+        ? ""
+        : "That doesn't look like an email";
   const reportError = touched.report && report !== "" && !looksLikeEmail(report) ? "That doesn't look like an email" : "";
   const ready = name.trim() !== "" && looksLikeEmail(contact);
 
@@ -32,9 +38,11 @@ export function AddClient() {
   }
 
   return (
-    <section className={styles.page}>
+    <section className={styles.page} aria-labelledby="client-title">
       <p className={styles.step}>Step 2 of 4</p>
-      <h1 className={styles.title}>Add a client</h1>
+      <h1 id="client-title" className={styles.title}>
+        Add a client
+      </h1>
       <p className={styles.lede}>The client the weekly proof report names.</p>
       <form className={styles.form} onSubmit={onSubmit} noValidate>
         <div className={styles.field}>
@@ -50,11 +58,15 @@ export function AddClient() {
             autoComplete="organization"
             required
             aria-invalid={nameError !== ""}
-            aria-describedby={nameError ? "client-name-error" : undefined}
+            aria-describedby={nameError ? "client-name-error" : "client-name-hint"}
           />
-          {nameError && (
-            <p className={styles.error} id="client-name-error">
+          {nameError ? (
+            <p className={styles.error} id="client-name-error" role="alert">
               {nameError}
+            </p>
+          ) : (
+            <p className={styles.hint} id="client-name-hint">
+              e.g. Brightline Ops
             </p>
           )}
         </div>
@@ -72,11 +84,15 @@ export function AddClient() {
             autoComplete="email"
             required
             aria-invalid={contactError !== ""}
-            aria-describedby={contactError ? "contact-email-error" : undefined}
+            aria-describedby={contactError ? "contact-email-error" : "contact-email-hint"}
           />
-          {contactError && (
-            <p className={styles.error} id="contact-email-error">
+          {contactError ? (
+            <p className={styles.error} id="contact-email-error" role="alert">
               {contactError}
+            </p>
+          ) : (
+            <p className={styles.hint} id="contact-email-hint">
+              who we talk to about fixes — e.g. sam@brightline.test
             </p>
           )}
         </div>
@@ -91,11 +107,12 @@ export function AddClient() {
             value={report}
             onChange={(e) => setReport(e.target.value)}
             onBlur={blur("report")}
+            autoComplete="off"
             aria-invalid={reportError !== ""}
             aria-describedby={reportError ? "report-email-error" : "report-email-hint"}
           />
           {reportError ? (
-            <p className={styles.error} id="report-email-error">
+            <p className={styles.error} id="report-email-error" role="alert">
               {reportError}
             </p>
           ) : (

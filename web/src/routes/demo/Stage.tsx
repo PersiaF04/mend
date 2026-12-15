@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Approval, Proof } from "@core/types";
-import { eventsUrl } from "../../lib/api.ts";
+import { apiBase, eventsUrl } from "../../lib/api.ts";
 import { useEvents, type StageEvent } from "../../lib/useEvents.ts";
 import { qr, qrPath } from "../../lib/qr.ts";
 import { FlowCanvas, type FlowNode } from "../../components/flow/FlowCanvas.tsx";
@@ -65,7 +65,7 @@ export function Stage() {
   useEffect(() => {
     let dead = false;
     const poll = () =>
-      fetch("/api/stage/status", { credentials: "same-origin" })
+      fetch(`${apiBase()}/api/stage/status`, { credentials: "include" })
         .then((r) => (r.ok ? r.json() : null))
         .then((s) => {
           if (dead) return;
@@ -84,7 +84,7 @@ export function Stage() {
   useEffect(() => {
     const onKey = (k: KeyboardEvent) => {
       if (!k.shiftKey || k.key.toLowerCase() !== "r") return;
-      fetch("/api/demo/reset", { method: "POST" }).catch(() => undefined);
+      fetch(`${apiBase()}/api/demo/reset`, { method: "POST", credentials: "include" }).catch(() => undefined);
       setLog([]);
       setAtlas([]);
       setBreakEvt(null);
@@ -207,7 +207,7 @@ export function Stage() {
   return (
     <section className={styles.page}>
       <header className={styles.heroWrap}>
-        <p className={styles.fresh}>{lost ? "No heartbeat" : `Updated ${Math.round(silentFor / 1000)}s ago`}</p>
+        <p className={`${styles.fresh} ${lost ? styles.freshLost : ""}`}>{lost ? "No heartbeat" : `Updated ${Math.round(silentFor / 1000)}s ago`}</p>
         <h1 className={`${styles.hero} ${lost ? styles.heroLost : styles[`hero_${hero.tone}`]}`}>
           {lost ? `Connection lost · last: ${hero.label}` : hero.label}
         </h1>
@@ -269,9 +269,11 @@ export function Stage() {
         </div>
       </div>
 
-      <aside className={styles.rail} aria-label="Every write Atlas makes, live">
+      {/* EventRail renders its own labelled aside — a second one here would
+          double the landmark. */}
+      <div className={styles.rail}>
         <EventRail />
-      </aside>
+      </div>
     </section>
   );
 }

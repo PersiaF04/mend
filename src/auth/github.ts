@@ -45,6 +45,8 @@ async function githubUser(ctx: Ctx, code: string): Promise<{ id: number; login: 
 const sameState = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 export const githubRoutes: Route[] = [
+  // Old links and bookmarks point at /api/auth/github (#858): send them on to /start, query and all.
+  ["GET", /^\/api\/auth\/github\/?$/, async (ctx) => redirect(ctx, `/api/auth/github/start${ctx.url.search}`, [])],
   [
     "GET",
     /^\/api\/auth\/github\/start$/,

@@ -3,7 +3,7 @@
  * page's fixture, shown only while loading or when the API is unreachable. Types come
  * from the shared zod schemas in src/core/types.ts.
  */
-import type { Approval, AuditEvent, Client, ConnectionView, Failure, Impact, Incident, Proof, Workflow, Workspace } from "@core/types";
+import type { Approval, AuditEvent, Client, ConnectionView, Failure, Impact, Incident, Proof, VendorChange, Workflow, Workspace } from "@core/types";
 import { useApi } from "./useApi.ts";
 
 export interface Me {
@@ -23,7 +23,7 @@ const id = (path: string, v: string | undefined) => (v ? `${path}/${encodeURICom
 export const useMe = () => useApi<Me | null>("/api/me", null);
 export const useVersion = <T extends { version: string; sha: string }>(fixture: T) => useApi("/api/version", fixture);
 export const useWorkflows = (fixture: Workflow[]) => useApi("/api/workflows", fixture);
-export interface WatchRun { workflow: string; client: string; platform: string; at: string; outputText: string | null; ok: boolean }
+export interface WatchRun { runId?: string; workflow: string; client: string; platform: string; at: string; outputText: string | null; ok: boolean; seeded?: boolean }
 /** /api/watch/summary (#705, lane O): what Mend checked today for this workspace. */
 export interface WatchSummary {
   runsCheckedToday: number;
@@ -35,9 +35,12 @@ export interface WatchSummary {
   unknown: number;
   broken: number;
   seeded?: boolean;
+  /** #809: each workflow's recent runs, oldest→newest — what RunThread draws. */
+  threads?: Record<string, WatchRun[]>;
 }
 export const useWatchSummary = (fixture: WatchSummary) => useApi("/api/watch/summary", fixture);
 export const useImpacts = (fixture: Impact[], changeId?: string) => useApi(q("/api/impacts", { changeId }), fixture);
+export const useChange = (changeId: string | undefined, fixture: VendorChange) => useApi(id("/api/changes", changeId), fixture);
 export const useFailure = (failureId: string | undefined, fixture: Failure | null) => useApi(id("/api/failures", failureId), fixture);
 export const useProof = (proofId: string | undefined, fixture: Proof | null) => useApi(id("/api/proofs", proofId), fixture);
 export const useApprovals = (fixture: Approval[]) => useApi("/api/approvals", { approvals: fixture });

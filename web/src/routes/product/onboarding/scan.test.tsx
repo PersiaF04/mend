@@ -53,6 +53,16 @@ describe("onboarding step 4 — first scan", () => {
     expect(screen.queryByText("pending")).not.toBeInTheDocument();
   });
 
+  it("reports per-platform progress and a live break tally", async () => {
+    renderScan();
+    expect(screen.getByText("n8n")).toBeInTheDocument();
+    expect(screen.getByText("checking 0 of 42")).toBeInTheDocument();
+    expect(screen.getByText("Scanning")).toBeInTheDocument();
+    expect(await screen.findByText("7 will break", {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByText("42 workflows · 7 will break", {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByText("Scan complete")).toBeInTheDocument();
+  });
+
   it('"See the fix" clears saved progress and navigates to the client detail page', async () => {
     saveProgress({ step: 4 });
     renderScan();

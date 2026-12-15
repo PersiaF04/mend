@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { collections, connect, ensureIndexes } from "../core/db.ts";
 import { DEMO_WORKFLOW_ID } from "../core/fixtures.ts";
 import { DEMO_WORKSPACE_ID } from "../product/demo.ts";
-import { watchSummary } from "../product/watch.ts";
+import { runOk, watchSummary } from "../product/watch.ts";
 import { demoRuns, postedText, refreshDemoRuns } from "./history.ts";
 
 const NOW = new Date("2026-12-15T19:04:30Z");
@@ -17,10 +17,31 @@ test("the demo's runs end minutes before now, each with the message its automati
   for (const r of runs) {
     assert.equal(r.seeded, true);
     assert.equal(r.workspaceId, DEMO_WORKSPACE_ID);
+    if (!runOk(r)) continue; // the past breaks Mend mended (#859), checked below
     assert.match(r.outputText!, /^[^·]+ · \$\d{1,3}(,\d{3})*\.\d{2}$|: in_old_\d{4} · \$/);
     assert.doesNotMatch(r.outputText!, /undefined|null|NaN/);
   }
   assert.deepEqual(demoRuns(new Date(NOW.getTime() + 60_000)).map((r) => r._id), runs.map((r) => r._id));
+});
+
+test("each RunThread is mostly held; some tear then stitch; newest runs at varied ages; none ends torn (#859)", () => {
+  const runs = demoRuns(NOW);
+  const week = NOW.getTime() - 7 * 86_400_000;
+  const threads = new Map<string, typeof runs>();
+  for (const r of [...runs].sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime())) {
+    if (r.startedAt.getTime() >= week) threads.set(r.workflowId, [...(threads.get(r.workflowId) ?? []), r].slice(-14));
+  }
+  const stitched = [...threads.values()].filter((t) => t.some((r, i) => i > 0 && runOk(r) && !runOk(t[i - 1]!)));
+  assert.ok(stitched.length >= 2, `${stitched.length} stitched threads`);
+  const all = [...threads.values()].flat();
+  assert.ok(all.filter((r) => runOk(r)).length / all.length > 0.9, "mostly held");
+  for (const t of threads.values()) {
+    assert.equal(t.length, 14);
+    assert.ok(runOk(t.at(-1)!), `${t[0]!.workflowId} ends clean`);
+  }
+  for (const r of all.filter((x) => !runOk(x))) assert.match(r.outputText!, new RegExp(`^.+${r.client}.+(undefined|null|NaN)`));
+  const ages = new Set([...threads.values()].map((t) => Math.round((NOW.getTime() - t.at(-1)!.startedAt.getTime()) / 600_000)));
+  assert.ok(ages.size >= 5, `newest-run ages ${[...ages]}`);
 });
 
 test("posted text follows the mapped fields: renewals vs one-off sales", () => {
@@ -31,7 +52,7 @@ test("posted text follows the mapped fields: renewals vs one-off sales", () => {
 
 const uri = process.env.MONGODB_TEST_URI;
 test("refresh: one rewrite, then a no-op while fresh; live runs and other workspaces untouched", { skip: !uri && "MONGODB_TEST_URI not set", timeout: 60_000 }, async () => {
-  const { client, db } = await connect(uri, `mend_history_${Date.now()}`);
+  const { client, db } = await connect(uri, `mend_demo_history_${Date.now()}`);
   try {
     await ensureIndexes(db);
     const c = collections(db);

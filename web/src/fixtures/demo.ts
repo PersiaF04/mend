@@ -1,5 +1,5 @@
 import type { Approval, Fix, Impact, Proof, VendorChange, Workflow } from "@core/types";
-import type { WatchSummary } from "../lib/hooks.ts";
+import type { WatchRun, WatchSummary } from "../lib/hooks.ts";
 
 // Fixture data for the seeded demo world. Pages use it only when /api is unreachable,
 // so the stage never renders blank. The /map route lights the 7 workflows these impacts hit.
@@ -93,26 +93,61 @@ export const demoApproval: Approval = {
 export const demoVersion = { version: "demo", sha: "fixture" };
 
 // #705 calm home: what Mend checked today. Pairs with /api/watch/summary (lane O).
+const MIN = 60_000;
+const H = 3_600_000;
+const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
+
 export const demoWatch: WatchSummary = {
   runsCheckedToday: 41,
   outputsCheckedToday: 23,
   wrongToday: 0,
   lastCheckedAt: new Date(Date.now() - 12_000).toISOString(),
   recent: [
-    { workflow: "Renewal alerts", client: "Acme Ltd", platform: "make", at: "2026-12-14T08:00:00Z", outputText: "Renewal due: Brontë Bakery · £340 · 21 Dec", ok: true },
-    { workflow: "Weekly invoice batch", client: "Brontë Bakery", platform: "n8n", at: "2026-12-14T08:02:00Z", outputText: "Posted 41 invoices to #billing", ok: true },
-    { workflow: "Order pings", client: "Brontë Bakery", platform: "zapier", at: "2026-12-14T08:05:00Z", outputText: "New order #1042 — sourdough x6, seeded x2", ok: true },
-    { workflow: "New leads to sheet", client: "Acme Ltd", platform: "zapier", at: "2026-12-14T08:11:00Z", outputText: "Row 87: Castor & Finch → inbound sheet", ok: true },
-    { workflow: "Unpaid invoice reminders", client: "Castor & Finch", platform: "zapier", at: "2026-12-14T08:15:00Z", outputText: "Reminder queued: INV-221 · 7 days overdue", ok: true },
-    { workflow: "Renewal alerts", client: "Acme Ltd", platform: "make", at: "2026-12-14T11:30:00Z", outputText: "Renewal due: Castor & Finch · £190 · 24 Dec", ok: true },
-    { workflow: "Order pings", client: "Brontë Bakery", platform: "zapier", at: "2026-12-14T11:44:00Z", outputText: "New order #1047 — rye x2, sourdough x4", ok: false },
-    { workflow: "Weekly invoice batch", client: "Brontë Bakery", platform: "n8n", at: "2026-12-14T12:02:00Z", outputText: "Posted 12 invoices to #billing", ok: true },
-    { workflow: "Order pings", client: "Brontë Bakery", platform: "zapier", at: "2026-12-14T12:10:00Z", outputText: "New order #1051 — baguette x8", ok: true },
-    { workflow: "Unpaid invoice reminders", client: "Castor & Finch", platform: "zapier", at: "2026-12-14T12:20:00Z", outputText: "Reminder sent: INV-218 · 3 days overdue", ok: true },
-    { workflow: "New leads to sheet", client: "Acme Ltd", platform: "zapier", at: "2026-12-14T12:31:00Z", outputText: "Row 88: Meridian Physio → inbound sheet", ok: true },
-    { workflow: "Renewal alerts", client: "Acme Ltd", platform: "make", at: "2026-12-14T12:40:00Z", outputText: "Renewal due: Meridian Physio · £410 · 3 Jan", ok: true },
+    { workflow: "Renewal alerts", client: "Acme Ltd", platform: "make", at: ago(2 * MIN), outputText: "Renewal due: Meridian Physio · £410 · 3 Jan", ok: true },
+    { workflow: "New leads to sheet", client: "Acme Ltd", platform: "zapier", at: ago(11 * MIN), outputText: "Row 88: Meridian Physio → inbound sheet", ok: true },
+    { workflow: "Unpaid invoice reminders", client: "Castor & Finch", platform: "zapier", at: ago(22 * MIN), outputText: "Reminder sent: INV-218 · 3 days overdue", ok: true },
+    { workflow: "Order pings", client: "Brontë Bakery", platform: "zapier", at: ago(32 * MIN), outputText: "New order #1051 — baguette x8", ok: true },
+    { workflow: "Weekly invoice batch", client: "Brontë Bakery", platform: "n8n", at: ago(40 * MIN), outputText: "Posted 12 invoices to #billing", ok: true },
+    { workflow: "Order pings", client: "Brontë Bakery", platform: "zapier", at: ago(48 * MIN), outputText: "New order #1047 — rye x2, sourdough x4", ok: false },
+    { workflow: "Renewal alerts", client: "Acme Ltd", platform: "make", at: ago(62 * MIN), outputText: "Renewal due: Castor & Finch · £190 · 24 Dec", ok: true },
+    { workflow: "Unpaid invoice reminders", client: "Castor & Finch", platform: "zapier", at: ago(3 * H + 5 * MIN), outputText: "Reminder queued: INV-221 · 7 days overdue", ok: true },
+    { workflow: "New leads to sheet", client: "Acme Ltd", platform: "zapier", at: ago(3 * H + 20 * MIN), outputText: "Row 87: Castor & Finch → inbound sheet", ok: true },
+    { workflow: "Order pings", client: "Brontë Bakery", platform: "zapier", at: ago(4 * H), outputText: "New order #1042 — sourdough x6, seeded x2", ok: true },
+    { workflow: "Weekly invoice batch", client: "Brontë Bakery", platform: "n8n", at: ago(4 * H + 10 * MIN), outputText: "Posted 41 invoices to #billing", ok: true },
+    { workflow: "Renewal alerts", client: "Acme Ltd", platform: "make", at: ago(5 * H), outputText: "Renewal due: Brontë Bakery · £340 · 21 Dec", ok: true },
   ],
   healthy: 1,
   unknown: 0,
   broken: 7,
+};
+
+// #809 fixture threads, keyed by the fixture workflow ids on /clients and
+// /workflows. A torn tick mid-thread leaves a stitch; the at-risk rows end torn.
+const thread = (workflow: string, client: string, platform: string, torn: number[] = []): WatchRun[] =>
+  Array.from({ length: 12 }, (_, i) => ({
+    workflow, client, platform,
+    at: new Date(Date.now() - (12 - i) * 86_400_000).toISOString(),
+    outputText: `${workflow} posted for ${client}`,
+    ok: !torn.includes(i),
+    seeded: true,
+  }));
+
+export const demoThreads: Record<string, WatchRun[]> = {
+  "wf-acme-invoice": thread("Send invoice", "Acme Gym", "n8n", [11]),
+  "wf-acme-n8n-send-invoice": thread("Send invoice", "Acme Gym", "n8n", [11]),
+  "wf-acme-renewal": thread("Renewal reminder", "Acme Gym", "make", [6]),
+  "wf-acme-make-renewal-reminder": thread("Renewal reminder", "Acme Gym", "make", [6]),
+  "wf-acme-churn": thread("Member churn alert", "Acme Gym", "zapier"),
+  "wf-acme-zapier-member-churn-alert": thread("Member churn alert", "Acme Gym", "zapier"),
+  "wf-bloom-plan": thread("Plan invoice to Xero", "Bloom Dental", "n8n", [11]),
+  "wf-bloom-n8n-plan-invoice-to-xero": thread("Plan invoice to Xero", "Bloom Dental", "n8n", [11]),
+  "wf-bloom-sms": thread("Appointment reminder SMS", "Bloom Dental", "make"),
+  "wf-bloom-make-appointment-reminder-sms": thread("Appointment reminder SMS", "Bloom Dental", "make"),
+  "wf-bloom-review": thread("Review request", "Bloom Dental", "n8n"),
+  "wf-kite-mrr": thread("MRR to Google Sheets", "Kite SaaS", "make", [11]),
+  "wf-kite-make-mrr-to-google-sheets": thread("MRR to Google Sheets", "Kite SaaS", "make", [11]),
+  "wf-kite-dunning": thread("Dunning email", "Kite SaaS", "n8n", [5]),
+  "wf-kite-n8n-dunning-email": thread("Dunning email", "Kite SaaS", "n8n", [5]),
+  "wf-kite-trial": thread("Trial signup to Slack", "Kite SaaS", "zapier"),
+  "wf-kite-zapier-churn-survey": thread("Churn survey", "Kite SaaS", "zapier"),
 };

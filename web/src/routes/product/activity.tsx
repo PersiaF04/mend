@@ -80,6 +80,7 @@ export function Activity() {
   const { data, state } = useAudit(EVENTS);
   const [shown, setShown] = useState(PAGE_SIZE);
   const [extra, setExtra] = useState<AuditEvent[]>([]);
+  const [busy, setBusy] = useState(false);
   // undefined until the user has paged — before that, the first response's cursor rules.
   const [cursor, setCursor] = useState<string | null | undefined>(undefined);
   const live = state === "live";
@@ -91,14 +92,19 @@ export function Activity() {
     .slice(0, shown);
 
   async function loadMore() {
-    if (live && nextCursor) {
-      const page = await apiGet<AuditPage>(`/api/audit?cursor=${encodeURIComponent(nextCursor)}`).catch(() => null);
-      if (page) {
-        setExtra((xs) => [...xs, ...page.events.map(norm)]);
-        setCursor(page.nextCursor);
+    setBusy(true);
+    try {
+      if (live && nextCursor) {
+        const page = await apiGet<AuditPage>(`/api/audit?cursor=${encodeURIComponent(nextCursor)}`).catch(() => null);
+        if (page) {
+          setExtra((xs) => [...xs, ...page.events.map(norm)]);
+          setCursor(page.nextCursor);
+        }
       }
+      setShown((n) => n + PAGE_SIZE);
+    } finally {
+      setBusy(false);
     }
-    setShown((n) => n + PAGE_SIZE);
   }
 
   const groups: { day: string; items: AuditEvent[] }[] = [];
@@ -128,7 +134,12 @@ export function Activity() {
       <h1 className={styles.title}>Activity</h1>
       <p className={styles.lede}>everything Mend did, in order</p>
       <div className={styles.cols}>
-      <ol className={styles.list} aria-label="Activity timeline">
+      <ol className={styles.list} aria-label="Activity timeline" aria-busy={busy}>
+        {groups.length === 0 && (
+          <li role="presentation" className={styles.empty}>
+            Nothing logged yet — what Mend does will land here.
+          </li>
+        )}
         {groups.map((g) => (
           <Fragment key={g.day}>
             <li role="presentation" className={styles.day}>
@@ -159,7 +170,7 @@ export function Activity() {
                   {chain.map((s, i) => (
                     <Fragment key={s._id}>
                       {i > 0 && <span aria-hidden="true"> → </span>}
-                      <a className={styles.chainLink} href={`#ev-${s._id}`}>{stepLabel[s.action] ?? s.action}</a>
+                      <a className={styles.chainLink} data-step={s.action} href={`#ev-${s._id}`}>{stepLabel[s.action] ?? s.action}</a>
                     </Fragment>
                   ))}
                 </p>
@@ -167,15 +178,15 @@ export function Activity() {
             ))}
           </ol>
         ) : (
-          <p className={styles.railNote}>No fixes tracked yet.</p>
+          <p className={styles.railNote}>No fixes tracked yet — each fix Mend opens will chain here.</p>
         )}
       </aside>
       </div>
       {done ? (
         <p className={styles.end}>That&apos;s everything</p>
       ) : (
-        <button type="button" className={styles.more} data-primary onClick={() => void loadMore()}>
-          Load more
+        <button type="button" className={styles.more} data-primary disabled={busy} onClick={() => void loadMore()}>
+          {busy ? "Loading more…" : "Load more"}
         </button>
       )}
     </section>

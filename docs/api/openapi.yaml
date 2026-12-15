@@ -1482,6 +1482,22 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /api/changes/{id}:
+    get:
+      parameters: *a1
+      responses:
+        "200":
+          description: Vendor change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VendorChange"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /api/changes/{id}/ship:
     post:
       security: *a2

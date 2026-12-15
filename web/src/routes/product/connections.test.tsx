@@ -25,10 +25,14 @@ describe("the connections list", () => {
     expect(screen.getByText("Not tested yet")).toBeInTheDocument();
   });
 
-  it("shows a platform mark on every row and flags fixture data honestly", () => {
+  it("shows a platform mark on every row and flags fixture data honestly", async () => {
     const { container } = page();
     expect(container.querySelectorAll("[class*='mark_']")).toHaveLength(3);
-    expect(screen.getByText(/Example data/)).toBeInTheDocument();
+    // while the API is still being probed the rows are placeholders, not yet "Example data"
+    expect(screen.getByText("Checking your workspace…")).toBeInTheDocument();
+    expect(screen.queryByText(/Example data/)).toBeNull();
+    expect(await screen.findByText(/Example data/)).toBeInTheDocument();
+    expect(screen.queryByText("Checking your workspace…")).toBeNull();
   });
 
   it("runs a test on a row and flips its status to Connected", () => {

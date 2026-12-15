@@ -28,6 +28,13 @@ describe("EmptyState", () => {
     render(<EmptyState title="Nothing here" hint="Come back later." />);
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
+
+  it("names its section after the title and rises to h1 at page level", () => {
+    render(<EmptyState level={1} title="That page isn't here" hint="The link may be old." />);
+    const title = screen.getByRole("heading", { level: 1, name: "That page isn't here" });
+    expect(title).toBeInTheDocument();
+    expect(screen.getByRole("region")).toHaveAccessibleName("That page isn't here");
+  });
 });
 
 describe("LoadingState", () => {

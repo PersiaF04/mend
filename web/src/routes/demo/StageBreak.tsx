@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { eventsUrl } from "../../lib/api.ts";
+import { apiBase, eventsUrl } from "../../lib/api.ts";
 import styles from "./StageBreak.module.css";
 
 type State = "ready" | "sending" | "done" | "error";
@@ -53,7 +53,7 @@ export function StageBreak() {
   useEffect(() => {
     let dead = false;
     const poll = () =>
-      fetch("/api/stage/status", { credentials: "same-origin" })
+      fetch(`${apiBase()}/api/stage/status`, { credentials: "include" })
         .then((r) => (r.ok ? r.json() : null))
         .then((s) => !dead && setNextRunAt(s?.nextRunAt ?? null))
         .catch(() => !dead && setNextRunAt(null));
@@ -66,8 +66,9 @@ export function StageBreak() {
   const flip = async (version: "v1" | "v2") => {
     setState("sending");
     const by = name.trim().slice(0, 24);
-    const r = await fetch("/api/vendor/admin", {
+    const r = await fetch(`${apiBase()}/api/vendor/admin`, {
       method: "POST",
+      credentials: "include",
       headers: { "content-type": "application/json", "x-vendor-admin-token": token },
       body: JSON.stringify(by ? { version, by } : { version }),
     }).catch(() => null);
@@ -94,7 +95,7 @@ export function StageBreak() {
   if (ended)
     return (
       <section className={styles.page}>
-        <h1 className={styles.h1}>This demo ran at {clock(sentAt)}.</h1>
+        <h1 className={`${styles.h1} ${styles.done}`}>This demo ran at {clock(sentAt)}.</h1>
         <Link className={styles.what} to="/">Here’s what happened →</Link>
       </section>
     );
@@ -105,7 +106,7 @@ export function StageBreak() {
         <p className={styles.pill} data-live={live || undefined}>{live ? "● LIVE · on the big screen" : "◌ connecting…"}</p>
         <h1 className={styles.h1}>Field renamed.</h1>
         <p className={styles.lede}>Mend catches it, proves a fix on real runs, and asks for one tap. Watch it happen:</p>
-        <ol className={styles.progress} aria-label="What the demo is doing">
+        <ol className={styles.progress} aria-label="What the demo is doing" aria-live="polite">
           {steps.map((s) => (
             <li key={s.text} className={s.done ? styles.tick : styles.wait} data-done={s.done || undefined}>
               {s.done ? "✓" : "◌"} {s.text}
@@ -126,7 +127,7 @@ export function StageBreak() {
         but the message goes wrong. It’s on the big screen in front of you.
       </p>
       <label className={styles.who}>
-        Who’s breaking it? <span className={styles.opt}>(optional)</span>
+        <span className={styles.whoText}>Who’s breaking it? <span className={styles.opt}>(optional)</span></span>
         <input
           className={styles.name}
           type="text"

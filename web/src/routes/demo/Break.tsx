@@ -66,6 +66,7 @@ export function Break() {
       <Link className={styles.back} to="/">← Home</Link>
       <div className={styles.head}>
         <h1 className={styles.h1}>Your renewal alerts have said “undefined” since Tuesday.</h1>
+        <p className="lede">Mend found the break, matched a fix, and proved it on real runs. One tap applies it.</p>
       </div>
 
       <FlowCanvas nodes={nodes} failEdge={2} note="This is where the subscription id went missing." />
@@ -100,19 +101,22 @@ export function Break() {
         </aside>
 
         <section className={styles.wall} aria-label="Mend fixing it, live">
+          <p className="label">Mend fixing it, live</p>
           <EvidenceTimeline />
           <EventRail fixture={railFixture} />
           <GateChips gate={incident.gate} />
-          <div className={styles.actions}>
-            {/* The decision itself is engineer+; a viewer can still walk away (#259). */}
-            <RequireRole min="engineer">
-              <button className="btn primary" type="button" onClick={approve} disabled={busy}>
-                {busy ? "Applying…" : "Approve fix"}
-              </button>
-            </RequireRole>
-            <button className="btn ghost" type="button" onClick={() => navigate("/")}>Not now</button>
+          <div className={styles.actionBar}>
+            <div className={styles.actions}>
+              {/* The decision itself is engineer+; a viewer can still walk away (#259). */}
+              <RequireRole min="engineer">
+                <button className="btn primary" type="button" onClick={approve} disabled={busy}>
+                  {busy ? "Applying…" : "Approve fix"}
+                </button>
+              </RequireRole>
+              <button className="btn ghost" type="button" onClick={() => navigate("/")}>Not now</button>
+            </div>
+            <p className={styles.after}>You can undo it for 10 minutes after.</p>
           </div>
-          <p className={styles.after}>You can undo it for 10 minutes after.</p>
         </section>
       </div>
 

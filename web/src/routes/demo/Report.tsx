@@ -1,3 +1,6 @@
+import { useSearchParams } from "react-router-dom";
+import type { Client } from "@core/types";
+import { useClients } from "../../lib/hooks.ts";
 import { useApi } from "../../lib/useApi.ts";
 import styles from "./Report.module.css";
 
@@ -57,10 +60,22 @@ const demoReport: ReportModel = {
   generatedAt: "2026-12-14T20:00:00Z",
 };
 
+/** Demo workspace clients (#880): only picks the default subject when the URL names none. */
+const CLIENTS: Client[] = [
+  { _id: "cl-acme", workspaceId: "ws-demo", name: "Acme Ltd", createdAt: new Date("2026-01-05") },
+  { _id: "cl-bronte", workspaceId: "ws-demo", name: "Brontë Bakery", createdAt: new Date("2026-01-12") },
+  { _id: "cl-castor", workspaceId: "ws-demo", name: "Castor & Finch", createdAt: new Date("2026-02-02") },
+];
+
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
 export function Report() {
-  const { data: r } = useApi("/api/clients/cl-acme/report", demoReport);
+  const [params] = useSearchParams();
+  const { data: clients } = useClients(CLIENTS);
+  // /clients links to its detail view with ?id= (clients.tsx); accept ?client= too.
+  // No id → the first workspace client; the fixture list keeps that cl-acme offline.
+  const clientId = params.get("id") ?? params.get("client") ?? clients[0]?._id ?? demoReport.client.id;
+  const { data: r, state } = useApi(`/api/clients/${encodeURIComponent(clientId)}/report`, demoReport);
   const stats: [string, number][] = [
     ["Workflows watched", r.stats.workflowsWatched],
     ["Runs watched", r.stats.runsWatched],
@@ -74,11 +89,14 @@ export function Report() {
     <section className={styles.page}>
       <p className="label">Mend</p>
       <h1 className={styles.h1}>{r.client.name} — {r.month}</h1>
-      <p className={styles.say}>The month, in one page. What Mend watched, caught and proved.</p>
+      <p className={styles.say}>
+        The month, in one page. What Mend watched, caught and proved.{" "}
+        {state === "fixture" && <span className="ex">Example data</span>}
+      </p>
 
       <div className={styles.grid}>
         {stats.map(([label, n]) => (
-          <div className={styles.stat} key={label}>
+          <div className={`${styles.stat}${label === "Breaks caught first" ? ` ${styles.primary}` : ""}`} key={label}>
             <span className={styles.n}>{n}</span>
             <span className={styles.statLabel}>{label}</span>
           </div>

@@ -16,7 +16,13 @@ export interface RecentRun { runId: string; workflow: string; client: string; pl
 export interface WatchSummary {
   runsCheckedToday: number; outputsCheckedToday: number; wrongToday: number; lastCheckedAt: string | null;
   recent: RecentRun[]; healthy: number; unknown: number; broken: number; seeded: boolean;
+  /** #809: each workflow's recent runs, oldest→newest — what the run thread draws. */
+  threads: Record<string, RecentRun[]>;
 }
+
+/** Each run thread's length; the newest THREAD_CAP per workflow, oldest→newest after mapping. */
+const THREAD_CAP = 14;
+interface ThreadDoc { runId: string; client: string; platform: string; startedAt: Date; status: Run["status"]; steps: Run["steps"]; outputText?: string; seeded?: boolean }
 
 /** The demo workspace also owns the pipeline's unstamped documents, as in src/server/scope.ts. */
 const scope = (ws: string) => (ws === DEMO_WORKSPACE_ID ? { $or: [{ workspaceId: ws }, { workspaceId: { $exists: false } }] } : { workspaceId: ws });
@@ -48,19 +54,34 @@ export async function watchSummary(db: Db, ws: string, now: Date): Promise<Watch
   const week = new Date(now.getTime() - 7 * 86_400_000);
   const own = scope(ws);
   const runs = c.runs;
-  const [todays, recent, latest, workflows, wrongToday] = await Promise.all([
+  const [todays, recent, perWorkflow, workflows, wrongToday] = await Promise.all([
     runs.find({ ...own, startedAt: { $gte: today, $lte: now } }, { projection: { status: 1, steps: 1 } }).limit(5_000).toArray(),
     runs.find({ ...own, startedAt: { $lte: now } }).sort({ startedAt: -1 }).limit(5).toArray(),
-    runs.aggregate<{ _id: string; run: Pick<Run, "status" | "steps" | "outputText"> }>([
+    runs.aggregate<{ _id: string; runs: ThreadDoc[] }>([
       { $match: { ...own, startedAt: { $gte: week, $lte: now } } },
       { $sort: { startedAt: -1 } },
-      { $group: { _id: "$workflowId", run: { $first: { status: "$status", steps: "$steps", outputText: "$outputText" } } } },
+      {
+        $group: {
+          _id: "$workflowId",
+          runs: {
+            $push: {
+              runId: "$_id", client: "$client", platform: "$platform", startedAt: "$startedAt",
+              status: "$status", steps: "$steps", outputText: "$outputText", seeded: "$seeded",
+            },
+          },
+        },
+      },
+      { $project: { runs: { $slice: ["$runs", THREAD_CAP] } } },
     ]).toArray(),
     c.workflows.find(own, { projection: { name: 1 } }).toArray(),
     c.failures.countDocuments({ ...own, occurredAt: { $gte: today, $lte: now } }),
   ]);
   const names = new Map(workflows.map((w) => [w._id, w.name]));
-  const last = new Map(latest.map((l) => [l._id, runOk(l.run)]));
+  const toRecent = (workflowId: string, r: ThreadDoc): RecentRun => ({
+    runId: r.runId, workflow: names.get(workflowId) ?? workflowId, client: r.client, platform: r.platform,
+    at: r.startedAt.toISOString(), outputText: outputText(r), ok: runOk(r), seeded: r.seeded === true,
+  });
+  const last = new Map(perWorkflow.map((l) => [l._id, runOk(l.runs[0])]));
   const broken = workflows.filter((w) => last.get(w._id) === false).length;
   const healthy = workflows.filter((w) => last.get(w._id) === true).length;
   return {
@@ -74,6 +95,7 @@ export async function watchSummary(db: Db, ws: string, now: Date): Promise<Watch
     })),
     healthy, unknown: workflows.length - healthy - broken, broken,
     seeded: recent.some((r) => r.seeded === true),
+    threads: Object.fromEntries(perWorkflow.map((l) => [l._id, l.runs.map((r) => toRecent(l._id, r)).reverse()])),
   };
 }
 

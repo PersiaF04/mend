@@ -54,7 +54,13 @@ export function ConnectPlatform() {
 
       <div className={styles.cards}>
         <div className={styles.card}>
-          <h2 className={styles.cardTitle}>Connect n8n</h2>
+          <div className={styles.cardHead}>
+            <span className={`${styles.mark} ${styles.mark_n8n}`} aria-hidden="true">
+              n8n
+            </span>
+            <h2 className={styles.cardTitle}>Connect n8n</h2>
+          </div>
+          <p className={styles.cardText}>Read real workflows from your own n8n.</p>
           <div className={styles.field}>
             <label className={styles.label} htmlFor="n8n-base-url">
               n8n base URL
@@ -124,7 +130,14 @@ export function ConnectPlatform() {
             }
           }}
         >
-          <h2 className={styles.cardTitle}>Use sample data</h2>
+          <div className={styles.cardHead}>
+            <span className={styles.marks} aria-hidden="true">
+              <span className={`${styles.mark} ${styles.mark_n8n}`}>n8n</span>
+              <span className={`${styles.mark} ${styles.mark_make}`}>M</span>
+              <span className={`${styles.mark} ${styles.mark_zapier}`}>Z</span>
+            </span>
+            <h2 className={styles.cardTitle}>Use sample data</h2>
+          </div>
           <p className={styles.cardText}>
             Look around Mend on a recorded fixture — nothing to connect.
           </p>

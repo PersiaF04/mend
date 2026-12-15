@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { Workflow } from "@core/types";
 import { demoChange, demoImpacts, demoWorkflows } from "../../fixtures/demo.ts";
-import { useImpacts, useWorkflows } from "../../lib/hooks.ts";
+import { useChange, useImpacts, useWorkflows } from "../../lib/hooks.ts";
 import { useEvents, useLive } from "../../lib/useEvents.ts";
 import styles from "./Map.module.css";
 
@@ -20,6 +20,9 @@ const prefersReducedMotion = () =>
 export function Map() {
   const { data: workflows } = useWorkflows(demoWorkflows);
   const { data: impacts, reload } = useImpacts(demoImpacts);
+  // The card names the change the flagged impacts came from; the fixture stands in when
+  // the API is unreachable (or nothing is shipped yet), labelled like every page.
+  const { data: change, state: changeState } = useChange(impacts[0]?.changeId, demoChange);
   useLive(reload);
   const { events, state: stream } = useEvents();
   const hits = useMemo(() => new Set(impacts.map((i) => i.workflowId)), [impacts]);
@@ -116,9 +119,12 @@ export function Map() {
         </svg>
 
         <div className={styles.change} ref={changeRef}>
-          <p className={styles.changeVendor}>{demoChange.vendor} · {demoChange.version}</p>
-          <h2 className={styles.changeTitle}>{demoChange.title}</h2>
-          <p className={styles.changeField}>{demoChange.removedFieldPaths.join(", ")} — removed</p>
+          <p className={styles.changeVendor}>
+            {change.vendor} · {change.version}
+            {changeState === "fixture" ? <span className="ex">Example data</span> : null}
+          </p>
+          <h2 className={styles.changeTitle}>{change.title}</h2>
+          <p className={styles.changeField}>{change.removedFieldPaths.join(", ")} — removed</p>
         </div>
 
         <ol className={styles.rail}>
@@ -157,7 +163,7 @@ export function Map() {
       <details>
         <summary className={styles.summary}>Details</summary>
         <p className={styles.tech}>
-          Stripe {demoChange.version} removed <code>{demoChange.removedFieldPaths[0]}</code>. Mend matched every
+          Stripe {change.version} removed <code>{change.removedFieldPaths[0]}</code>. Mend matched every
           workflow definition against the removed field and tested each fix on last month's real runs.
         </p>
       </details>
