@@ -11,10 +11,44 @@
   margin-bottom: 24px;
 }
 
+/* Text + meter can shrink so the actions keep their 44px targets at 390px. */
+.body {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
 .text {
   font-size: var(--fs-sm);
   color: var(--ink);
   margin: 0;
+}
+
+/* Four segments, one per onboarding step; lit up to the saved step. */
+.meter {
+  list-style: none;
+  display: flex;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.meterStep,
+.meterDone {
+  width: 24px;
+  height: 4px;
+  border-radius: var(--r1);
+  background: var(--rule);
+}
+
+.meterDone {
+  background: var(--thread);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .link {
@@ -27,4 +61,28 @@
   min-height: 44px;
   display: inline-flex;
   align-items: center;
+}
+
+/* Quiet secondary action; 44px square minimum target (#809). */
+.dismiss {
+  font: 600 var(--fs-sm)/1 var(--sans);
+  color: var(--ink-2);
+  background: transparent;
+  border: 1px solid var(--rule);
+  border-radius: var(--r2);
+  padding: 0 16px;
+  min-height: 44px;
+  min-width: 44px;
+  cursor: pointer;
+}
+
+.dismiss:hover {
+  color: var(--ink);
+  border-color: var(--ink-2);
+}
+
+.link:focus-visible,
+.dismiss:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
