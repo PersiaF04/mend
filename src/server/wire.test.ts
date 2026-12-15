@@ -45,10 +45,19 @@ test("shipped change → parked incident → approve by proof id → approval re
     assert.ok(await db.collection("fixes").findOne({ _id: second.fixId as never }), "approved fix not remembered");
 
     // The flywheel: a second, similar break matches the remembered fix from memory.
-    const { failureId } = await wired.services.secondBreak!();
+    const { failureId, autofix } = (await wired.services.secondBreak!()) as { failureId: string; autofix: { status: string; line?: string; approvalId?: string } };
     const matches = (await wired.services.failureMatches!(failureId)) as { _id: string; scoreDetails: object }[];
     assert.ok(matches.some((m) => m._id === second.fixId), "second break did not match the approved fix");
     assert.equal(typeof matches[0]?.scoreDetails, "object");
+
+    // The closer (#658): the demo workspace's policy is on, so Mend proves it on Bloom's own runs and applies it itself.
+    assert.equal(autofix.status, "auto-applied", JSON.stringify(autofix));
+    assert.match(autofix.line!, /^Mend fixed \(matched #.+, score 0\.\d\d, 50\/50 proven\)$/);
+    const steps = await db.collection("autofix_events").find({ failureId }).toArray();
+    assert.deepEqual(steps.map((e) => e.step).sort(), ["auto-applied", "matched", "proving"]);
+    const auto = await db.collection("approvals").findOne({ _id: autofix.approvalId as never });
+    assert.deepEqual([auto?.by, auto?.channel, Boolean(auto?.appliedAt)], ["mend", "auto", true]);
+    assert.equal(await db.collection("audit_events").countDocuments({ "detail.text": autofix.line }), 1);
   } finally {
     await wired.close();
     await db.dropDatabase().catch(() => {});

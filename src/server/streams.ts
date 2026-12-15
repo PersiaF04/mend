@@ -14,6 +14,7 @@ export const STAGE_BY_COLLECTION: Record<string, Stage> = {
   [COLLECTIONS.matches]: "matched",
   [COLLECTIONS.proofs]: "proved",
   [COLLECTIONS.approvals]: "approved",
+  [COLLECTIONS.autofixEvents]: "autofix", // #658: doc.step is matched | proving | auto-applied | needs-person | undone
 };
 
 export interface StreamDeps {

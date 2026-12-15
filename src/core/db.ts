@@ -24,6 +24,8 @@ export const COLLECTIONS = {
   phoneLinkNonces: "phone_link_nonces",
   matches: "matches",
   approvalReceipts: "approval_receipts",
+  /** The auto-fix path's live steps (#658): matched, proving, auto-applied, needs-person, undone. */
+  autofixEvents: "autofix_events",
 } as const;
 
 export function collections(db: Db) {
@@ -41,6 +43,7 @@ export function collections(db: Db) {
     approvals: db.collection<Approval>(c.approvals),
     matches: db.collection<Match>(c.matches),
     approvalReceipts: db.collection<ApprovalReceipt>(c.approvalReceipts),
+    autofixEvents: db.collection<{ _id: string } & Record<string, unknown>>(c.autofixEvents),
   };
 }
 
@@ -82,6 +85,7 @@ export const INDEXES: Record<string, IndexDescription[]> = {
   [COLLECTIONS.resumeClaims]: [{ key: { at: -1 } }],
   [COLLECTIONS.matches]: [{ key: { failureId: 1, fused: 1 } }, { key: { changeId: 1, fused: 1 } }, { key: { fixId: 1 } }],
   [COLLECTIONS.approvalReceipts]: [{ key: { signedAt: -1 } }],
+  [COLLECTIONS.autofixEvents]: [{ key: { failureId: 1, at: 1 } }],
 };
 
 /** Atlas Search (lexical) over the fix memory: exact error tokens like `invoice.subscription`. */

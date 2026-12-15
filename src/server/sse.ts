@@ -1,7 +1,7 @@
 import type { ServerResponse } from "node:http";
 
 /** Pipeline stages the UI shows, in order. */
-export const STAGES = ["flagged", "matched", "proved", "approved"] as const;
+export const STAGES = ["flagged", "matched", "proved", "approved", "autofix"] as const;
 export type Stage = (typeof STAGES)[number];
 
 export interface StageEvent {
