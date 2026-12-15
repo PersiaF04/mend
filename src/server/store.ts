@@ -2,6 +2,7 @@ import type { Db } from "mongodb";
 import { collections } from "../core/db.ts";
 import { VendorChangeSchema, type VendorChange } from "../core/types.ts";
 import { BASIL } from "../core/fixtures-runs.ts";
+import type { MemoryRecord } from "../memory/similar.ts";
 import type { ApiStore } from "./app.ts";
 import { enqueue } from "./jobs.ts";
 import { workspaceScope } from "./scope.ts";
@@ -32,6 +33,16 @@ export function mongoStore(db: Db, opts: { onShip?(change: VendorChange): Promis
       c.impacts.find({ ...(filter.changeId ? { changeId: filter.changeId } : {}), ...workspaceScope(filter.ws) }).sort({ detectedAt: 1, _id: 1 }).toArray(),
     failure: (id, ws) => c.failures.findOne({ _id: id, ...workspaceScope(ws) }),
     proof: (id, ws) => c.proofs.findOne({ _id: id, ...workspaceScope(ws) }),
+    async memory(id, ws) {
+      // Written by toMatches on the best match at match time: the real query, not a reconstruction (#667).
+      const best = await c.matches.findOne(
+        { $and: [{ $or: [{ changeId: id }, { failureId: id }] }, { fused: 1, memory: { $exists: true } }, workspaceScope(ws)] },
+        { sort: { createdAt: -1 } },
+      );
+      const memory = (best as { memory?: MemoryRecord } | null)?.memory;
+      if (!best || !memory) return null;
+      return { incidentId: id, recordedAt: best.createdAt, ...memory, matchedFix: memory.top[0] ?? null, rankFusion: memory.method === "rankFusion" };
+    },
     async shipChange(body) {
       const change = resolveChange(body);
       // The same vendor version under another id (e.g. seeded) would trip the unique index.

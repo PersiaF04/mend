@@ -3,7 +3,7 @@
  * meaning from Voyage vectors, fused by `$rankFusion` on the server, or by the same
  * RRF maths in the app when the server has no `$rankFusion`.
  */
-import { FIXES_SEARCH_INDEX, FIXES_VECTOR_INDEX } from "../core/db.ts";
+import { FIXES_SEARCH_INDEX, FIXES_VECTOR_INDEX, VECTOR_DIMENSIONS } from "../core/db.ts";
 import { MatchSchema, type Failure, type Fix, type Match } from "../core/types.ts";
 import type { InputType } from "../adapters/voyage.ts";
 import {
@@ -31,6 +31,36 @@ export interface SimilarHit {
   label: string;
   /** Per-pipeline rank, weight and contribution: why this past fix matched. */
   scoreDetails: ScoreDetails;
+  /** The query that found it, kept for GET /api/incidents/:id/memory (#667). */
+  query?: MemoryQuery;
+}
+
+/** What similar() sent to Atlas, recorded at match time (#667). The 1024 floats of the query vector are elided. */
+export interface MemoryQuery {
+  method: SimilarResult["method"];
+  note: string;
+  /** Searched by Atlas Search and embedded by Voyage for $vectorSearch. */
+  text: string;
+  vectorSearch: { index: string; path: string; numCandidates: number; limit: number; filter: Document | null } | null;
+  /** Each aggregate exactly as run, by name: `rankFusion`, or `lexical` and `semantic`. */
+  pipelines: Record<string, Document[]>;
+}
+
+const VECTOR = `<voyage query vector, ${VECTOR_DIMENSIONS} dims>`;
+const elide = (p: Document[]): Document[] => JSON.parse(JSON.stringify(p, (k, v) => (k === "queryVector" ? VECTOR : v)));
+function record(hits: SimilarHit[], q: Omit<MemoryQuery, "vectorSearch" | "pipelines">, pipelines: Record<string, Document[]>, semantic?: SemanticQuery) {
+  const vs = semantic && (semanticPipeline(semantic)[0]!.$vectorSearch as { numCandidates: number; filter?: Document });
+  const query: MemoryQuery = {
+    ...q, pipelines: Object.fromEntries(Object.entries(pipelines).map(([k, p]) => [k, elide(p)])),
+    vectorSearch: semantic && vs ? { index: semantic.index, path: semantic.path, numCandidates: vs.numCandidates, limit: semantic.limit, filter: vs.filter ?? null } : null,
+  };
+  return hits.map((h) => ({ ...h, query }));
+}
+
+/** The memory block the fix prompt hands Claude (src/fix/generate.ts), best match first. */
+export function memoryContext(fixes: (Pick<Fix, "_id" | "workflowId"> & { summary?: string })[]): string {
+  if (!fixes.length) return "";
+  return ["Past fixes Mend found in memory (Atlas $vectorSearch + Atlas Search), best first:", ...fixes.slice(0, 3).map((f) => `- ${f._id} (${f.workflowId}): ${f.summary ?? ""}`)].join("\n");
 }
 
 export interface SimilarResult {
@@ -76,32 +106,34 @@ export async function similar(
   // Voyage down or slow must not break the memory step on stage: exact tokens still find the fix.
   const vector = await deps.embedder.embed([text], "query").then(([v]) => v, (err: unknown) => err as Error);
   if (!Array.isArray(vector)) {
-    const docs = await deps.fixes.aggregate([...lexicalPipeline(lexical), { $project: Object.fromEntries(HIDE.map((f) => [f, 0])) }]).toArray();
+    const pipeline = [...lexicalPipeline(lexical), { $project: Object.fromEntries(HIDE.map((f) => [f, 0])) }];
+    const docs = await deps.fixes.aggregate(pipeline).toArray();
     const hits = docs.slice(0, limit).map((doc, i) => {
       const details = scoreDetails({ ranks: { lexical: i + 1 }, fused: i + 1 }, weights);
       return { fix: doc as Fix, score: details.value, fused: i + 1, ranks: details.ranks, label: details.label, scoreDetails: details };
     });
-    return { method: "text-only", note: `Embeddings unavailable (${(vector?.message ?? "no vector").slice(0, 120)}); matched on Atlas Search alone.`, hits };
+    const note = `Embeddings unavailable (${(vector?.message ?? "no vector").slice(0, 120)}); matched on Atlas Search alone.`;
+    return { method: "text-only", note, hits: record(hits, { method: "text-only", note, text }, { lexical: pipeline }) };
   }
   const semantic: SemanticQuery = { index: FIXES_VECTOR_INDEX.name!, path: "embedding", vector, limit: limit * 2 };
 
   try {
-    const docs = await deps.fixes.aggregate(rankFusionPipeline(lexical, semantic, limit, HIDE, weights)).toArray();
+    const pipeline = rankFusionPipeline(lexical, semantic, limit, HIDE, weights);
+    const docs = await deps.fixes.aggregate(pipeline).toArray();
     const hits = docs.map(({ _score, _scoreDetails, ...fix }, i) => {
       const ranks = ranksFromScoreDetails(_scoreDetails);
       const details = scoreDetails({ ranks, fused: i + 1 }, weights);
       return { fix: fix as Fix, score: Number(_score ?? 0), fused: i + 1, ranks, label: details.label, scoreDetails: details };
     });
-    return { method: "rankFusion", note: "Fused on Atlas by $rankFusion (Atlas Search + Vector Search).", hits: newestOnTies(hits, weights) };
+    const note = "Fused on Atlas by $rankFusion (MongoDB 8.0+): Atlas Search with the field path boosted, Vector Search on the symptom.";
+    return { method: "rankFusion", note, hits: record(newestOnTies(hits, weights), { method: "rankFusion", note, text }, { rankFusion: pipeline }, semantic) };
   } catch (err) {
     if (!isRankFusionUnavailable(err)) throw err;
   }
 
   const hide = { $project: Object.fromEntries(HIDE.map((f) => [f, 0])) };
-  const [lex, sem] = await Promise.allSettled([
-    deps.fixes.aggregate([...lexicalPipeline(lexical), hide]).toArray(),
-    deps.fixes.aggregate([...semanticPipeline(semantic), hide]).toArray(),
-  ]);
+  const ran = { lexical: [...lexicalPipeline(lexical), hide], semantic: [...semanticPipeline(semantic), hide] };
+  const [lex, sem] = await Promise.allSettled([deps.fixes.aggregate(ran.lexical).toArray(), deps.fixes.aggregate(ran.semantic).toArray()]);
   if (lex.status === "rejected") throw lex.reason;
   // A vector index still building (or missing) must not hide the exact-token match.
   const vectorOk = sem.status === "fulfilled";
@@ -111,14 +143,32 @@ export async function similar(
   const note = vectorOk
     ? "$rankFusion unavailable here; ran Atlas Search and Vector Search, fused in the app (RRF, k = 60)."
     : `$rankFusion unavailable and Vector Search failed (${String((sem.reason as Error)?.message ?? sem.reason).slice(0, 120)}); matched on Atlas Search alone.`;
-  return { method: vectorOk ? "app-rrf" : "text-only", note, hits: newestOnTies(hits, weights) };
+  const method = vectorOk ? "app-rrf" : "text-only";
+  return { method, note, hits: record(newestOnTies(hits, weights), { method, note, text }, ran, semantic) };
 }
 
-/** One `matches` document per hit, so the "matched" stage fires live over the change stream (#161). */
-export function toMatches(hits: SimilarHit[], on: { investigationId: string; failureId?: string; changeId?: string; now?: Date }): Match[] {
+/** The explain record (#667): the query, the top 3 with both pipelines' scores, and what Claude is sent. */
+export interface MemoryRecord extends MemoryQuery {
+  top: { fixId: string; workflowId?: string; summary: string; score: number; fused: number; label: string; pipelines: ScoreDetails["pipelines"] }[];
+  sentToClaude: string;
+}
+
+/**
+ * One `matches` document per hit, so the "matched" stage fires live over the change stream (#161).
+ * The best one also carries `memory`, the record GET /api/incidents/:id/memory serves (#667).
+ */
+export function toMatches(hits: SimilarHit[], on: { investigationId: string; failureId?: string; changeId?: string; now?: Date }): (Match & { memory?: MemoryRecord })[] {
   const createdAt = on.now ?? new Date();
-  return hits.map((h) => MatchSchema.parse({
-    _id: `match-${on.investigationId}-${h.fix._id}`, ...(on.failureId && { failureId: on.failureId }), ...(on.changeId && { changeId: on.changeId }),
-    fixId: h.fix._id, workflowId: h.fix.workflowId, label: h.label, ranks: h.ranks, fused: h.fused, score: h.score, createdAt,
+  const query = hits[0]?.query;
+  const memory: MemoryRecord | undefined = query && {
+    ...query, sentToClaude: memoryContext(hits.map((h) => h.fix)),
+    top: hits.slice(0, 3).map((h) => ({ fixId: h.fix._id, workflowId: h.fix.workflowId, summary: h.fix.summary, score: h.score, fused: h.fused, label: h.label, pipelines: h.scoreDetails.pipelines })),
+  };
+  return hits.map((h, i) => ({
+    ...MatchSchema.parse({
+      _id: `match-${on.investigationId}-${h.fix._id}`, ...(on.failureId && { failureId: on.failureId }), ...(on.changeId && { changeId: on.changeId }),
+      fixId: h.fix._id, workflowId: h.fix.workflowId, label: h.label, ranks: h.ranks, fused: h.fused, score: h.score, createdAt,
+    }),
+    ...(i === 0 && memory ? { memory } : {}),
   }));
 }
