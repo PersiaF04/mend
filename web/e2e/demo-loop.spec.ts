@@ -101,8 +101,10 @@ test("the stage loop: tap → bad run → proof → approve → patch published"
     // status the projector does so a failed read-back names itself in the failure.
     let status: { patchPublished?: boolean | null; error?: string } | null = null;
     for (let i = 0; i < 40 && !status?.patchPublished; i++) {
+      // Poll exactly as the projector does — the demo session cookie, no token —
+      // so a scoped-out workflow or a route error shows up in the failure text.
       status = await ctx.request
-        .get(`${APP}/api/stage/status`, { headers: { authorization: `Bearer ${TRIGGER}` } })
+        .get(`${APP}/api/stage/status`)
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null);
       if (!status?.patchPublished) await sleep(1500);
