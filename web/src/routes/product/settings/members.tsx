@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import type { Member, Role } from "@core/types";
 import { apiPatch, apiPost } from "../../../lib/api.ts";
@@ -57,11 +57,17 @@ export function Members() {
   const { data, state } = useApi<Member[]>("/api/members", fixtureMembers);
   const [members, setMembers] = useState<Member[] | null>(null);
   const list = members ?? data;
-  const approvers = list.filter((m) => APPROVERS.includes(m.role));
+  // Owners first, then engineers — most privileged at the top of the rail.
+  const approvers = list
+    .filter((m) => APPROVERS.includes(m.role))
+    .sort((a, b) => APPROVERS.indexOf(a.role) - APPROVERS.indexOf(b.role));
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
   const [inviteErr, setInviteErr] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const copyReset = useRef<ReturnType<typeof setTimeout>>(null);
+
+  useEffect(() => () => clearTimeout(copyReset.current ?? undefined), []);
 
   const changeRole = (id: string, role: Role) => {
     setMembers((prev) => (prev ?? list).map((m) => (m._id === id ? { ...m, role } : m)));
@@ -79,6 +85,18 @@ export function Members() {
     } finally {
       setCreating(false);
     }
+  }
+
+  async function copyInvite() {
+    if (!inviteUrl) return;
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+      setCopyState("copied");
+    } catch {
+      setCopyState("failed");
+    }
+    if (copyReset.current) clearTimeout(copyReset.current);
+    copyReset.current = setTimeout(() => setCopyState("idle"), 2000);
   }
 
   return (
@@ -122,8 +140,10 @@ export function Members() {
                   ))}
                 </select>
               </div>
-              <p className={styles.caption}>{ROLE_CAPTION[member.role]}</p>
-              {member.role === "owner" && <p className={styles.lock}>{"The owner can't be changed"}</p>}
+              <p className={styles.caption}>
+                {ROLE_CAPTION[member.role]}
+                {member.role === "owner" ? <span className={styles.lock}>The owner can't be changed</span> : null}
+              </p>
             </li>
           ))}
         </ul>
@@ -132,9 +152,9 @@ export function Members() {
           <h2 className={styles.railTitle}>Who can approve fixes</h2>
           <ul className={styles.approvers}>
             {approvers.map((m) => (
-              <li key={m._id}>
+              <li key={m._id} className={styles.approver}>
                 <strong>{m.name ?? m.login}</strong>
-                <span className={styles.railRole}> — {m.role}</span>
+                <span className={styles.railRole}>{m.role}</span>
               </li>
             ))}
           </ul>
@@ -142,31 +162,36 @@ export function Members() {
 
           <h2 className={styles.railTitle}>Invite link</h2>
           {inviteUrl ? (
-            <div className={styles.inviteRow}>
-              <input
-                className={styles.inviteField}
-                type="text"
-                readOnly
-                value={inviteUrl}
-                aria-label="Invite link"
-                onFocus={(e) => e.currentTarget.select()}
-              />
-              <button
-                type="button"
-                className={styles.copy}
-                onClick={() => { void navigator.clipboard.writeText(inviteUrl); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
-              >
-                {copied ? "Copied" : "Copy"}
-              </button>
-            </div>
+            <>
+              <div className={styles.inviteRow}>
+                <input
+                  className={styles.inviteField}
+                  type="text"
+                  readOnly
+                  value={inviteUrl}
+                  aria-label="Invite link"
+                  onFocus={(e) => e.currentTarget.select()}
+                />
+                <button
+                  type="button"
+                  className={copyState === "copied" ? `${styles.copy} ${styles.copied}` : styles.copy}
+                  onClick={() => void copyInvite()}
+                >
+                  {copyState === "copied" ? "Copied" : "Copy"}
+                </button>
+              </div>
+              <p className={styles.status} aria-live="polite">
+                {copyState === "copied" ? "Invite link copied." : copyState === "failed" ? "Couldn't copy — select the link and copy it by hand." : ""}
+              </p>
+            </>
           ) : (
-            <button type="button" className={styles.copy} disabled={creating} onClick={() => void createInvite()}>
+            <button type="button" className={styles.mint} disabled={creating} onClick={() => void createInvite()}>
               {creating ? "Creating…" : "Create invite link"}
             </button>
           )}
           {inviteErr ? (
-            <p className={styles.railNote}>
-              {inviteErr} <Link to="/settings/invite">Open the invite page</Link>
+            <p className={styles.inviteError} role="alert">
+              {inviteErr} <Link to="/settings/invite">Open the invite page</Link>.
             </p>
           ) : (
             <p className={styles.railNote}>Anyone with the link joins as an engineer. It expires in 7 days.</p>
