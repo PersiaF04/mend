@@ -33,7 +33,8 @@ await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
 const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
 const get = async (path: string): Promise<any> => {
-  const res = await fetch(base + path);
+  // /api/* reads need a session or the trigger token; the public routes ignore it.
+  const res = await fetch(base + path, { headers: { authorization: `Bearer ${token}` } });
   assert.equal(res.status, 200, `${path} -> ${res.status}`);
   return res.json();
 };
