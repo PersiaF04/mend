@@ -47,11 +47,7 @@
     },
     {
       "source": "/:path((?!api/|assets/|healthz|readyz).*)",
-      "destination": "/app.html"
-    },
-    {
-      "source": "/",
-      "destination": "/app.html"
+      "destination": "/index.html"
     }
   ],
   "headers": [

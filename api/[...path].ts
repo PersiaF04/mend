@@ -4,9 +4,8 @@
  * memory between requests (#88).
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { VendorChange } from "../src/core/types.ts";
 import { createApi } from "../src/server/api.ts";
-import { runOnce, waitUntil } from "../src/server/jobs.ts";
+import { shipOnVercel } from "../src/server/jobs.ts";
 import { jsonLog as log } from "../src/server/log.ts";
 import { db } from "./_lib/mongo.ts";
 
@@ -20,15 +19,9 @@ let app: Promise<Handler> | undefined;
 async function build(): Promise<Handler> {
   const d = await db();
   const env = { ...process.env, CORS_ORIGIN: process.env.CORS_ORIGIN ?? process.env.MEND_PUBLIC_URL ?? (site ? `https://${site}` : undefined) };
-  // No background watcher on Vercel: the shipped change's job runs after the 202, kept alive
-  // by waitUntil; its impacts, matches and proofs land in Atlas, which /api/events streams.
-  const onShip = async (change: VendorChange, wired: { orchestrator: { onChange(c: VendorChange): Promise<unknown> } }) =>
-    waitUntil(
-      runOnce(d, change, async (c) => void (await wired.orchestrator.onChange(c))).catch((err: Error) =>
-        log("error", "shipped change failed", { changeId: change._id, error: err.stack ?? err.message }),
-      ),
-    );
-  const { handler } = await createApi(d, { log, env, onShip });
+  // No background watcher on Vercel: the impacts land inside the request, the rest of the
+  // incident after the 202 (kept alive by waitUntil); /api/events streams it from Atlas.
+  const { handler } = await createApi(d, { log, env, onShip: shipOnVercel(d, log) });
   return handler;
 }
 

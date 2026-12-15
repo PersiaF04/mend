@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { Db } from "mongodb";
+import { BASIL, WORKFLOWS } from "../impact/fixture.ts";
 import { createApi } from "./api.ts";
+import { shipOnVercel } from "./jobs.ts";
 import type { wire } from "./wire.ts";
 
 /** A Db whose collections accept any call and hold nothing. */
@@ -50,5 +52,40 @@ test("a shipped change runs onShip after it is written (no watcher on Vercel)", 
     assert.deepEqual(shipped, ["chg-stripe-basil"]);
   } finally {
     await close();
+  }
+});
+
+/** Just enough of Atlas for shipping on Vercel: workflows and impacts hold documents, the rest nothing. */
+function memoryDb(seed: Record<string, Array<{ _id: string }>>): Db {
+  const docs = new Map(Object.entries(seed).map(([name, list]) => [name, new Map(list.map((d) => [d._id, d]))]));
+  const coll = (name: string) => {
+    const held = docs.get(name) ?? docs.set(name, new Map()).get(name)!;
+    const all = { sort: () => all, limit: () => all, toArray: async () => [...held.values()] };
+    const write = async (ops: Array<{ updateOne: { filter: { _id: string }; update: { $set: object; $setOnInsert: object } } }>) => {
+      for (const { updateOne: u } of ops) held.set(u.filter._id, { ...u.update.$setOnInsert, ...held.get(u.filter._id), ...u.update.$set, _id: u.filter._id });
+    };
+    return new Proxy({}, { get: (_t, k) => (k === "find" ? () => all : k === "bulkWrite" ? write : async () => null) });
+  };
+  return { collection: coll, databaseName: "mend" } as unknown as Db;
+}
+
+test("#411 regression: POST /api/changes on Vercel writes impacts before its 202, as deploy-smoke reads them", async () => {
+  const db = memoryDb({ workflows: WORKFLOWS });
+  const wired = (async () => ({ services: {}, orchestrator: { onChange: async () => ({ impacts: [] }) }, close: async () => {} })) as unknown as typeof wire;
+  const { handler } = await createApi(db, { log: () => {}, env: { MEND_TRIGGER_TOKEN: "t0k" }, wire: wired, onShip: shipOnVercel(db, () => {}) });
+  const server = createServer(handler);
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const auth = { authorization: "Bearer t0k" };
+  try {
+    const shipped = await fetch(`${base}/api/changes`, { method: "POST", headers: { ...auth, "content-type": "application/json" }, body: JSON.stringify(BASIL) });
+    assert.equal(shipped.status, 202);
+    const impacts = (await (await fetch(`${base}/api/impacts`, { headers: auth })).json()) as Array<{ changeId: string; client: string }>;
+    assert.ok(impacts.length > 0, "the change flagged workflows");
+    assert.equal(impacts.length, 7, "every Basil workflow, no decoy");
+    assert.ok(impacts.every((i) => i.changeId === BASIL._id));
+  } finally {
+    server.closeAllConnections();
+    await new Promise((r) => server.close(r));
   }
 });
