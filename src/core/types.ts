@@ -60,6 +60,7 @@ export const RunSchema = z.object({
   steps: z.array(RunStepSchema),
   error: z.object({ node: z.string(), message: z.string() }).optional(),
   seeded: z.boolean().optional(), // seeded demo history, labelled "Example data" on screen (#705)
+  outputText: z.string().optional(), // the message the run posted, when recorded with it (#723)
 });
 export type Run = z.infer<typeof RunSchema>;
 

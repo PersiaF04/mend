@@ -24,7 +24,8 @@ const items = (v: unknown): unknown[] => (Array.isArray(v) ? v : v == null ? [] 
 const lastOutput = (run: Pick<Run, "steps">) => items(run.steps.at(-1)?.output);
 
 /** The message the run posted: the first text-like string its last step output ("Renewal due: Acme Gym · $1,200.00"). */
-export function outputText(run: Pick<Run, "steps">): string | null {
+export function outputText(run: Pick<Run, "steps"> & { outputText?: string }): string | null {
+  if (run.outputText) return run.outputText.slice(0, 280);
   for (const item of lastOutput(run)) {
     if (typeof item === "string") return item.slice(0, 280);
     const o = (item ?? {}) as Record<string, unknown>;
@@ -34,10 +35,11 @@ export function outputText(run: Pick<Run, "steps">): string | null {
   return null;
 }
 
-/** A run is ok when it succeeded and none of its outputs leaked a missing value (#637). */
-export function runOk(run: Pick<Run, "status" | "steps">): boolean {
+/** A run is ok when it succeeded and none of its outputs leaked a missing value (#637); a recorded message is judged by itself. */
+export function runOk(run: Pick<Run, "status" | "steps"> & { outputText?: string }): boolean {
   const vals = (o: unknown) => (o && typeof o === "object" ? Object.values(o) : [o]);
-  return run.status === "success" && !lastOutput(run).some((o) => vals(o).some(leaked));
+  if (run.status !== "success") return false;
+  return run.outputText ? !leaked(run.outputText) : !lastOutput(run).some((o) => vals(o).some(leaked));
 }
 
 export async function watchSummary(db: Db, ws: string, now: Date): Promise<WatchSummary> {
@@ -49,10 +51,10 @@ export async function watchSummary(db: Db, ws: string, now: Date): Promise<Watch
   const [todays, recent, latest, workflows, wrongToday] = await Promise.all([
     runs.find({ ...own, startedAt: { $gte: today, $lte: now } }, { projection: { status: 1, steps: 1 } }).limit(5_000).toArray(),
     runs.find({ ...own, startedAt: { $lte: now } }).sort({ startedAt: -1 }).limit(5).toArray(),
-    runs.aggregate<{ _id: string; run: Pick<Run, "status" | "steps"> }>([
+    runs.aggregate<{ _id: string; run: Pick<Run, "status" | "steps" | "outputText"> }>([
       { $match: { ...own, startedAt: { $gte: week, $lte: now } } },
       { $sort: { startedAt: -1 } },
-      { $group: { _id: "$workflowId", run: { $first: { status: "$status", steps: "$steps" } } } },
+      { $group: { _id: "$workflowId", run: { $first: { status: "$status", steps: "$steps", outputText: "$outputText" } } } },
     ]).toArray(),
     c.workflows.find(own, { projection: { name: 1 } }).toArray(),
     c.failures.countDocuments({ ...own, occurredAt: { $gte: today, $lte: now } }),
