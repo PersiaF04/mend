@@ -23,8 +23,19 @@ Go to Project → Settings → Environment Variables and add these for Productio
 | `MEND_TRIGGER_TOKEN` | protects shipping a change, approvals and the demo routes |
 | `N8N_WEBHOOK_SECRET` | the n8n Error Trigger sends it in a header |
 | `MEND_PHONE_LINK_KEY` | optional; signs the phone-approve links `POST /api/approvals/phone` accepts (unset: closed) |
+| `MEND_SESSION_SECRET` | signs the session cookie; 32+ characters. Unset, every signed-in route (and the demo sign-in) answers 503 `auth_not_configured` |
+| `MEND_ENCRYPTION_KEY` | encrypts connection secrets (AES-256-GCM); 32 bytes of base64 |
+| `GITHUB_CLIENT_ID` | the GitHub OAuth app's client id; Sign in with GitHub shows only when both GitHub names are set |
+| `GITHUB_CLIENT_SECRET` | the GitHub OAuth app's client secret |
+| `MEND_PUBLIC_URL` | optional; the app's public origin (`https://<your-app>.vercel.app`), used in share and undo links and as the CORS origin |
 
 Generate each of the two tokens with `openssl rand -hex 32` and keep a copy in your password manager. Then redeploy (Deployments → ⋯ → Redeploy) so the functions pick them up.
+
+### Sign-in and secrets
+- **Session:** `MEND_SESSION_SECRET=$(openssl rand -hex 32)`. The cookie is httpOnly, signed with HMAC and `SameSite=Lax`. Rotating the secret signs everyone out.
+- **Connection secrets:** `MEND_ENCRYPTION_KEY=$(openssl rand -base64 32)`. To rotate, move the old key to `MEND_ENCRYPTION_KEYS_OLD` as `1:<old base64>`, set the new key and `MEND_ENCRYPTION_KEY_VERSION=2`, then redeploy. Old secrets still decrypt. Losing the key loses every saved connection secret.
+- **Sign in with GitHub:** in GitHub, go to Settings → Developer settings → OAuth Apps → New. Set the homepage to `https://<your-app>.vercel.app` and the callback to `https://<your-app>.vercel.app/api/auth/github/callback`. Paste the client id and secret into `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`. Until both are set, only the demo sign-in shows.
+- **Demo sign-in:** `POST /api/auth/demo` signs in to the seeded demo workspace for 8 hours, and seeds it on a fresh Atlas. `MEND_DEMO_SIGNIN=0` turns it off.
 
 ## 4. n8n Error Trigger → Mend
 In n8n cloud:
@@ -52,6 +63,7 @@ You can also do it in the dashboard: Deployments → pick a good one → ⋯ →
 
 ## Stage checklist
 - [ ] **URL:** `https://<your-app>.vercel.app` opens on the laptop, and `/readyz` returns `{"ok":true}`.
+- [ ] **Demo sign-in:** in a private window, open the URL and choose "Try the demo workspace". It should land signed in, with the seeded clients showing. If it shows 503 `auth_not_configured`, `MEND_SESSION_SECRET` is missing.
 - [ ] **Warm-up:** open the URL and `/api/impacts` once, 5 minutes before going on.
 - [ ] **QR page:** `/map` shows the QR. It encodes `https://<your-app>.vercel.app/s` (the "Ship the Stripe change" page). Scan it with a second phone on mobile data, not the venue wifi.
 - [ ] **Phone approve:** the Slack button opens `/approve?…`; `/a?…` is the short form. Approve once in rehearsal and check the record in `approvals`.
