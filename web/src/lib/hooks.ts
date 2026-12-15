@@ -23,7 +23,7 @@ const id = (path: string, v: string | undefined) => (v ? `${path}/${encodeURICom
 export const useMe = () => useApi<Me | null>("/api/me", null);
 export const useVersion = <T extends { version: string; sha: string }>(fixture: T) => useApi("/api/version", fixture);
 export const useWorkflows = (fixture: Workflow[]) => useApi("/api/workflows", fixture);
-export interface WatchRun { workflow: string; client: string; platform: string; at: string; outputText: string; ok: boolean }
+export interface WatchRun { workflow: string; client: string; platform: string; at: string; outputText: string | null; ok: boolean }
 /** /api/watch/summary (#705, lane O): what Mend checked today for this workspace. */
 export interface WatchSummary {
   runsCheckedToday: number;

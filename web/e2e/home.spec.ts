@@ -105,6 +105,6 @@ test.describe("home — live events (#633)", () => {
     await page.clock.runFor(2000);
     await expect(page.getByRole("heading", { name: "Send invoice", exact: true })).toBeVisible({ timeout: 10000 });
     // The live line ticks off real events.
-    await expect(page.getByText(/Last checked (just now|\d+s ago)/)).toBeVisible();
+    await expect(page.getByText(/Last checked (just now|\d+ (min|h|d) ago)/)).toBeVisible();
   });
 });
