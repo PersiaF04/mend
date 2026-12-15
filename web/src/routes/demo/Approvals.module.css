@@ -68,6 +68,15 @@
   display: grid;
   gap: 2px;
 }
+.rowLink {
+  color: var(--ink);
+  text-decoration: none;
+}
+.rowLink:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--thread);
+  text-decoration-thickness: 2px;
+}
 .rowText small {
   color: var(--ink-2);
   font-size: var(--fs-xs);
