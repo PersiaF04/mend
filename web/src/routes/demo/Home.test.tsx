@@ -48,7 +48,7 @@ describe("Home", () => {
     lastSource!.emit("flagged", impact("wf-bronte-zapier"));
     await waitFor(() => expect(screen.getByRole("heading", { name: /Order pings needs you/ })).toBeInTheDocument());
     expect(screen.queryByText("Order pings")).toBeInTheDocument();
-    expect(screen.getAllByRole("listitem")).toHaveLength(0);
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
   });
 
   it("morphs the message and settles the workflow after approve", async () => {
