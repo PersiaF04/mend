@@ -21,10 +21,25 @@ export function appName(env: NodeJS.ProcessEnv = process.env): string {
   return `mend-${env.VERCEL_ENV ?? "local"}-${(env.VERCEL_GIT_COMMIT_SHA ?? "dev").slice(0, 7)}`;
 }
 
+/**
+ * Pool sockets this instance opened and closed, logged once a minute under its appName (#780),
+ * so the Vercel logs show which deployment holds Atlas connections. Monitor sockets aren't counted.
+ */
+export function logConnections(c: Pick<MongoClient, "on">, name = appName(), log = console.log, everyMs = 60_000): () => void {
+  let created = 0;
+  let closed = 0;
+  c.on("connectionCreated", () => created++);
+  c.on("connectionClosed", () => closed++);
+  const timer = setInterval(() => log(`[mongo] ${name} connections created=${created} closed=${closed} open=${created - closed}`), everyMs);
+  timer.unref();
+  return () => clearInterval(timer);
+}
+
 /** attachDatabasePool lets idle pooled sockets close before Vercel suspends an instance. */
 function connectPooled(uri: string): Promise<MongoClient> {
   const c = new MongoClient(uri, { appName: appName(), maxPoolSize: 5, minPoolSize: 0, maxIdleTimeMS: 5_000, serverSelectionTimeoutMS: 5_000, monitorCommands: true });
   attachDatabasePool(c);
+  logConnections(c);
   return c.connect();
 }
 
