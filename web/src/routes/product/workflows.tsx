@@ -6,7 +6,6 @@ import { demoThreads, demoWatch } from "../../fixtures/demo.ts";
 import { RunThread } from "../../components/RunThread.tsx";
 import { WatchAside } from "../../components/product/WatchAside.tsx";
 import { PLATFORM } from "./clients.tsx";
-import listStyles from "./clients.module.css";
 import styles from "./workflows.module.css";
 
 const PLATFORMS: readonly Platform[] = ["n8n", "make", "zapier"];
@@ -54,35 +53,38 @@ const BROKEN: Record<string, { where: string; text: string; bad: string }> = {
 /** One automation; a broken one shows the message the team saw and the fix. */
 function Row({ w, risky, first, runs }: { w: Workflow; risky: boolean; first: boolean; runs?: WatchRun[] }) {
   const broken = BROKEN[w._id];
+  const mark = <span className={`${styles.mark} ${styles["pf_" + w.platform]}`}>{PLATFORM[w.platform]}</span>;
   if (!risky)
     return (
-      <li className={listStyles.auto}>
-        <span className={listStyles["mark_" + w.platform]}>{PLATFORM[w.platform]}</span>
-        <span className={listStyles.autoWhat}>{SAYS[w._id] ?? w.name}</span>
-        <span className={listStyles.autoMeta}>
-          {w.client} · Last ran {LAST_RAN[w._id] ?? "today"} · <b className={listStyles.heldTxt}>Healthy</b>
+      <li className={styles.row}>
+        {mark}
+        <span className={styles.what}>{SAYS[w._id] ?? w.name}</span>
+        <span className={styles.status}><span className={styles.gHeld} aria-hidden="true">✓</span> ran fine</span>
+        <span className={styles.meta}>
+          {w.client} · last ran {LAST_RAN[w._id] ?? "today"}
         </span>
-        <span className={listStyles.autoThread}><RunThread runs={runs ?? []} /></span>
+        <span className={styles.thread}><RunThread runs={runs ?? []} /></span>
       </li>
     );
   return (
-    <li className={listStyles.need}>
-      <p className={listStyles.needWhat}>
-        <span className={listStyles["mark_" + w.platform]}>{PLATFORM[w.platform]}</span>{" "}
-        <b>{SAYS[w._id] ?? w.name}</b> for {w.client} broke — it has sent this in {broken?.where ?? "its channel"} since Tuesday:
-      </p>
-      {broken && (
-        <div className={listStyles.msg} role="img" aria-label={`Message: ${broken.text}${broken.bad}`}>
-          <span className={listStyles.av} aria-hidden="true">{w.client[0]}</span>
-          <p className={listStyles.who}>{w.name} <small>Today 8:00 am</small></p>
-          <p className={listStyles.say}>{broken.text}<span className={listStyles.badTxt}>{broken.bad}</span></p>
-        </div>
-      )}
-      <div className={listStyles.actions}>
-        <Link className={listStyles.primary} {...(first ? { "data-primary": true } : {})} to="/approve">See the fix</Link>
-        <p className={listStyles.note}>Mend has already tested it on recorded runs.</p>
+    <li className={styles.need}>
+      <div className={styles.needHead}>
+        {mark}
+        <p className={styles.needWhat}>
+          <b>{SAYS[w._id] ?? w.name}</b> for {w.client} broke — it has sent this in {broken?.where ?? "its channel"} since Tuesday:
+        </p>
+        <span className={styles.status}><span className={styles.gTorn} aria-hidden="true">✗</span> broken</span>
       </div>
-      <div className={styles.needThread}><RunThread runs={runs ?? []} /></div>
+      {broken && (
+        <p className={styles.msg} role="img" aria-label={`Message in ${broken.where}: ${broken.text}${broken.bad}`}>
+          {broken.text}<b className={styles.badTxt}>{broken.bad}</b>
+        </p>
+      )}
+      <div className={styles.actions}>
+        <Link className={styles.primary} {...(first ? { "data-primary": true } : {})} to="/approve">See the fix</Link>
+        <p className={styles.note}>Mend has already tested it on recorded runs.</p>
+      </div>
+      <div className={styles.thread}><RunThread runs={runs ?? []} /></div>
     </li>
   );
 }
@@ -112,7 +114,7 @@ export function Workflows({ workflows = WORKFLOWS, atRisk = AT_RISK, example = t
     <section>
       <h1 className={styles.title}>Workflows</h1>
       <p className={styles.lede}>
-        The automations Mend watches for the team.{example ? <> <span className={listStyles.ex}>Example data</span></> : null}
+        The automations Mend watches for the team.{example ? <> <span className="ex">Example data</span></> : null}
       </p>
       <div className={styles.filters}>
         <label className={styles.filter}>
@@ -137,24 +139,41 @@ export function Workflows({ workflows = WORKFLOWS, atRisk = AT_RISK, example = t
             ))}
           </select>
         </label>
-        <label className={styles.toggle}>
-          <input type="checkbox" checked={riskOnly} onChange={(e) => set("risk", e.target.checked ? "1" : "")} />
-          Need fixing only
-        </label>
+        <div className={styles.segField}>
+          <span className={styles.filterName} id="wf-show">Show</span>
+          <div className={styles.seg} role="group" aria-labelledby="wf-show">
+            <button type="button" className={`${styles.segBtn} ${riskOnly ? "" : styles.segOn}`} aria-pressed={!riskOnly} onClick={() => set("risk", "")}>
+              All
+            </button>
+            <button type="button" className={`${styles.segBtn} ${riskOnly ? styles.segOn : ""}`} aria-pressed={riskOnly} onClick={() => set("risk", "1")}>
+              Need fixing
+            </button>
+          </div>
+        </div>
       </div>
       {rows.length === 0 ? (
         <p className={styles.empty}>No workflows match these filters.</p>
       ) : (
         <div className={styles.split}>
           <div>
-            {needing.length > 0 && <h2 className={listStyles.calmTitle}>Need fixing</h2>}
-            <ul className={listStyles.autos}>
-              {needing.map((w, i) => <Row key={w._id} w={w} risky first={i === 0} runs={threads[w._id]} />)}
-            </ul>
-            {calm.length > 0 && <h2 className={listStyles.calmTitle}>Ran fine</h2>}
-            <ul className={listStyles.autos}>
-              {calm.map((w) => <Row key={w._id} w={w} risky={false} first={false} runs={threads[w._id]} />)}
-            </ul>
+            {needing.length > 0 && <h2 className={styles.group}>Need fixing</h2>}
+            {needing.length > 0 && (
+              <ul className={styles.autos}>
+                {needing.map((w, i) => <Row key={w._id} w={w} risky first={i === 0} runs={threads[w._id]} />)}
+              </ul>
+            )}
+            {riskOnly ? (
+              <p className={styles.caughtUp}><span className={styles.gHeld} aria-hidden="true">✓</span> All caught up — everything else ran fine.</p>
+            ) : (
+              <>
+                {calm.length > 0 && <h2 className={styles.group}>Ran fine</h2>}
+                {calm.length > 0 && (
+                  <ul className={styles.autos}>
+                    {calm.map((w) => <Row key={w._id} w={w} risky={false} first={false} runs={threads[w._id]} />)}
+                  </ul>
+                )}
+              </>
+            )}
           </div>
           <WatchAside watch={watch} />
         </div>
