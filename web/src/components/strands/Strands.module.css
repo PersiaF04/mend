@@ -1,0 +1,6 @@
+/* The strands fill whatever box the page gives them (Signal: the hero's first screen). */
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
