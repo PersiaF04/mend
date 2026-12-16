@@ -11,7 +11,7 @@
 }
 .h1 {
   margin: 0;
-  font: 800 var(--fs-4xl)/1.05 var(--sans);
+  font: 700 var(--fs-4xl)/1.05 var(--sans);
   letter-spacing: -0.025em;
 }
 .lede {

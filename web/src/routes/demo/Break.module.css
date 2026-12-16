@@ -2,7 +2,7 @@
   padding-bottom: 48px;
 }
 .h1 {
-  font: 800 var(--fs-4xl)/1.06 var(--sans);
+  font: 700 var(--fs-4xl)/1.06 var(--sans);
   letter-spacing: -0.025em;
   text-wrap: balance;
   max-width: 24ch;

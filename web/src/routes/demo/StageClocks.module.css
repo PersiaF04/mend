@@ -12,11 +12,12 @@
   padding: 20px 24px;
   background: var(--surface);
   border-radius: var(--r3);
+  border: 1px solid var(--rule);
 }
 .slotName {
   margin: 0;
   color: var(--ink-2);
-  font: 500 var(--fs-xs)/1.4 var(--sans);
+  font: 500 var(--fs-xs)/1.4 var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }

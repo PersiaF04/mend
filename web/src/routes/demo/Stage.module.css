@@ -39,11 +39,12 @@
   padding: 20px 24px;
   background: var(--surface);
   border-radius: var(--r3);
+  border: 1px solid var(--rule);
 }
 .msgLabel {
   margin: 0;
   color: var(--ink-2);
-  font: 500 var(--fs-xs)/1.4 var(--sans);
+  font: 500 var(--fs-xs)/1.4 var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -123,9 +124,16 @@
    back row reads. Layout lock: the same elements stay mounted; only text and
    colour change, so nothing jumps. */
 .heroWrap { grid-column: 1 / -1; display: grid; gap: 8px; }
+/* #945 — the thin strand strip above the hero word: the same canvas the
+   landing runs, mood-driven by the stage's own beat. */
+.strands {
+  width: 100%;
+  height: 56px;
+  display: block;
+}
 .hero {
   margin: 0;
-  font: 800 var(--fs-hero)/1.05 var(--sans);
+  font: 700 var(--fs-hero)/1.05 var(--sans);
   letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
   min-height: 1.05em;
