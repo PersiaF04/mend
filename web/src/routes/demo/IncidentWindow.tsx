@@ -3,8 +3,9 @@ import { demoImpacts, demoFix, demoProof, demoWorkflows } from "../../fixtures/d
 import styles from "./IncidentWindow.module.css";
 
 /** The floating Mend window over the strands (#943, DESIGN.md): the real fixture incident —
- *  what n8n reported vs what the client got, the cause diff, the 50/50 proof and Approve. */
-export function IncidentWindow() {
+ *  what n8n reported vs what the client got, the cause diff, the 50/50 proof and Approve.
+ *  `fixed` swaps the pill to "Fixed · approved" once the live demo is approved. */
+export function IncidentWindow({ fixed = false }: { fixed?: boolean }) {
   const incident = demoImpacts[0]!;
   const workflow = demoWorkflows.find((w) => w._id === incident.workflowId)!;
   const patch = demoFix.patches[0]!;
@@ -13,7 +14,9 @@ export function IncidentWindow() {
       <div className={styles.top}>
         <span className={styles.dots}><i /><i /><i /></span>
         <span className={styles.crumb}>{workflow.client} <b>/</b> {workflow.name} <b>/</b> {incident.severity} impact</span>
-        <span className={styles.pill}>Broken since {new Date(incident.detectedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
+        <span className={`${styles.pill} ${fixed ? styles.pillFixed : ""}`}>
+          {fixed ? "Fixed · approved" : `Broken since ${new Date(incident.detectedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`}
+        </span>
       </div>
       <div className={styles.body}>
         <nav className={styles.side} aria-label="Workflows">

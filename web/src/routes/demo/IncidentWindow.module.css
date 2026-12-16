@@ -12,6 +12,7 @@
 .pill, .sideH, .side span em, .lbl, .proof p {
   font: 500 var(--fs-xs)/1.5 var(--mono); color: var(--ink-2); margin: 0; }
 .pill { margin-left: auto; padding: 4px 10px; border-radius: 50%; background: var(--torn-bg); color: var(--torn); }
+.pillFixed { background: var(--held-bg); color: var(--held); }
 
 .body { display: grid; grid-template-columns: 15rem 1fr; }
 .side { border-right: 1px solid var(--rule); padding: 16px 8px; display: flex; flex-direction: column; gap: 2px;
