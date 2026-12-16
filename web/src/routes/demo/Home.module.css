@@ -24,16 +24,49 @@
   gap: 32px;
   min-width: 0;
 }
+/* Signal: section heads are mono meta labels, not display type. */
 .section {
-  font: 600 var(--fs-sm)/1 var(--sans);
+  font: 500 var(--fs-xs)/1 var(--mono);
   color: var(--ink-2);
   margin-bottom: 12px;
 }
+/* White surface, a hairline and the left 2px torn edge — no tinted panel. */
 .need {
   background: var(--surface);
+  border: 1px solid var(--rule);
   border-radius: var(--r2);
   padding: 24px;
-  box-shadow: inset 4px 0 0 var(--torn);
+  box-shadow: inset 2px 0 0 var(--torn-edge);
+}
+/* Status is a glyph and a word, never colour alone; the status pill is the
+   one tinted element Signal allows. */
+.needMeta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0 0;
+}
+.statusPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 600 var(--fs-xs)/1 var(--mono);
+  padding: 3px 8px;
+  border-radius: var(--r1);
+}
+.statusTorn {
+  color: var(--torn);
+  background: var(--torn-bg);
+  box-shadow: inset 0 -2px 0 var(--torn-edge);
+}
+.statusHeld {
+  color: var(--held);
+  background: var(--held-bg);
+  box-shadow: inset 0 -2px 0 var(--held-edge);
+}
+.needId {
+  font: 400 var(--fs-xs)/1 var(--mono);
+  color: var(--ink-2);
 }
 .title {
   font: 800 var(--fs-2xl)/1.2 var(--sans);
@@ -64,6 +97,7 @@
 
 .meta {
   font: 400 var(--fs-sm)/1.4 var(--sans);
+  font-variant-numeric: tabular-nums;
   color: var(--ink-2);
   margin: 0 0 24px;
 }
@@ -114,6 +148,17 @@
 }
 .live.on .liveDot {
   background: var(--held);
+  animation: dotPulse var(--dur-pulse) var(--ease-out) infinite;
+}
+/* The dot pulses only while the stream is live — a paused feed stays still. */
+@keyframes dotPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
 }
 
 /* A break lands: the card slides up into place. */
@@ -141,6 +186,18 @@
   animation: pulse var(--dur-pulse) var(--ease-out) 1;
 }
 
+/* Counts tick to their new value instead of jumping — the keyed <b> remounts
+   and replays this (no dependency). */
+@keyframes tick {
+  from {
+    opacity: 0.35;
+  }
+}
+.num {
+  font-variant-numeric: tabular-nums;
+  animation: tick var(--dur-count) var(--ease-out);
+}
+
 /* Approve morphs the broken message into the fixed one (bad → good). */
 :global(.msg .say) span {
   transition: background var(--dur-morph) var(--ease-out), box-shadow var(--dur-morph) var(--ease-out);
@@ -149,8 +206,11 @@
 @media (prefers-reduced-motion: reduce) {
   .land,
   .pulse,
+  .num,
+  .live.on .liveDot,
   :global(.msg .say) span {
     transition: none;
+    animation: none;
   }
 }
 
@@ -178,6 +238,7 @@
 /* The live rail on the right of the 8/4 split: runs arriving over SSE, newest on top. */
 .rail {
   background: var(--surface);
+  border: 1px solid var(--rule);
   border-radius: var(--r3);
   padding: 18px 18px 14px;
   min-width: 0;
@@ -226,7 +287,7 @@
 }
 /* A torn run rips the rail's left edge — shape, not only colour. */
 .railRunTorn {
-  box-shadow: inset 4px 0 0 var(--torn);
+  box-shadow: inset 2px 0 0 var(--torn-edge);
 }
 /* The platform's mark — the Map/FlowCanvas chip, sized for the rail. */
 .railPlatform {
@@ -258,6 +319,8 @@
 }
 .railRunMeta {
   grid-column: 2;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
   color: var(--ink-2);
   display: flex;
   align-items: baseline;
@@ -293,15 +356,15 @@
   border: 0;
 }
 
-/* A run arriving live slides in from the right, 180ms ease-out. */
+/* A run arriving live slides down into the top of the rail, --dur-row ease-out. */
 @keyframes railIn {
   from {
     opacity: 0;
-    transform: translateX(10px);
+    transform: translateY(-6px);
   }
 }
 .fresh {
-  animation: railIn 180ms var(--ease-out) backwards;
+  animation: railIn var(--dur-row) var(--ease-out) backwards;
 }
 
 /* Recent activity grouped by automation — plain rows until RunThread (#809) lands. */
@@ -317,6 +380,8 @@
   color: var(--ink);
 }
 .groupClient {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
   font-size: var(--fs-xs);
   color: var(--ink-2);
   white-space: nowrap;
@@ -327,7 +392,6 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
 }
 
 /* Recent runs — each a small message chip with its real Slack text. */
@@ -343,15 +407,19 @@
   flex-direction: column;
   gap: 6px;
 }
-/* Phone: message text wraps; workflow + time sit on their own line. Nothing clips. */
+/* Phone: message text wraps; workflow + time sit on their own line. Nothing clips.
+   Signal rows are hairline-separated, not sunk chips. */
 .run {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  background: var(--sunk);
-  border-radius: var(--r2);
-  padding: 8px 14px;
+  border-top: 1px solid var(--rule);
+  padding: 9px 2px;
   font-size: var(--fs-xs);
+}
+.run:first-child {
+  border-top: 0;
+  padding-top: 0;
 }
 .runText {
   color: var(--ink);
@@ -363,6 +431,8 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 10px;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
 }
 .runMeta {
   color: var(--ink-2);
@@ -379,11 +449,39 @@
 /* The collapsed healthy line replaces the per-workflow rows. */
 .calmLine {
   font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
   color: var(--ink-2);
 }
 .calmLine b {
   color: var(--held);
   font-weight: 600;
+}
+/* #827 — the healthy automations by name, each with a small tick; wrapped at
+   calm density rather than a bare count. */
+.okList {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+.okItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  color: var(--ink);
+}
+.tick {
+  color: var(--held);
+  font-weight: 700;
+}
+/* #824 — the empty rail says what will appear here. */
+.railHint {
+  margin: 4px 0 0;
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
 }
 
 /* Nothing broken: the Needs-you column is one quiet line. */
