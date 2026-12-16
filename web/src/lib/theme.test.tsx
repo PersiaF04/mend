@@ -19,10 +19,10 @@ describe("useTheme", () => {
     expect(document.documentElement.dataset.theme).toBe("light");
   });
 
-  it("defaults dark when the system has no light preference", () => {
+  it("defaults light when nothing is saved (Signal is light-first)", () => {
     prefers(false);
     const { result } = renderHook(() => useTheme());
-    expect(result.current[0]).toBe("dark");
+    expect(result.current[0]).toBe("light");
   });
 
   it("saves the choice and it beats the system next mount", () => {

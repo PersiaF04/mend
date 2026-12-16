@@ -3,11 +3,10 @@ import { useCallback, useEffect, useState } from "react";
 export type Theme = "dark" | "light";
 const KEY = "mend-theme";
 
-const system = (): Theme =>
-  typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark";
+const system = (): Theme => "light";
 
-/** #469: the colour scheme. Saved choice wins over the system preference; the
- *  tokens in styles/tokens.css do the actual re-skinning. */
+/** #469: the colour scheme. Saved choice wins; the default is light (Signal).
+ *  The tokens in styles/tokens.css do the actual re-skinning. */
 export function useTheme(): [Theme, (t: Theme) => void] {
   const [theme, setTheme] = useState<Theme>(() =>
     typeof localStorage !== "undefined" && localStorage.getItem(KEY) ? (localStorage.getItem(KEY) as Theme) : system());

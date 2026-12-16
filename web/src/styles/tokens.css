@@ -2,43 +2,43 @@
    colours, sizes or rounds comes from these vars; the stylelint token rule
    refuses raw colour/size/radius values. */
 :root {
-  --ground: oklch(16% 0.008 250); --surface: oklch(20% 0.008 250); --sunk: oklch(12.5% 0.008 250); --scrim: oklch(12% 0.008 250 / .6);
-  --ink: oklch(97% 0.005 250); --ink-2: oklch(72% 0.01 250); --rule: oklch(29% 0.008 250);
-  --thread: oklch(85% 0.15 82); --on-thread: oklch(22% 0.02 250);
-  --torn: oklch(66% 0.2 25); --held: oklch(72% 0.17 150);
-  --torn-bg: oklch(66% 0.2 25 / .18); --held-bg: oklch(72% 0.17 150 / .18);
-  --torn-edge: oklch(58% 0.18 25); --held-edge: oklch(60% 0.15 150);
-  --warn: oklch(72% 0.15 75); --warn-bg: oklch(72% 0.15 75 / .18); --warn-edge: oklch(58% 0.13 75);
-  --sky: oklch(70% 0.13 235); --sky-bg: oklch(70% 0.13 235 / .18); --sky-edge: oklch(56% 0.11 235);
-  --paper-tint: oklch(92% 0.012 250);
-  --paper: oklch(98.5% 0.004 250); --paper-ink: oklch(20% 0.008 250); --paper-ink-2: oklch(38% 0.008 250);
-  --focus: oklch(85% 0.12 82);
+  --ground: oklch(97.4% .014 278); --surface: oklch(100% 0 0); --sunk: oklch(95% .012 278); --scrim: oklch(19% .03 268 / .45);
+  --ink: oklch(19% .03 268); --ink-2: oklch(46% .04 262); --rule: oklch(91% .01 262);
+  --thread: oklch(50% .25 275); --on-thread: oklch(100% 0 0);
+  --torn: oklch(57% .23 8); --held: oklch(58% .15 158);
+  --torn-bg: oklch(95% .04 8); --held-bg: oklch(94% .05 158);
+  --torn-edge: oklch(44% .18 8); --held-edge: oklch(42% .12 158);
+  --warn: oklch(58% .15 75); --warn-bg: oklch(95% .06 75); --warn-edge: oklch(45% .13 75);
+  --sky: oklch(55% .13 235); --sky-bg: oklch(95% .03 235); --sky-edge: oklch(44% .11 235);
+  --paper-tint: oklch(96% .01 270);
+  --paper: oklch(100% 0 0); --paper-ink: oklch(19% .03 268); --paper-ink-2: oklch(46% .04 262);
+  --focus: oklch(50% .25 275);
   /* platform marks (#603) — each brand said once, never reused for meaning */
   --pf-n8n: oklch(72% 0.19 15); --pf-make: oklch(66% 0.24 300); --pf-zapier: oklch(72% 0.19 50);
-  --r1: 2px; --r2: 4px; --r3: 6px;
+  --r1: 6px; --r2: 8px; --r3: 12px;
   /* type scale — the sizes the design uses, as tokens (the stylelint rule
      only allows these in font-size) */
   --fs-xs: 14px; --fs-sm: 16px; --fs-md: 18px; --fs-lg: 20px;
   --fs-hero: 92px;
   --fs-2xl: 24px; --fs-3xl: 32px; --fs-4xl: 48px; --fs-5xl: 56px;
-  --dur-press: 140ms; --dur-hover: 160ms; --dur-land: 420ms; --dur-pulse: 900ms; --dur-morph: 600ms; --ease-out: cubic-bezier(.2, .8, .2, 1);
-  --dur-route: 180ms; --dur-row: 200ms; --dur-count: 300ms;
-  --sans: "Instrument Sans Variable", "Instrument Sans Variable fallback", system-ui, sans-serif;
-  --mono: "IBM Plex Mono", "IBM Plex Mono fallback", ui-monospace, Consolas, monospace;
+  --dur-press: 140ms; --dur-hover: 160ms; --dur-land: 420ms; --dur-pulse: 900ms; --dur-morph: 600ms; --ease-out: cubic-bezier(.2, .7, .2, 1);
+  --dur-route: 240ms; --dur-row: 200ms; --dur-count: 300ms;
+  --sans: "Inter Tight Variable", "Inter Tight Variable fallback", system-ui, sans-serif;
+  --mono: "JetBrains Mono", "JetBrains Mono fallback", ui-monospace, Consolas, monospace;
 }
 
-/* #469 — the light scheme: same tokens, re-valued. Pages never carry raw
-   colours, so flipping data-theme re-skins everything at once. */
-[data-theme="light"] {
-  --ground: oklch(97% 0.005 250); --surface: oklch(100% 0 0); --sunk: oklch(93% 0.008 250); --scrim: oklch(12% 0.008 250 / .45);
-  --ink: oklch(20% 0.008 250); --ink-2: oklch(38% 0.01 250); --rule: oklch(87% 0.005 250);
-  --thread: oklch(78% 0.15 82); --on-thread: oklch(22% 0.02 250);
-  --torn: oklch(48% 0.18 25); --held: oklch(44% 0.14 150);
-  --torn-bg: oklch(66% 0.2 25 / .14); --held-bg: oklch(72% 0.17 150 / .2);
-  --torn-edge: oklch(44% 0.16 25); --held-edge: oklch(40% 0.13 150);
-  --warn: oklch(48% 0.14 75); --warn-bg: oklch(72% 0.15 75 / .25); --warn-edge: oklch(44% 0.12 75);
-  --sky: oklch(46% 0.12 235); --sky-bg: oklch(70% 0.13 235 / .25); --sky-edge: oklch(42% 0.11 235);
-  --paper-tint: oklch(93% 0.01 250);
-  --paper: oklch(99.5% 0.004 250); --paper-ink: oklch(20% 0.008 250); --paper-ink-2: oklch(38% 0.008 250);
-  --focus: oklch(50% 0.15 82);
+/* #469 — the dark scheme: same tokens, re-valued. Signal is light-first; this
+   stays for the saved-choice theme toggle. */
+[data-theme="dark"] {
+  --ground: oklch(16% .012 278); --surface: oklch(20% .012 278); --sunk: oklch(12.5% .01 278); --scrim: oklch(12% .01 278 / .6);
+  --ink: oklch(97% .008 268); --ink-2: oklch(74% .02 262); --rule: oklch(29% .012 278);
+  --thread: oklch(68% .2 275); --on-thread: oklch(19% .03 268);
+  --torn: oklch(66% .2 8); --held: oklch(70% .16 158);
+  --torn-bg: oklch(66% .2 8 / .18); --held-bg: oklch(70% .16 158 / .18);
+  --torn-edge: oklch(74% .2 8); --held-edge: oklch(78% .16 158);
+  --warn: oklch(72% .15 75); --warn-bg: oklch(72% .15 75 / .18); --warn-edge: oklch(80% .15 75);
+  --sky: oklch(70% .13 235); --sky-bg: oklch(70% .13 235 / .18); --sky-edge: oklch(78% .12 235);
+  --paper-tint: oklch(24% .012 278);
+  --paper: oklch(98.5% .004 262); --paper-ink: oklch(19% .03 268); --paper-ink-2: oklch(46% .04 262);
+  --focus: oklch(72% .18 275);
 }
