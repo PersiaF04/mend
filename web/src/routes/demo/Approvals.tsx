@@ -142,43 +142,57 @@ export function Approvals() {
 
       <h2 className={styles.h2}>Waiting on you {example && <span className="ex">Example data</span>}</h2>
       {waiting.length === 0 && <p className={styles.empty}>Nothing waiting — the queue is clear.</p>}
-      {waiting.map((p) => (
-        <div className={styles.card} key={p.proofId}>
-          <p className={styles.who}>
-            {p.client} · {p.workflow}
-          </p>
-          <p className={styles.summary}>{p.summary}</p>
-          <p className={styles.proof}>
-            Tested on recorded runs: <b>{p.passed}/{p.runs} come out right.</b>
-          </p>
-          {/* Viewers see the queue; only engineer+ decides (#259). */}
-          <RequireRole min="engineer">
-            <div className={styles.actions}>
-              <button className="btn primary" type="button" disabled={busy === p.proofId} onClick={() => decide(p, true)}>
-                {busy === p.proofId ? "Sending…" : "Approve"}
-              </button>
-              <button className="btn ghost" type="button" disabled={busy === p.proofId} onClick={() => decide(p, false)}>
-                Reject
-              </button>
-            </div>
-          </RequireRole>
-        </div>
-      ))}
+      <ul className={styles.queue}>
+        {waiting.map((p, i) => (
+          <li className={styles.card} key={p.proofId}>
+            <p className={styles.pid}>{p.proofId}</p>
+            <p className={styles.who}>
+              {p.client} · {p.workflow}
+            </p>
+            <p className={styles.summary}>{p.summary}</p>
+            <p className={styles.proof}>
+              Tested on recorded runs: <b>{p.passed}/{p.runs} come out right.</b>
+            </p>
+            {/* Viewers see the queue; only engineer+ decides (#259). The queue's
+                top Approve is the screen's one primary; the rest stay ghost. */}
+            <RequireRole min="engineer">
+              <div className={styles.actions}>
+                <button
+                  className={i === 0 ? "btn primary" : "btn ghost"}
+                  {...(i === 0 ? { "data-primary": true } : {})}
+                  type="button"
+                  disabled={busy === p.proofId}
+                  onClick={() => decide(p, true)}
+                >
+                  {busy === p.proofId ? "Sending…" : "Approve"}
+                </button>
+                <button className="btn ghost" type="button" disabled={busy === p.proofId} onClick={() => decide(p, false)}>
+                  Reject
+                </button>
+              </div>
+            </RequireRole>
+          </li>
+        ))}
+      </ul>
 
       <h2 className={styles.h2}>Decided {approvalsState === "fixture" && <span className="ex">Example data</span>}</h2>
-      {approvals.map((a) => (
-        <div className={styles.row} key={a._id}>
-          <span className={a.decision === "approved" ? styles.ok : styles.no} aria-hidden="true">
-            {a.decision === "approved" ? "✓" : "✕"}
-          </span>
-          <span className={styles.rowText}>
-            <Link className={styles.rowLink} to={`/approve?proof=${encodeURIComponent(a.proofId)}`}>
-              <b>{labelOf(a)}</b>
-            </Link>
-            <small>{decided(a)}</small>
-          </span>
-        </div>
-      ))}
+      <ul className={styles.decided}>
+        {approvals.map((a) => (
+          <li className={styles.row} key={a._id}>
+            <span className={a.decision === "approved" ? styles.ok : styles.no} aria-hidden="true">
+              {a.decision === "approved" ? "✓" : "✗"}
+            </span>
+            <span className={styles.rowText}>
+              <Link className={styles.rowLink} to={`/approve?proof=${encodeURIComponent(a.proofId)}`}>
+                <b>{labelOf(a)}</b>
+              </Link>
+              <small>
+                <code className={styles.pid}>{a.proofId}</code> · {decided(a)}
+              </small>
+            </span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
