@@ -3,8 +3,9 @@ import { relativeTime } from "../../lib/time.ts";
 import type { WatchSummary } from "../../lib/hooks.ts";
 import styles from "./WatchAside.module.css";
 
-/** #809: the right rail of the 8/4 product split — what Mend checked today and
- * the live Atlas write rail. Real numbers only; a wait says so. */
+/** #809 + #941: the right rail of the 8/4 product split — what Mend checked
+ * today, then the live Atlas write rail. Real numbers only; while the first
+ * summary is on its way the section keeps its shape with quiet bars (#886). */
 export function WatchAside({ watch }: { watch: WatchSummary | null }) {
   return (
     <div className={styles.aside}>
@@ -12,15 +13,25 @@ export function WatchAside({ watch }: { watch: WatchSummary | null }) {
         <h2 className={styles.todayTitle}>Today</h2>
         {watch ? (
           <p className={styles.todaySum}>
-            {watch.runsCheckedToday} runs checked · {watch.outputsCheckedToday} outputs read ·{" "}
-            {watch.wrongToday ? <b className={styles.wrong}>{watch.wrongToday} wrong</b> : "nothing wrong"}
-            {watch.lastCheckedAt ? ` · last ${relativeTime(watch.lastCheckedAt)}` : ""}
+            <b>{watch.runsCheckedToday}</b> runs checked · <b>{watch.outputsCheckedToday}</b> outputs read ·{" "}
+            {watch.wrongToday ? <b className={styles.wrong}>{watch.wrongToday} wrong</b> : "nothing wrong"} · last checked{" "}
+            {watch.lastCheckedAt ? relativeTime(watch.lastCheckedAt) : "just now"}
           </p>
         ) : (
-          <p className={styles.todaySum}>Waiting for the first check…</p>
+          <div className={styles.calm} role="status">
+            <span className={styles.sr}>Waiting for the first check.</span>
+            <div className={styles.calmBars} aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </div>
+          </div>
         )}
       </section>
-      <EventRail />
+      <div className={styles.rail}>
+        <EventRail />
+        <p className={styles.railEmpty}>The first Atlas write will land here, live.</p>
+      </div>
     </div>
   );
 }
