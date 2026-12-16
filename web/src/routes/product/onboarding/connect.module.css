@@ -4,12 +4,12 @@
 }
 
 .step {
-  font: 600 var(--fs-sm)/1 var(--sans);
+  font: 600 var(--fs-sm)/1 var(--mono);
   color: var(--thread);
 }
 
 .title {
-  font: 800 var(--fs-3xl)/1.1 var(--sans);
+  font: 700 var(--fs-3xl)/1.1 var(--sans);
   letter-spacing: -0.025em;
   margin-top: 8px;
 }
@@ -51,7 +51,7 @@
   border-radius: var(--r2);
   display: grid;
   place-items: center;
-  font: 800 var(--fs-sm)/1 var(--sans);
+  font: 700 var(--fs-sm)/1 var(--sans);
   letter-spacing: -0.02em;
 }
 .mark_n8n {
@@ -125,12 +125,12 @@
 }
 
 .label {
-  font: 600 var(--fs-xs)/1.2 var(--sans);
+  font: 600 var(--fs-xs)/1.2 var(--mono);
   color: var(--ink-2);
 }
 
 .input {
-  background: var(--sunk);
+  background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--rule);
   border-radius: var(--r1);
@@ -194,7 +194,7 @@
 }
 
 .primary {
-  font: 800 var(--fs-md)/1 var(--sans);
+  font: 700 var(--fs-md)/1 var(--sans);
   background: var(--thread);
   color: var(--on-thread);
   border: 0;
