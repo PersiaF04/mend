@@ -6,6 +6,7 @@ import { demoImpacts, demoWatch, demoWorkflows } from "../../fixtures/demo.ts";
 import { useImpacts, useMe, useWatchSummary, useWorkflows } from "../../lib/hooks.ts";
 import { useEvents, type StageEvent } from "../../lib/useEvents.ts";
 import { relativeTime } from "../../lib/time.ts";
+import { RunThread } from "../../components/RunThread.tsx";
 import styles from "./Home.module.css";
 
 const runKey = (r: WatchRun) => `${r.workflow}|${r.at}`;
@@ -107,7 +108,10 @@ export function Home() {
   // Runs only render when they carry real message text (#723, lane P fills outputText).
   const allRuns = watch.recent.filter((r) => r.outputText != null);
   const railRuns = allRuns.slice(0, 8);
-  // Grouped by automation, newest group first — the threads RunThread (#809) will own.
+  // Grouped by automation, newest group first — #825 draws each group as a
+  // RunThread. Live, the summary's threads field (#815, keyed by workflow id)
+  // is the fuller line; the fixture threads from the runs recent already lists
+  // (demoThreads is keyed to the /clients world's ids, not this page's).
   const groups = useMemo(() => {
     const m = new Map<string, WatchRun[]>();
     for (const r of allRuns) {
@@ -115,8 +119,12 @@ export function Home() {
       list.push(r);
       m.set(r.workflow, list);
     }
-    return [...m.entries()];
-  }, [watch.recent]);
+    return [...m.entries()].map(([name, runs]) => {
+      const w = workflows.find((w) => w.name === name && w.client === runs[0].client);
+      const thread = w ? watch.threads?.[w._id] : undefined;
+      return { name, client: runs[0].client, runs: thread?.length ? thread : runs };
+    });
+  }, [watch.recent, watch.threads, workflows]);
   const seen = useRef<Set<string> | null>(null);
   if (seen.current === null) seen.current = new Set(allRuns.map(runKey));
   const fresh = new Set(allRuns.map(runKey).filter((k) => !seen.current!.has(k)));
@@ -126,6 +134,10 @@ export function Home() {
   });
   const shown = morphing ?? (open.length ? card(open[0], false) : null);
   const brokeMore = open.length - 1;
+  // #826 — the queue behind the lead card names the next few needing you.
+  const queue = open.slice(1).map((id) => card(id, false).workflow);
+  const queueShown = queue.slice(0, 3);
+  const queueRest = queue.length - queueShown.length;
   // The "ran fine" count excludes the one that needs you — and only shows while
   // something does; "Everything ran fine" already covers the all-clear.
   const others = workflows.length - (shown ? 1 : 0);
@@ -197,29 +209,35 @@ export function Home() {
               </div>
             </article>
           ) : (
-            <p className={styles.quiet}>Nothing needs you · Mend read the last <b>{watch.outputsCheckedToday}</b> messages.</p>
+            <p className={styles.quiet}>
+              Nothing needs you · Mend read the last <b>{watch.outputsCheckedToday}</b>{" "}
+              {watch.outputsCheckedToday === 1 ? "message" : "messages"} · Last checked {checked} ·{" "}
+              <Link className="textlink" to="/activity">See all activity</Link>
+            </p>
+          )}
+          {brokeMore > 0 && (
+            <p className={styles.queue}>
+              {brokeMore === 1 ? "1 more needs you: " : `${brokeMore} more need you: `}
+              {queueShown.map((w, i) => (
+                <span key={w._id}>
+                  {i > 0 ? ", " : ""}
+                  <Link className="textlink" to="/workflows">{w.name}</Link>
+                </span>
+              ))}
+              {queueRest > 0 ? ` +${queueRest} more` : ""}
+            </p>
           )}
         </section>
         {groups.length > 0 && (
           <section className={styles.recent} aria-labelledby="rec-t">
             <h2 className={styles.section} id="rec-t">Recent activity</h2>
-            {groups.map(([wf, wr]) => (
-              <div key={wf}>
+            {groups.map((g) => (
+              <div key={g.name}>
                 <p className={styles.groupHead}>
-                  <span className={styles.groupName}>{wf}</span>
-                  <span className={styles.groupClient}>{wr[0].client}</span>
+                  <span className={styles.groupName}>{g.name}</span>
+                  <span className={styles.groupClient}>{g.client}</span>
                 </p>
-                <ul className={styles.groupRuns}>
-                  {wr.map((r) => (
-                    <li key={runKey(r)} className={`${styles.run} ${r.ok ? "" : styles.runBad}`}>
-                      <span className={styles.runText}>{r.outputText}</span>
-                      <span className={styles.runFoot}>
-                        <span className={styles.runMeta}>{relativeTime(r.at, now)}</span>
-                        <span className={styles.runOk}>{r.ok ? "output checked ✓" : "wrong ✗"}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                <RunThread runs={g.runs} example={watchExample} />
               </div>
             ))}
           </section>
