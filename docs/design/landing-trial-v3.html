@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mend: every run, read</title>
+<meta name="design-concept" content="Signal. The page behaves like a live feed of thousands of automation runs, because Mend watches every one: the strands flow clean until a vendor change kinks a band of them red, and they come back aligned in green after the fix.">
+<meta name="design-signature" content="A canvas of 90 flowing run-strands sweeping across the first screen: one band turns red where the Stripe change hits and re-aligns green after the stitch; the real incident window floats over it.">
+<meta name="design-references" content="stripe-2026, linear-2026, ramp-2026">
+<meta name="design-assets" content="Real Mend demo data: Stripe 2025-03-31.basil change, Acme Gym renewal alert, 50-run proof; fixtures/*.json">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ground:oklch(97.4% .014 278);--ink:oklch(19% .03 268);--ink-2:oklch(46% .04 262);--rule:oklch(91% .01 262);--act:oklch(50% .25 275);--act-h:oklch(44% .25 275);
+--ok:oklch(58% .15 158);--bad:oklch(57% .23 8);--card:#fff;--sans:"Inter Tight",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;--ease:cubic-bezier(.2,.7,.2,1)}
+*{box-sizing:border-box;margin:0}body{background:var(--ground);color:var(--ink);font:400 1.0625rem/1.5 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}:focus-visible{outline:2px solid var(--act);outline-offset:3px}
+header{position:relative;z-index:3;max-width:78rem;margin:0 auto;padding:20px 24px;display:flex;align-items:center;gap:40px}
+.logo{font:700 1.375rem/1 var(--sans);letter-spacing:-.04em}nav{display:flex;gap:28px;font:500 .9375rem var(--sans);color:var(--ink-2)}nav a:hover{color:var(--ink)}
+.r{margin-left:auto;display:flex;gap:12px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border-radius:8px;background:var(--act);color:#fff;font:600 .9375rem var(--sans);border:0;cursor:pointer;transition:background .16s,transform .14s var(--ease)}.btn:hover{background:var(--act-h)}.btn:active{transform:scale(.97)}
+.btn.g{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--rule)}.btn.g:hover{box-shadow:inset 0 0 0 1px var(--ink-2)}
+#flow{position:absolute;top:0;right:0;width:100%;height:760px;z-index:0}
+.hero{position:relative;max-width:78rem;margin:0 auto;padding:96px 24px 0;z-index:2}
+.live{font:500 .875rem var(--mono);color:var(--ink-2)}.live b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+h1{margin-top:20px;font:600 clamp(2.75rem,1.4rem + 4.6vw,5.25rem)/1.0 var(--sans);letter-spacing:-.045em;max-width:15ch}
+h1 span{color:inherit}
+.lede{margin-top:24px;font-size:1.25rem;color:var(--ink-2);max-width:34rem}
+.ctas{margin-top:32px;display:flex;gap:12px;flex-wrap:wrap}
+.stage{position:relative;z-index:2;max-width:78rem;margin:72px auto 0;padding:0 24px 96px}
+.logos{max-width:78rem;margin:0 auto;padding:28px 24px;border-top:1px solid var(--rule);display:flex;gap:48px;align-items:center;font:600 1.0625rem var(--sans);color:var(--ink-2);flex-wrap:wrap}
+.logos small{font:400 .8125rem var(--mono);margin-right:8px}
+/* window */
+.win{background:var(--card);border-radius:12px;box-shadow:0 1px 0 var(--rule),0 30px 80px -20px oklch(30% .08 270 / .28),0 0 0 1px oklch(90% .01 262);overflow:hidden;animation:rise .9s .2s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(40px) scale(.98)}}
+.win-top{display:flex;align-items:center;gap:16px;padding:12px 16px;border-bottom:1px solid var(--rule);font:500 .8125rem var(--sans);color:var(--ink-2)}
+.dots{display:flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;background:var(--rule)}
+.crumb b{color:var(--rule);margin:0 4px}.pill{margin-left:auto;font:500 .75rem var(--mono);padding:4px 10px;border-radius:999px}
+.pill.bad{background:oklch(95% .04 8);color:var(--bad)}
+.win-body{display:grid;grid-template-columns:15rem 1fr}
+.side{border-right:1px solid var(--rule);padding:16px 8px;display:flex;flex-direction:column;gap:2px;font-size:.875rem}
+.side .h{font:500 .75rem var(--mono);color:var(--ink-2);padding:4px 12px 8px}
+.side a{padding:8px 12px;border-radius:6px;display:flex;justify-content:space-between;color:var(--ink-2)}.side a em{font:400 .75rem var(--mono);font-style:normal}
+.side a.on{background:oklch(96% .01 270);color:var(--ink);font-weight:500}
+.main{padding:28px 32px;display:grid;gap:24px}
+.cmp{display:grid;grid-template-columns:1fr 1.4fr;gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.cmp>div{background:#fff;padding:20px}
+.lbl{font:500 .75rem var(--mono);color:var(--ink-2)}.big{margin-top:8px;font:600 1.5rem/1.2 var(--sans);letter-spacing:-.02em}
+.big.ok{color:var(--ok)}.big.msg s{color:var(--bad);text-decoration-thickness:2px}.sub{margin-top:6px;font:400 .8125rem var(--mono);color:var(--ink-2)}
+.cause code{display:block;margin-top:10px;font:400 .875rem/1.8 var(--mono);background:oklch(97.5% .005 262);border-radius:8px;padding:14px 16px;overflow:auto}
+.del{color:var(--bad)}.add{color:var(--ok)}
+.proof{display:grid;grid-template-columns:1fr auto;gap:12px 24px;align-items:center}
+.proof p{font-size:.9375rem;color:var(--ink-2)}.proof b{color:var(--ink);font-variant-numeric:tabular-nums}
+.bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--rule);overflow:hidden}.bar span{display:block;height:100%;width:var(--w);background:var(--ok);transform-origin:left;animation:fill 1.6s 1s var(--ease) both}
+@keyframes fill{from{transform:scaleX(0)}}
+.approve{min-height:40px;padding:0 18px;border-radius:8px;border:0;background:var(--ink);color:#fff;font:600 .875rem var(--sans);cursor:pointer}
+.sec{max-width:78rem;margin:0 auto;padding:96px 24px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:48px;border-top:1px solid var(--rule)}
+.sec h2{grid-column:1/-1;font:600 clamp(2rem,1.4rem + 2vw,3rem)/1.05 var(--sans);letter-spacing:-.04em;max-width:22ch}
+.sec h3{font:600 1.125rem var(--sans);margin-bottom:8px}.sec p{color:var(--ink-2)}
+.sec .n{font:500 2.5rem/1 var(--sans);letter-spacing:-.04em;margin-bottom:16px;font-variant-numeric:tabular-nums}
+@media (max-width:860px){nav{display:none}.hero{padding-top:48px}.win-body{grid-template-columns:1fr}.side{display:none}.cmp{grid-template-columns:1fr}.main{padding:20px}.sec{grid-template-columns:1fr}#flow{height:520px;opacity:.6}.proof{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.ft{margin-top:0}.fi{max-width:78rem;margin:0 auto;padding:40px 24px;display:flex;gap:32px;align-items:center;font-size:.9375rem;flex-wrap:wrap}.fi span:nth-child(2){margin-right:auto}
+.navband{position:relative;z-index:3}
+.navband{background:oklch(94.5% .022 278);border-bottom:1px solid oklch(89% .02 278)}
+.ft{background:oklch(94.5% .022 278);border-top:1px solid oklch(89% .02 278);color:oklch(46% .04 262)}
+#flow{top:72px}.navband header{padding-top:20px;padding-bottom:20px;max-width:none;padding-left:max(24px,calc((100vw - 78rem)/2 + 24px));padding-right:clamp(24px,3vw,48px)}
+.ft .fi{padding-top:56px;padding-bottom:56px}
+#flow{top:84px}.win{box-shadow:0 0 0 1px oklch(80% .1 300),0 0 0 4px oklch(80% .14 300 / .14),0 0 28px -2px oklch(72% .2 300 / .28),0 30px 80px -20px oklch(30% .08 270 / .24)}</style></head>
+<body>
+<canvas id="flow" aria-hidden="true"></canvas>
+<div class="navband"><header><a class="logo" href="#">mend</a><nav aria-label="Main"><a href="#">Product</a><a href="#">How it works</a><a href="#">Docs</a><a href="#">Pricing</a></nav><div class="r"><a class="btn" href="#">Break the demo vendor</a><a class="btn g" href="#">Sign in</a></div></header></div>
+<main>
+<section class="hero">
+  <p class="live">Runs read in this demo: <b id="cnt">350</b> · broken messages caught: <b>6 workflows</b></p>
+  <h1>Your automations say ✓. <span>Mend reads what they actually sent.</span></h1>
+  <p class="lede">For teams running n8n, Zapier and Make. Mend catches the runs that report success and send garbage, proves the fix on your past runs, and waits for your yes.</p>
+  <div class="ctas"><a class="btn" href="#">Break the demo vendor</a><a class="btn g" href="#">See how it reads a run</a></div>
+</section>
+<div class="stage"><div class="win" role="img" aria-label="Mend app: the Renewal reminder workflow for Acme Gym, with a broken run caught and a fix waiting for approval">
+  <div class="win-top"><span class="dots"><i></i><i></i><i></i></span><span class="crumb">Acme Gym <b>/</b> Renewal reminder <b>/</b> Incident #412</span><span class="pill bad">Broken since 31 Mar</span></div>
+  <div class="win-body">
+    <aside class="side"><p class="h">Workflows</p><a class="on">Renewal reminder <em>Make</em></a><a>Send invoice <em>n8n</em></a><a>Plan invoice to Xero <em>n8n</em></a><a>Dunning email <em>n8n</em></a><a>Lead form to CRM <em>Zapier</em></a></aside>
+    <section class="main">
+      <div class="cmp">
+        <div><p class="lbl">What Make reported</p><p class="big ok">✓ Success</p><p class="sub">18 Nov · 09:00 · 1.2s</p></div>
+        <div><p class="lbl">What the client got</p><p class="big msg">Renewal due: <s>undefined</s></p><p class="sub">#renewals · Slack</p></div>
+      </div>
+      <div class="cause"><p class="lbl">Cause, read from Stripe’s changelog</p><code><span class="del">- invoice.subscription</span><br><span class="add">+ invoice.parent.subscription_details.subscription</span></code></div>
+      <div class="proof"><div class="bar"><span style="--w:100%"></span></div><p><b>50 / 50</b> past runs pass with the fix · <b>0</b> messages sent</p><button type="button" class="approve">Approve fix</button></div>
+    </section>
+  </div>
+</div>
+</div>
+<div class="logos"><small>Watches</small><span>n8n</span><span>Zapier</span><span>Make</span><small>Reads changes from</small><span>Stripe</span><span>HubSpot</span><span>Shopify</span></div>
+<section class="sec"><h2>From a silent break to an approved fix, before the client notices.</h2>
+<div><p class="n">01</p><h3>Read every run</h3><p>Field by field, not just the status code.</p></div>
+<div><p class="n">02</p><h3>Find the cause</h3><p>A browser agent quotes the vendor’s own changelog.</p></div>
+<div><p class="n">03</p><h3>Prove, then ask</h3><p>The fix replays on recorded runs. Nothing is sent until you approve.</p></div></section>
+</main><footer class="ft"><div class="fi"><span class="logo">mend</span><span>Watches n8n, Zapier and Make · reads vendor changes from Stripe, HubSpot, Shopify</span><a href="#">Docs</a><a href="#">GitHub</a></div></footer>
+<script>
+const c=document.getElementById("flow"),x=c.getContext("2d"),red=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function size(){c.width=c.clientWidth*devicePixelRatio;c.height=c.clientHeight*devicePixelRatio}addEventListener("resize",size);size();
+const N=90;function draw(t){const W=c.width,H=c.height;x.clearRect(0,0,W,H);
+ for(let i=0;i<N;i++){const f=i/N,band=f>.42&&f<.58;x.beginPath();
+  for(let s=0;s<=60;s++){const u=s/60,px=W*(.25+u*.85),base=H*(.05+f*.55+u*.32);
+   let k=band?Math.sin((u-.55)*Math.PI*3)*H*.05*Math.max(0,1-Math.abs(u-.6)*4):0;
+   const py=base+Math.sin(u*5+t*.0006+f*6)*H*.018+k;s?x.lineTo(px,py):x.moveTo(px,py)}
+  const g=x.createLinearGradient(W*.25,0,W*1.1,0);
+  if(band){g.addColorStop(0,"rgba(110,90,255,.0)");g.addColorStop(.35,"rgba(110,90,255,.55)");g.addColorStop(.55,"rgba(235,70,80,.9)");g.addColorStop(.7,"rgba(30,170,110,.85)");g.addColorStop(1,"rgba(30,170,110,.4)")}
+  else{g.addColorStop(0,"rgba(110,90,255,0)");g.addColorStop(.4,`rgba(${110+f*60|0},${90+f*60|0},255,.35)`);g.addColorStop(1,"rgba(80,160,255,.25)")}
+  x.strokeStyle=g;x.lineWidth=(band?1.6:1)*devicePixelRatio;x.stroke()}
+ if(!red)requestAnimationFrame(draw)}requestAnimationFrame(draw);
+</script>
+</body></html>
