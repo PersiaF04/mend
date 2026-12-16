@@ -34,6 +34,7 @@ import { Ship } from "./routes/demo/Ship.tsx";
 import { StageBreak } from "./routes/demo/StageBreak.tsx";
 import { StageQr } from "./routes/demo/StageQr.tsx";
 import { Stage } from "./routes/demo/Stage.tsx";
+import { VendorChangelog } from "./routes/demo/VendorChangelog.tsx";
 import { Vendors } from "./routes/demo/Vendors.tsx";
 import styles from "./App.module.css";
 
@@ -50,6 +51,7 @@ const demoRoutes = [
   { path: "/stage", name: "Stage", element: <Stage /> },
   { path: "/stage/break", name: "Break it live", element: <StageBreak /> },
   { path: "/stage/qr", name: "Judge QR", element: <StageQr /> },
+  { path: "/vendor/changelog", name: "Billing API changelog", element: <VendorChangelog /> },
   { path: "/vendors", name: "Vendor changes", element: <Vendors /> },
 ];
 
@@ -82,7 +84,7 @@ export function App() {
   const path = useLocation().pathname;
   const stage = path === "/stage";
   // Judge-facing slides show no app chrome — /stage/qr is a projector surface.
-  const noChrome = stage || path === "/stage/qr";
+  const noChrome = stage || path === "/stage/qr" || path === "/vendor/changelog";
   return (
     <div className={styles.app}>
       <a className={styles.skip} href="#main">
@@ -108,7 +110,7 @@ export function App() {
         </ErrorBoundary>
       </main>
       {/* Demo pages whose own action bar pins to the viewport bottom — the tab bar would cover them. */}
-      {!stage && <BottomNav exclude={["/break", "/map", "/stage", "/stage/break", "/stage/qr"]} />}
+      {!stage && <BottomNav exclude={["/break", "/map", "/stage", "/stage/break", "/stage/qr", "/vendor/changelog"]} />}
     </div>
   );
 }

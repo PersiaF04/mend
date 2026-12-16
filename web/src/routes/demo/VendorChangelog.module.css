@@ -1,0 +1,89 @@
+/* /vendor/changelog (#949): a plain vendor-docs surface — readable at 390, no app chrome. */
+.page {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 3rem 1.25rem 4rem;
+}
+
+.kicker,
+.released,
+.version,
+.offline,
+.scheduled,
+.entry code {
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.kicker {
+  margin: 0 0 0.5rem;
+}
+
+.h1 {
+  font-size: var(--fs-3xl);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+
+.lede,
+.body,
+.offline {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  margin: 0.5rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.offline {
+  color: var(--warn);
+  margin-top: 1.5rem;
+}
+
+.list {
+  list-style: none;
+  margin: 2rem 0 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.entry {
+  padding: 1.25rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.version,
+.title {
+  font-weight: 600;
+}
+
+.scheduled {
+  color: var(--sky);
+  border: 1px solid var(--sky-edge);
+  border-radius: var(--r3);
+  padding: 0.125rem 0.5rem;
+}
+
+.version {
+  font-size: var(--fs-sm);
+}
+
+.title {
+  font-size: var(--fs-lg);
+  margin: 0.5rem 0 0;
+}
+
+.entry code {
+  color: var(--ink);
+  background: var(--sunk);
+  border: 1px solid var(--rule);
+  border-radius: var(--r1);
+  padding: 0.0625rem 0.3125rem;
+}
