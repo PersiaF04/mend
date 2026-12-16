@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import type { Approval, Proof } from "@core/types";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Approval, Proof, StageInvestigation } from "@core/types";
 import { apiBase, eventsUrl } from "../../lib/api.ts";
 import { useEvents, type StageEvent } from "../../lib/useEvents.ts";
 import { qr, qrPath } from "../../lib/qr.ts";
@@ -9,6 +9,7 @@ import { EventRail } from "../../components/rail/EventRail.tsx";
 import { ProofReplay } from "../../components/proof/ProofReplay.tsx";
 import { GateChips, type FixGate } from "../../components/gate/GateChips.tsx";
 import { StageClocks, type StageTimings } from "./StageClocks.tsx";
+import { InvestigationPanel } from "../../components/evidence/InvestigationPanel.tsx";
 import styles from "./Stage.module.css";
 
 const LAST_GOOD = "Acme Gym · $1,200.00";
@@ -20,7 +21,7 @@ const LAST_GOOD = "Acme Gym · $1,200.00";
  * memory closer, timed in real seconds from event arrivals — never a timer. */
 type AtlasTick = { coll: string; op: string; at: number };
 
-interface RunStatus { intervalSec?: number; lastExecutionAt?: string; nextRunAt?: string; patchPublished?: boolean; checkedAt?: string; stageTimings?: StageTimings | null }
+interface RunStatus { intervalSec?: number; lastExecutionAt?: string; nextRunAt?: string; patchPublished?: boolean; checkedAt?: string; stageTimings?: StageTimings | null; investigation?: StageInvestigation | null }
 
 export function Stage() {
   const [log, setLog] = useState<{ e: StageEvent; at: number }[]>([]);
@@ -30,6 +31,7 @@ export function Stage() {
   const [lastHeard, setLastHeard] = useState(() => Date.now());
   const [statusAt, setStatusAt] = useState<number | undefined>();
   const [resetKey, setResetKey] = useState(0);
+  const statusPoll = useRef<() => void>(() => {});
   // #729: the auto-fix gate arrives on the SSE `autofix` frame (doc.gate, or the
   // doc itself carrying the fields) — absent until lane Q's engine lands.
   const [gate, setGate] = useState<FixGate | null>(null);
@@ -58,6 +60,11 @@ export function Stage() {
       setBreakEvt({ name: d.doc?.by ?? d.doc?.name ?? d.name ?? d.judge ?? d.by ?? "the judge", at: Date.now() });
       setLastHeard(Date.now());
     });
+    // AutoCua finished reading the changelog (#952): re-poll now so the panel slides in live.
+    src.addEventListener("investigated", () => {
+      statusPoll.current();
+      setLastHeard(Date.now());
+    });
     return () => src.close();
   }, []);
 
@@ -74,6 +81,7 @@ export function Stage() {
           setLastHeard(Date.now()); // a good poll is a heartbeat too
         })
         .catch(() => !dead && setStatus(null));
+    statusPoll.current = poll;
     void poll();
     const t = setInterval(poll, 15_000);
     const tick = setInterval(() => setNow(Date.now()), 1000);
@@ -243,6 +251,8 @@ export function Stage() {
           </div>
 
           {flagged.length ? <EvidenceTimeline /> : <p className={styles.waiting}>Waiting for the next run…</p>}
+
+          {status?.investigation ? <InvestigationPanel inv={status.investigation} /> : null}
 
           {proof ? (
             <ProofReplay runs={proof.runs} before="undefined" after={LAST_GOOD} />
