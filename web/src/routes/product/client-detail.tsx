@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import type { Client, ConnectionView, Workflow } from "@core/types";
-import { Automation } from "./clients.tsx";
+import { Automation, dayOf } from "./clients.tsx";
 import { RunThread } from "../../components/RunThread.tsx";
 import { Sparkline, type ReliabilityPoint } from "../../components/sparkline/Sparkline.tsx";
 import { demoThreads, demoWatch } from "../../fixtures/demo.ts";
@@ -24,6 +24,8 @@ type LoadState =
   | { kind: "ready"; client: Client; connections: ConnectionView[]; workflows: Workflow[]; reliability: ClientReliability | null; canTest: boolean };
 
 const STATUS: Record<ConnectionView["status"], string> = { connected: "Connected", error: "Needs attention", untested: "Not tested" };
+/** Status glyph beside the word — state is never colour alone (#935). */
+const STATUS_GLYPH: Record<ConnectionView["status"], string> = { connected: "✓ ", error: "✗ ", untested: "– " };
 
 async function readError(res: Response, fallback: string): Promise<string> {
   try { return ((await res.json()) as { error?: { message?: string } }).error?.message || fallback; } catch { return fallback; }
@@ -111,6 +113,7 @@ export function ClientDetailPage() {
   // Live impacts only — a fixture risk set must never banner a real client's page.
   const atRisk: ReadonlySet<string> = impactState === "live" ? new Set<string>(impacts.map((i) => i.workflowId)) : new Set<string>();
   const needsFixing = workflows.filter((w) => atRisk.has(w._id));
+  const brokenSince = needsFixing.length ? dayOf(impacts.find((i) => i.workflowId === needsFixing[0]._id)?.detectedAt) : undefined;
   return (
     <section className={styles.page}>
       <Link className={styles.back} to="/clients">All clients</Link>
@@ -119,11 +122,12 @@ export function ClientDetailPage() {
           <h1 className={styles.title}>{client.name}</h1>
           {emails && <p className={styles.muted}>{emails}</p>}
         </div>
-        <Link className={styles.primary} to={`/onboarding/connect?clientId=${encodeURIComponent(client._id)}`}>Connect platform</Link>
+        <Link className={needsFixing.length ? styles.ghost : styles.primary} {...(needsFixing.length ? {} : { "data-primary": true })} to={`/onboarding/connect?clientId=${encodeURIComponent(client._id)}`}>Connect platform</Link>
       </header>
 
       {needsFixing.length > 0 && (
         <article className={listStyles.need}>
+          {brokenSince && <p className={listStyles.needStatus}><span aria-hidden="true">✗ </span>Broken since {brokenSince}</p>}
           <p className={listStyles.needWhat}>
             {needsFixing.length === 1
               ? `${needsFixing[0].name} needs fixing — Mend has the fix ready.`
@@ -157,7 +161,7 @@ export function ClientDetailPage() {
                   <span className={styles.rowTitle}><span className={listStyles["mark_" + c.platform]}>{c.platform}</span></span>
                   <span className={styles.mono}>{c.baseUrl} · ••••{c.secretLast4}</span>
                   <span className={c.status === "connected" ? styles.ok : c.status === "error" ? styles.bad : styles.muted}>
-                    {STATUS[c.status]}{c.statusDetail ? ` — ${c.statusDetail}` : ""}
+                    <span aria-hidden="true">{STATUS_GLYPH[c.status]}</span>{STATUS[c.status]}{c.statusDetail ? ` — ${c.statusDetail}` : ""}
                   </span>
                 </div>
                 {canTest && (
@@ -180,7 +184,7 @@ export function ClientDetailPage() {
                 <div className={styles.rowMain}>
                   <span className={styles.rowTitle}>{w.name}</span>
                   <span className={styles.muted}><span className={listStyles["mark_" + w.platform]}>{w.platform}</span>{w.vendors.length ? ` · ${w.vendors.join(", ")}` : ""}</span>
-                  {atRisk.has(w._id) && <span className={styles.bad}>Needs fixing</span>}
+                  {atRisk.has(w._id) && <span className={styles.bad}><span aria-hidden="true">✗ </span>Needs fixing</span>}
                 </div>
                 <div className={styles.runs}>
                   <RunThread runs={threads[w._id] ?? []} example={example} />
@@ -202,7 +206,7 @@ export function ClientDetailPage() {
                     <span className={styles.rowTitle}>{inc.workflow} — {inc.change}</span>
                     <span className={styles.muted}>{inc.vendor} · {inc.platform} · {inc.minutesToProvenFix} min to proven fix · fixed by {inc.fixedBy}</span>
                     <span className={inc.caughtBeforeCustomers ? styles.ok : styles.bad}>
-                      {inc.caughtBeforeCustomers ? "Caught before customers" : `${inc.failedRuns} failed runs`}
+                      <span aria-hidden="true">{inc.caughtBeforeCustomers ? "✓ " : "✗ "}</span>{inc.caughtBeforeCustomers ? "Caught before customers" : `${inc.failedRuns} failed runs`}
                     </span>
                   </div>
                 </li>
@@ -235,6 +239,8 @@ const DETAIL_BROKEN: Record<string, { where: string; text: string; bad: string }
 /** One client inline in the list (#267, #603): needs-you card, reliability, automations, recent fixes. */
 export function ClientDetail({ client, workflows, atRisk }: { client: Client; workflows: Workflow[]; atRisk: ReadonlySet<string> }) {
   const broke = workflows.find((w) => DETAIL_BROKEN[w._id] && atRisk.has(w._id));
+  // DETAIL_BROKEN only keys fixture workflows, so the fixture thread's first torn run is the real date.
+  const since = broke ? dayOf(demoThreads[broke._id]?.find((r) => !r.ok)?.at) : undefined;
   const fixes = RECENT_FIXES[client._id] ?? [];
   return (
     <section className={styles.page}>
@@ -251,7 +257,8 @@ export function ClientDetail({ client, workflows, atRisk }: { client: Client; wo
       </header>
       {broke && (
         <article className={listStyles.need}>
-          <p className={listStyles.needWhat}>One automation broke — it has sent this in {DETAIL_BROKEN[broke._id].where} since Tuesday:</p>
+          {since && <p className={listStyles.needStatus}><span aria-hidden="true">✗ </span>Broken since {since}</p>}
+          <p className={listStyles.needWhat}>One automation broke — it has sent this in {DETAIL_BROKEN[broke._id].where}{since ? ` since ${since}` : ""}:</p>
           <div className={listStyles.msg} role="img" aria-label={`Message: ${DETAIL_BROKEN[broke._id].text}${DETAIL_BROKEN[broke._id].bad}`}>
             <span className={listStyles.av} aria-hidden="true">{client.name[0]}</span>
             <p className={listStyles.who}>{broke.name} <small>Today 8:00 am</small></p>

@@ -1,3 +1,5 @@
+/* #940 Signal: white cards, hairline rows at console density, mono for ids,
+   one --thread primary per screen — other actions are white with a hairline. */
 .page {
   display: flex;
   flex-direction: column;
@@ -12,12 +14,14 @@
   font: 600 var(--fs-sm)/1 var(--sans);
   color: var(--ink-2);
   text-decoration: none;
+  transition: color var(--dur-hover);
 }
 
 .back:hover { color: var(--ink); }
 
 .back:focus-visible,
 .primary:focus-visible,
+.ghost:focus-visible,
 .secondary:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
@@ -39,6 +43,7 @@
 
 .sectionTitle {
   font: 700 var(--fs-lg)/1.2 var(--sans);
+  letter-spacing: -0.01em;
   margin: 0 0 12px;
 }
 
@@ -56,44 +61,48 @@
 
 .alert {
   font: 600 var(--fs-sm)/1.4 var(--sans);
-  color: var(--torn);
+  color: var(--torn-edge);
   margin: 0 0 12px;
 }
 
-.ok { font: 600 var(--fs-xs)/1.4 var(--sans); color: var(--held); }
-.bad { font: 600 var(--fs-xs)/1.4 var(--sans); color: var(--torn); }
+/* Status words sit next to their ✓/✗ glyph and use the darker edge tones so
+   small text holds 4.5:1 on white. */
+.ok { font: 600 var(--fs-xs)/1.4 var(--sans); color: var(--held-edge); }
+.bad { font: 600 var(--fs-xs)/1.4 var(--sans); color: var(--torn-edge); }
 
-.primary {
+.primary, .ghost {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 48px;
-  padding: 12px 24px;
-  font: 800 var(--fs-sm)/1 var(--sans);
-  color: var(--on-thread);
-  background: var(--thread);
-  border: 0;
+  min-height: 44px;
+  padding: 10px 20px;
+  font: 700 var(--fs-sm)/1 var(--sans);
   border-radius: var(--r2);
   text-decoration: none;
   cursor: pointer;
-  transition: transform var(--dur-press) var(--ease-out), background var(--dur-hover);
+  transition: transform var(--dur-press) var(--ease-out), background var(--dur-hover), border-color var(--dur-hover);
 }
 
-.primary:hover { background: var(--focus); }
-.primary:active { transform: scale(0.97); }
+.primary { color: var(--on-thread); background: var(--thread); border: 1px solid var(--thread); }
+.primary:hover { background: var(--focus); border-color: var(--focus); }
+.ghost { color: var(--ink); background: var(--surface); border: 1px solid var(--rule); }
+.ghost:hover { border-color: var(--ink-2); }
+.primary:active, .ghost:active { transform: scale(0.97); }
 
 .secondary {
   min-height: 44px;
   padding: 8px 16px;
   font: 600 var(--fs-xs)/1 var(--sans);
   color: var(--ink);
-  background: transparent;
+  background: var(--surface);
   border: 1px solid var(--rule);
   border-radius: var(--r2);
   cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-out), border-color var(--dur-hover);
 }
 
-.secondary:hover:not(:disabled) { border-color: var(--focus); }
+.secondary:hover:not(:disabled) { border-color: var(--ink-2); }
+.secondary:active:not(:disabled) { transform: scale(0.97); }
 .secondary:disabled { opacity: 0.5; cursor: default; }
 
 .card {
@@ -112,34 +121,30 @@
 
 .metric {
   font: 800 var(--fs-3xl)/1 var(--sans);
+  font-variant-numeric: tabular-nums;
   color: var(--held);
   margin: 0;
 }
-
-.spark { width: 100%; max-width: 320px; height: 48px; }
-.sparkLine { fill: none; stroke: var(--held); stroke-width: 2; }
-.sparkDip { fill: var(--torn); }
 
 .list {
   list-style: none;
   padding: 0;
   margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
 }
 
+/* Console rows — 44px minimum, hairline separators instead of gaps. */
 .row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding-top: 12px;
+  gap: 8px 12px;
+  min-height: 44px;
+  padding: 10px 0;
   border-top: 1px solid var(--rule);
 }
 
-.row:first-child { padding-top: 0; border-top: 0; }
+.row:first-child { padding-top: 0; border-top: 0; min-height: 0; }
 
 .rowMain {
   display: flex;
@@ -162,5 +167,5 @@
 }
 
 @media (max-width: 640px) {
-  .primary { width: 100%; }
+  .primary, .ghost { width: 100%; }
 }
