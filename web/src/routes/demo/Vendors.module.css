@@ -1,51 +1,89 @@
-/* #466 — the vendor-changes calendar. */
+/* #466 — the vendor-changes calendar. #892 — one aligned severity column and
+   ruled day sections on a shared baseline grid. #942 — the Signal pass: a white
+   panel per day, hairline rows, mono labels, severity as a small glyph+word
+   pill (accent on the mark and word only, never a fill). */
 .page { max-width: 640px; margin: 0 auto; padding: 32px 20px 96px; }
-.h1 { font: 800 var(--fs-3xl)/1.1 var(--sans); letter-spacing: -0.025em; margin: 0 0 12px; }
-.lede { font-size: var(--fs-md); color: var(--ink-2); margin: 0 0 28px; }
+.h1 { font: 600 var(--fs-3xl)/1.05 var(--sans); letter-spacing: -0.04em; margin: 0 0 12px; }
+.lede { font-size: var(--fs-md); color: var(--ink-2); margin: 0 0 32px; }
 .lede .ex, .lede span { display: inline-block; }
-.day { margin-bottom: 28px; }
+
+/* A day = a mono date label over a thin --rule that doubles as the panel's top
+   edge, so the header and its rows read as one grouped section (#892). */
+.day { margin-bottom: 32px; }
 .date {
-  font: 700 var(--fs-xs) var(--mono);
-  letter-spacing: 0.1em;
+  font: 500 var(--fs-xs)/1.6 var(--mono);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-2);
-  margin: 0 0 10px;
+  margin: 0;
+  padding-bottom: 12px;
   border-bottom: 1px solid var(--rule);
-  padding-bottom: 8px;
 }
-.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.row {
-  display: flex;
-  gap: 14px;
-  align-items: flex-start;
-  padding: 14px 16px;
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   background: var(--surface);
   border: 1px solid var(--rule);
+  border-top: 0;
   border-radius: var(--r2);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
 }
+/* Rows share one baseline grid: a fixed severity column, then the copy (#892). */
+.row {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  gap: 0 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--rule);
+  align-items: start;
+}
+.row:last-child { border-bottom: 0; }
+
+/* Severity: a hairline pill, identical width in every row so the column
+   aligns; glyph + word carry the status, colour only accents them. */
 .badge {
-  flex: none;
-  min-width: 76px;
-  text-align: center;
-  padding: 5px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 24px;
+  padding: 2px 10px;
+  border: 1px solid var(--rule);
   border-radius: var(--r1);
-  font: 700 var(--fs-xs) var(--sans);
+  font: 600 var(--fs-xs)/1.3 var(--sans);
+  white-space: nowrap;
 }
-.badge[data-sev="high"] { color: var(--torn-edge); background: var(--torn-bg); }
-.badge[data-sev="medium"] { color: var(--warn-edge); background: var(--warn-bg); }
-.badge[data-sev="low"] { color: var(--held-edge); background: var(--held-bg); }
+.badge::before { font-family: var(--mono); font-weight: 500; }
+.badge[data-sev="high"] { color: var(--torn-edge); }
+.badge[data-sev="high"]::before { content: "✗"; }
+.badge[data-sev="medium"] { color: var(--warn-edge); }
+.badge[data-sev="medium"]::before { content: "!"; }
+.badge[data-sev="low"] { color: var(--held-edge); }
+.badge[data-sev="low"]::before { content: "✓"; }
+
 .main { min-width: 0; }
-.vendor { font: 700 var(--fs-sm) var(--sans); margin: 0 0 2px; }
-.title { font: 400 var(--fs-sm)/1.4 var(--sans); margin: 0 0 6px; }
-.note { font-size: var(--fs-xs); color: var(--ink-2); margin: 0; }
+.vendor {
+  font: 500 var(--fs-xs)/1.5 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  margin: 0;
+}
+.title { font: 500 var(--fs-sm)/1.45 var(--sans); margin: 0; }
+.note { font-size: var(--fs-xs); line-height: 1.5; color: var(--ink-2); margin: 4px 0 0; }
 /* #881 — a row earns this link when workspace impacts name the change. */
 .impact {
-  display: inline-block;
-  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  margin-top: 4px;
   font: 600 var(--fs-xs) var(--sans);
   color: var(--torn-edge);
   text-decoration: underline;
-  text-decoration-color: var(--thread);
-  text-decoration-thickness: 2px;
+  text-decoration-color: var(--torn-edge);
   text-underline-offset: 3px;
+  transition: color var(--dur-hover) var(--ease-out);
 }
+.impact:hover { color: var(--torn); }
