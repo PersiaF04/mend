@@ -59,6 +59,31 @@ export function Landing() {
       <div className={styles.stage}>
         <IncidentWindow />
       </div>
+      <div className={styles.logos} aria-label="Platforms Mend watches and vendors it reads">
+        <small>Watches</small>
+        <span>n8n</span><span>Zapier</span><span>Make</span>
+        <small>Reads changes from</small>
+        <span>Stripe</span>
+        <Link className="textlink" to="/vendor/changelog">and your vendors</Link>
+      </div>
+      <section className={styles.sec}>
+        <h2>From a silent break to an approved fix, before the client notices.</h2>
+        <div>
+          <p className={styles.num}>01</p>
+          <h3>Read every run</h3>
+          <p>Field by field, not just the status code.</p>
+        </div>
+        <div>
+          <p className={styles.num}>02</p>
+          <h3>Find the cause</h3>
+          <p>A browser agent quotes the vendor's own changelog.</p>
+        </div>
+        <div>
+          <p className={styles.num}>03</p>
+          <h3>Prove, then ask</h3>
+          <p>The fix replays on recorded runs. Nothing is sent until you approve.</p>
+        </div>
+      </section>
       <footer className={styles.footer}>
         <Link className="textlink" to="/sign-in">Sign in</Link>
       </footer>
