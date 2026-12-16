@@ -30,9 +30,9 @@ describe("app shell", () => {
     expect(tsx).toMatch(/exclude\.includes\(pathname\) \|\| !me\?\.user\) return null/);
   });
 
-  it("loads Onest and JetBrains Mono like design/, self-hosted", () => {
+  it("loads Inter Tight and JetBrains Mono like design/, self-hosted", () => {
     const main = read("../main.tsx");
-    expect(main).toContain('import "@fontsource-variable/onest"');
+    expect(main).toContain('import "@fontsource-variable/inter-tight"');
     expect(main).toContain('import "@fontsource/jetbrains-mono"');
     // #524: fonts are bundled, not fetched — no Google Fonts links may return.
     expect(read("../../index.html")).not.toMatch(/fonts\.googleapis|fonts\.gstatic/);

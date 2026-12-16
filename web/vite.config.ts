@@ -9,7 +9,7 @@ const coreTypes = fileURLToPath(new URL("../src/core/types.ts", import.meta.url)
 /** Metric-compatible fallbacks so font loading causes no layout shift (#92917). */
 const fontaineOptions = {
   fallbacks: {
-    Onest: ["Segoe UI", "Helvetica Neue", "Arial", "Noto Sans", "Liberation Sans"],
+    "Inter Tight Variable": ["Segoe UI", "Helvetica Neue", "Arial", "Noto Sans", "Liberation Sans"],
     "JetBrains Mono": ["Courier New", "Roboto Mono", "Noto Sans Mono", "Liberation Mono"],
   },
 };

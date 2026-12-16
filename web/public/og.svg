@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-<style>:root { --ground: oklch(29% 0.07 262); --surface: oklch(34% 0.072 262); --ink: oklch(97% 0.01 250); --ink-2: oklch(85% 0.03 255); --thread: oklch(85% 0.15 82); --held: oklch(83% 0.14 152); } text { font-family: Onest, "Onest Variable", system-ui, sans-serif; }</style>
+<style>:root { --ground: oklch(97.4% .014 278); --surface: oklch(100% 0 0); --ink: oklch(19% .03 268); --ink-2: oklch(46% .04 262); --thread: oklch(50% .25 275); --held: oklch(58% .15 158); } text { font-family: "Inter Tight", "Inter Tight Variable", system-ui, sans-serif; }</style>
 <rect width="1200" height="630" style="fill: var(--ground)"/>
 <text x="80" y="120" font-size="40" font-weight="800" letter-spacing="-0.8" style="fill: var(--ink)">Mend</text>
 <path d="M80 150 H1120" stroke-width="4" stroke-dasharray="20 12" style="stroke: var(--thread)"/>

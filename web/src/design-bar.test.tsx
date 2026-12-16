@@ -13,9 +13,9 @@ afterEach(cleanup);
  * required web job fails even without a browser.
  */
 describe("round-5 tokens", () => {
-  it("--sans resolves to Onest and platform marks exist", () => {
+  it("--sans resolves to Inter Tight and platform marks exist", () => {
     const tokens = readFileSync(resolve(process.cwd(), "src/styles/tokens.css"), "utf8");
-    expect(tokens).toMatch(/--sans:[^;]*Onest/);
+    expect(tokens).toMatch(/--sans:[^;]*Inter Tight/);
     for (const t of ["--pf-n8n", "--pf-make", "--pf-zapier"]) expect(tokens).toContain(t);
   });
 

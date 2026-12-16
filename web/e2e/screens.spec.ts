@@ -29,7 +29,7 @@ test.describe("round-5 bar (#603)", () => {
       const family = await page.evaluate(
         () => getComputedStyle(document.querySelector("h1")!).fontFamily,
       );
-      expect(family).toMatch(/Onest/);
+      expect(family).toMatch(/Inter Tight/);
       await expect(page.getByText(/Invoice total:/).first()).toBeVisible();
       await expect(page.locator("[data-primary]")).toHaveCount(1);
       await page.screenshot({ path: `test-results/603-${path.slice(1)}-390.png`, fullPage: true });
