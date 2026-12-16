@@ -1,7 +1,10 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Landing } from "./Landing.tsx";
+
+// The real NumberFlow is a web component jsdom can't run; the value is what matters here.
+vi.mock("@number-flow/react", () => ({ default: ({ value }: { value: number }) => <span>{value}</span> }));
 
 afterEach(() => {
   cleanup();
@@ -44,5 +47,35 @@ describe("the signed-out landing", () => {
     expect(win).toHaveTextContent(/invoice\.parent\.subscription_details\.subscription/);
     expect(win).toHaveTextContent(/50 \/ 50 past runs pass/);
     expect(within(win).getByRole("link", { name: "Approve fix" })).toHaveAttribute("href", "/approve");
+  });
+
+  /** Records stage frames so the test can push them through Landing's useEvents. */
+  const stubEvents = () => {
+    const listeners = new Map<string, (e: MessageEvent) => void>();
+    class FakeES {
+      addEventListener = (t: string, f: (e: MessageEvent) => void) => listeners.set(t, f);
+      close = vi.fn();
+      readyState = 1;
+    }
+    vi.stubGlobal("EventSource", FakeES);
+    return (stage: string, doc: unknown) =>
+      act(() => listeners.get(stage)?.({ data: JSON.stringify({ stage, collection: "x", doc }) } as MessageEvent));
+  };
+
+  it("a flagged frame flips the counter line to the broken-run count", () => {
+    const push = stubEvents();
+    renderLanding();
+    push("flagged", { fieldPath: "renewal.customer_name" });
+    expect(screen.getByText(/Broken runs caught:/)).toBeInTheDocument();
+  });
+
+  it("an approved frame straightens the window to Fixed · approved", () => {
+    const push = stubEvents();
+    renderLanding();
+    push("flagged", {});
+    push("approved", { decision: "approved" });
+    const win = screen.getByRole("img", { name: /Send invoice workflow for Acme Ltd/ });
+    expect(within(win).getByText("Fixed · approved")).toBeInTheDocument();
+    expect(screen.getByText(/past runs pass · fix approved/)).toBeInTheDocument();
   });
 });

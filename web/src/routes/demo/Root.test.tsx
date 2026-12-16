@@ -3,6 +3,8 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./Home.tsx", () => ({ Home: () => <p>Signed-in home</p> }));
+// The real NumberFlow is a web component jsdom can't run.
+vi.mock("@number-flow/react", () => ({ default: ({ value }: { value: number }) => <span>{value}</span> }));
 const { Root } = await import("./Root.tsx");
 
 afterEach(() => {
