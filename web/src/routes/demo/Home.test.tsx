@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StageEvent } from "../../lib/useEvents.ts";
@@ -49,8 +49,10 @@ describe("Home", () => {
     expect(screen.getByText(/outputs? today/)).toBeInTheDocument();
     expect(screen.getByText("0 wrong")).toBeInTheDocument();
     expect(screen.getByText(/Last checked/)).toBeInTheDocument();
-    // The live rail (#810): newest runs on top, held/torn marks.
-    expect(screen.getByText("Mend is watching")).toBeInTheDocument();
+    // The live rail (#810): newest runs on top, held/torn marks. Until the
+    // stream opens it says paused, not "watching" — no live-dot pretense (#824).
+    expect(screen.queryByText("Mend is watching")).toBeNull();
+    expect(screen.getAllByText("Watching paused")).toHaveLength(2); // meta line + rail head
     expect(screen.getAllByText("held").length).toBeGreaterThan(0);
     expect(screen.getAllByText("torn")).toHaveLength(1); // the one bad fixture run
     // #823: every rail run carries its platform mark and name; the torn run
@@ -70,6 +72,27 @@ describe("Home", () => {
     lastSource!.emit("flagged", impact("wf-bronte-zapier"));
     await waitFor(() => expect(screen.getByRole("heading", { name: /Order pings needs you/ })).toBeInTheDocument());
     expect(screen.getByRole("heading", { name: "Order pings" })).toBeInTheDocument();
+  });
+
+  it("keeps the rail honest — paused until the stream opens, broken first with a glyph-and-word pill (#824, #939)", async () => {
+    render(<MemoryRouter><Home /></MemoryRouter>);
+    // The fixture page has open breaks: the status pill carries ✗ and a word.
+    expect(screen.getByText("✗ broken")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Watching paused" })).toBeInTheDocument();
+    // The first SSE frame flips the rail (and the meta line) to live.
+    lastSource!.emit("flagged", impact("wf-bronte-zapier"));
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Mend is watching" })).toBeInTheDocument());
+    expect(screen.queryByText("Watching paused")).toBeNull();
+    await waitFor(() => expect(screen.getByRole("heading", { name: /Order pings needs you/ })).toBeInTheDocument());
+  });
+
+  it("names the healthy automations with a tick each, not a bare count (#827)", () => {
+    const { container } = render(<MemoryRouter><Home /></MemoryRouter>);
+    const list = container.querySelector("[class*='okList']") as HTMLElement;
+    expect(list).not.toBeNull();
+    // 7 of the 8 fixture automations are broken — only Order pings ran fine.
+    expect(within(list).getByText("Order pings")).toBeInTheDocument();
+    expect(list.querySelectorAll("li")).toHaveLength(1);
   });
 
   it("morphs the message and settles the workflow after approve", async () => {
@@ -124,9 +147,16 @@ describe("Home on the API (#640)", () => {
       "/api/me": { user: { login: "demo" } },
     };
     vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(body[url]))));
-    render(<MemoryRouter><Home /></MemoryRouter>);
+    const { container } = render(<MemoryRouter><Home /></MemoryRouter>);
     expect(await screen.findByText(/1 healthy/)).toBeInTheDocument(); // collapsed calm line, API numbers
     expect(screen.getByRole("heading", { name: "Send invoice" })).toBeInTheDocument();
     expect(screen.queryByText("Example data")).toBeNull();
+    // #824: an empty rail says what will appear, not a blank box.
+    expect(screen.getByText("No runs yet.")).toBeInTheDocument();
+    expect(screen.getByText(/real output lands here/)).toBeInTheDocument();
+    // #827: the one unimpacted automation is named in the calm list.
+    await screen.findByText("MRR to Sheets");
+    const list = container.querySelector("[class*='okList']") as HTMLElement;
+    expect(within(list).getByText("MRR to Sheets")).toBeInTheDocument();
   });
 });
