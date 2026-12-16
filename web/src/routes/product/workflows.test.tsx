@@ -34,11 +34,30 @@ describe("workflows", () => {
     expect((screen.getByLabelText("Platform") as HTMLSelectElement).value).toBe("");
   });
 
-  it("the at-risk toggle keeps only flagged workflows", () => {
+  it("the Show control segments All / Need fixing, URL state unchanged (#888)", () => {
     at();
-    fireEvent.click(screen.getByLabelText("Need fixing only"));
+    const all = screen.getByRole("button", { name: "All" });
+    const need = screen.getByRole("button", { name: "Need fixing" });
+    expect(all).toHaveAttribute("aria-pressed", "true");
+    expect(need).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(need);
+    expect(all).toHaveAttribute("aria-pressed", "false");
+    expect(need).toHaveAttribute("aria-pressed", "true");
     expect(screen.getAllByRole("link", { name: "See the fix" })).toHaveLength(3);
     expect(screen.queryByText("Texts members before their renewal lapses")).not.toBeInTheDocument();
+    fireEvent.click(all);
+    expect(screen.getByText("Texts members before their renewal lapses")).toBeInTheDocument();
+  });
+
+  it("reads the risk segment from the URL", () => {
+    at("/workflows?risk=1");
+    expect(screen.getByRole("button", { name: "Need fixing" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("says all caught up when the risk filter empties the calm list (#888)", () => {
+    at("/workflows?risk=1");
+    expect(screen.getByText(/All caught up/)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Ran fine" })).not.toBeInTheDocument();
   });
 
   it("shows an empty state when no workflow matches", () => {

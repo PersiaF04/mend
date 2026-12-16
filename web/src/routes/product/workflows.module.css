@@ -1,20 +1,91 @@
+/* #941 — the Signal pass: hairline-separated rows, not cards; mono for marks,
+   times and status; status is a glyph plus a word, never colour alone. */
 .title { font: 800 var(--fs-3xl)/1.1 var(--sans); letter-spacing: -0.025em; margin: 8px 0 0; }
 .lede { font-size: var(--fs-sm); color: var(--ink-2); margin: 8px 0 0; }
-.filters { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
+.filters { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; align-items: flex-end; }
 .filter { display: flex; flex-direction: column; gap: 6px; flex: 1 1 140px; font: 600 var(--fs-xs)/1.2 var(--sans); color: var(--ink-2); }
 .select { min-height: 44px; font: 400 var(--fs-sm)/1.2 var(--sans); color: var(--ink); background: var(--sunk); border: 1px solid var(--rule); border-radius: var(--r2); padding: 10px 12px; }
 .select:focus { outline: 2px solid var(--focus); outline-offset: 2px; }
-.toggle { display: flex; align-items: center; gap: 8px; min-height: 44px; font: 600 var(--fs-sm)/1.2 var(--sans); }
-.toggle input { width: 24px; height: 24px; accent-color: var(--thread); }
-.list { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 12px; }
-.row, .rowRisk { background: var(--surface); border-radius: var(--r2); padding: 14px 16px; }
-.rowRisk { border-left: 4px solid var(--torn); }
-.rowName { display: block; font: 700 var(--fs-md)/1.2 var(--sans); }
-.rowMeta { font-size: var(--fs-xs); color: var(--ink-2); }
-.risk { font-size: var(--fs-xs); font-weight: 700; color: var(--torn); margin-left: 10px; }
+
+/* #888 — the risk filter as a segmented control, sized like the selects. */
+.segField { display: flex; flex-direction: column; gap: 6px; }
+.filterName { font: 600 var(--fs-xs)/1.2 var(--sans); color: var(--ink-2); }
+.seg { display: inline-flex; gap: 2px; min-height: 44px; padding: 3px; background: var(--sunk); border: 1px solid var(--rule); border-radius: var(--r2); }
+.segBtn {
+  min-height: 36px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--r1);
+  background: transparent;
+  color: var(--ink-2);
+  font: 600 var(--fs-sm)/1 var(--sans);
+  cursor: pointer;
+  transition: background-color var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out), transform var(--dur-press) var(--ease-out);
+}
+.segBtn:hover { color: var(--ink); }
+.segBtn:active { transform: scale(0.97); }
+.segBtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.segOn, .segOn:hover { background: var(--ink); color: var(--surface); }
+
+/* The two lists: mono section labels, one hairline between rows. */
+.group { font: 700 var(--fs-xs)/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-2); margin: 28px 0 0; }
+.autos { list-style: none; margin: 8px 0 0; padding: 0; }
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "mark what status" "mark meta meta" ". thread thread";
+  column-gap: 12px;
+  row-gap: 2px;
+  align-items: baseline;
+  padding: 10px 0;
+  min-height: 44px;
+  border-bottom: 1px solid var(--rule);
+}
+.mark { grid-area: mark; align-self: start; padding-top: 4px; font: 800 var(--fs-xs)/1 var(--mono); }
+.pf_n8n { color: var(--pf-n8n); }
+.pf_make { color: var(--pf-make); }
+.pf_zapier { color: var(--pf-zapier); }
+.what { grid-area: what; font-size: var(--fs-md); }
+.status { grid-area: status; align-self: start; padding-top: 4px; font: 600 var(--fs-xs)/1.2 var(--mono); font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
+.gHeld { color: var(--held); font-weight: 700; }
+.gTorn { color: var(--torn); font-weight: 700; }
+.meta { grid-area: meta; font: 400 var(--fs-xs)/1.4 var(--mono); font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.thread { grid-area: thread; min-width: 0; margin-top: 2px; }
+
+/* A broken automation: same hairline list, a 2px torn edge instead of a card. */
+.need { padding: 14px 0 14px 14px; border-bottom: 1px solid var(--rule); box-shadow: inset 2px 0 0 var(--torn); }
+.needHead { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.needWhat { margin: 0; flex: 1 1 30ch; font-size: var(--fs-md); color: var(--ink-2); }
+.needWhat b { color: var(--ink); }
+.msg { margin: 8px 0 0; font: 400 var(--fs-xs)/1.6 var(--mono); font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.badTxt { color: var(--torn); font-weight: 700; }
+.actions { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin-top: 12px; }
+.primary {
+  font: 600 var(--fs-sm)/1 var(--sans);
+  background: var(--thread);
+  color: var(--on-thread);
+  padding: 10px 18px;
+  border-radius: var(--r2);
+  text-decoration: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  transition: transform var(--dur-press) var(--ease-out);
+}
+.primary:active { transform: scale(0.97); }
+.primary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.note { margin: 0; font-size: var(--fs-xs); color: var(--ink-2); }
+.caughtUp { margin: 14px 0 0; font: 400 var(--fs-sm)/1.5 var(--sans); color: var(--ink-2); }
 .empty { margin-top: 24px; color: var(--ink-2); }
-.needThread { margin-top: 16px; }
+
 /* #809 — the 8/4 product split from 1024px: the working list left, the rail right. */
 @media (min-width: 1024px) {
   .split { display: grid; grid-template-columns: 2fr 1fr; gap: 40px; align-items: start; }
+}
+@media (max-width: 900px) {
+  .actions .primary { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .segBtn, .primary { transition: none; }
+  .segBtn:active, .primary:active { transform: none; }
 }
