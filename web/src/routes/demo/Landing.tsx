@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { apiPost } from "../../lib/api.ts";
 import { demoProof } from "../../fixtures/demo.ts";
 import { Strands } from "../../components/strands/Strands.tsx";
+import { IncidentWindow } from "./IncidentWindow.tsx";
 import styles from "./Landing.module.css";
 
 /** One beat per replayed run — about five seconds for the fifty. */
@@ -54,6 +55,9 @@ export function Landing() {
             or try the demo
           </button>
         </div>
+      </div>
+      <div className={styles.stage}>
+        <IncidentWindow />
       </div>
       <footer className={styles.footer}>
         <Link className="textlink" to="/sign-in">Sign in</Link>

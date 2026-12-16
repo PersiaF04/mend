@@ -1,0 +1,50 @@
+/* The floating incident window (DESIGN.md): a real, dense Mend surface over the strands —
+   hairline separates, one shadow for floating windows, r3 for the window itself. */
+.win { background: var(--surface); border-radius: var(--r3); overflow: hidden;
+  box-shadow: 0 30px 80px -20px var(--scrim), 0 0 0 1px var(--rule); }
+
+.top { display: flex; align-items: center; gap: 16px; padding: 12px 16px;
+  border-bottom: 1px solid var(--rule); font: 500 var(--fs-xs)/1.4 var(--sans); color: var(--ink-2); }
+.dots { display: flex; gap: 6px; }
+.dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--rule); }
+.crumb b { color: var(--rule); margin: 0 4px; }
+
+.pill, .sideH, .side span em, .lbl, .proof p {
+  font: 500 var(--fs-xs)/1.5 var(--mono); color: var(--ink-2); margin: 0; }
+.pill { margin-left: auto; padding: 4px 10px; border-radius: 50%; background: var(--torn-bg); color: var(--torn); }
+
+.body { display: grid; grid-template-columns: 15rem 1fr; }
+.side { border-right: 1px solid var(--rule); padding: 16px 8px; display: flex; flex-direction: column; gap: 2px;
+  font-size: var(--fs-xs); }
+.sideH { padding: 4px 12px 8px; }
+.side span { padding: 8px 12px; border-radius: var(--r1); display: flex; justify-content: space-between; color: var(--ink-2); }
+.side span em { font-style: normal; }
+.on { background: var(--sunk); color: var(--ink); font-weight: 500; }
+
+.main { padding: 28px 32px; display: grid; gap: 24px; }
+.cmp { display: grid; grid-template-columns: 1fr 1.4fr; gap: 1px; background: var(--rule);
+  border: 1px solid var(--rule); border-radius: var(--r2); overflow: hidden; }
+.cmp > div { background: var(--surface); padding: 20px; }
+.ok, .msg { margin: 8px 0 0; font: 600 var(--fs-2xl)/1.2 var(--sans); letter-spacing: -0.02em; }
+.ok { color: var(--held); }
+.msg s { color: var(--torn); text-decoration-thickness: 2px; }
+
+.cause code { display: block; margin-top: 10px; font: 400 var(--fs-xs)/1.8 var(--mono);
+  background: var(--sunk); border-radius: var(--r2); padding: 14px 16px; overflow: auto; }
+.cause code span { display: block; }
+.del { color: var(--torn); }
+.add { color: var(--held); }
+
+.proof { display: grid; grid-template-columns: 1fr auto; gap: 12px 24px; align-items: center; }
+.proof b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.bar { grid-column: 1 / -1; height: 6px; border-radius: var(--r1); background: var(--rule); overflow: hidden; }
+.bar span { display: block; height: 100%; width: var(--w); background: var(--held); }
+.approve { display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: var(--r2);
+  background: var(--ink); color: var(--surface); font: 600 var(--fs-xs)/1 var(--sans); text-decoration: none; }
+
+@media (max-width: 860px) {
+  .body { grid-template-columns: 1fr; }
+  .side { display: none; }
+  .cmp { grid-template-columns: 1fr; }
+  .main { padding: 20px; }
+}
