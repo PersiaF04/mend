@@ -1,6 +1,7 @@
 import { Route, Routes, useLocation } from "react-router-dom";
 import { BottomNav, TopBar } from "./components/shell/Shell.tsx";
 import { Shortcuts } from "./components/shortcuts/Shortcuts.tsx";
+import { LiveToasts } from "./components/LiveToasts.tsx";
 import { RouteMeta } from "./lib/meta.tsx";
 import { Activity } from "./routes/product/activity.tsx";
 import { ClientDetailPage } from "./routes/product/client-detail.tsx";
@@ -92,6 +93,7 @@ export function App() {
       </a>
       <RouteMeta />
       <Shortcuts />
+      <LiveToasts />
       {!noChrome && <TopBar />}
       <main id="main" className={stage ? styles.wrapStage : styles.wrap}>
         <ErrorBoundary>
