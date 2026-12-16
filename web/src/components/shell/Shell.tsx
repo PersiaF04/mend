@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { NavLink, Routes, useLocation, type Location } from "react-router-dom";
 import { useTheme } from "../../lib/theme.ts";
 import { apiBase } from "../../lib/api.ts";
 import { CommandPalette } from "../palette/CommandPalette.tsx";
@@ -68,6 +68,28 @@ function Menu({ label, aria, className, items }: { label: ReactNode; aria?: stri
 export function TopBar() {
   const me = useMe();
   const [theme, setTheme] = useTheme();
+  const navRef = useRef<HTMLElement | null>(null);
+  const { pathname } = useLocation();
+  const [ind, setInd] = useState({ x: 0, w: 0, on: false });
+
+  // The active-tab indicator is one element that slides between items via
+  // transform (#937); its target is the link NavLink marked aria-current="page".
+  useLayoutEffect(() => {
+    const measure = () => {
+      const nav = navRef.current;
+      const active = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!nav || !active) {
+        setInd((i) => (i.on ? { ...i, on: false } : i));
+        return;
+      }
+      const box = active.getBoundingClientRect();
+      setInd({ x: box.left - nav.getBoundingClientRect().left, w: box.width, on: true });
+    };
+    measure();
+    document.fonts?.ready.then(measure).catch(() => {}); // web fonts settle after first paint and shift link widths
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [pathname, me]);
 
   const switchWorkspace = async (workspaceId: string) => {
     const r = await fetch(`${apiBase()}/api/session/workspace`, {
@@ -132,12 +154,18 @@ export function TopBar() {
           ...(me ? [{ to: "/onboarding/workspace", name: "New workspace" }] : [{ to: "/sign-in", name: "Sign in" }]),
         ]}
       />
-      <nav className={styles.nav} aria-label="Product">
+      <nav className={styles.nav} aria-label="Product" ref={navRef}>
         {TABS.map((t) => (
           <NavLink key={t.to} to={t.to!} className={({ isActive }) => (isActive ? styles.navActive : styles.navLink)}>
             {t.name}
           </NavLink>
         ))}
+        <span
+          className={styles.navInd}
+          data-on={ind.on || undefined}
+          style={{ width: ind.w, transform: `translateX(${ind.x}px)` }}
+          aria-hidden="true"
+        />
       </nav>
       <CommandPalette />
       <Menu
@@ -151,6 +179,50 @@ export function TopBar() {
         ]}
       />
     </header>
+  );
+}
+
+type View = { key: string; location: Location; exiting?: boolean };
+
+const sameRoute = (a: Location, b: Location) =>
+  a.pathname === b.pathname && a.search === b.search && a.hash === b.hash;
+
+/**
+ * Route transition (#937): wraps the routed outlet. On a path change the
+ * outgoing view keeps its mounted DOM (no refetch), fades out as an inert
+ * overlay and unmounts on animationend; the incoming view rises 8px and fades
+ * in — both over var(--dur-route).
+ */
+export function RouteViews({ children }: { children: ReactNode }) {
+  const location = useLocation();
+  const [views, setViews] = useState<View[]>([{ key: location.key, location }]);
+  const drop = (key: string) => setViews((vs) => vs.filter((v) => v.key !== key));
+  const current = views.at(-1);
+  if (current && current.location.key !== location.key) {
+    // Adjusting state during render keeps the old view's DOM mounted (React docs:
+    // "storing information from previous renders"). A same-path navigation
+    // (re-click, hash/search change) keeps the mounted view and never animates.
+    setViews(
+      sameRoute(current.location, location)
+        ? [{ key: current.key, location }]
+        : [{ ...current, exiting: true }, { key: location.key, location }],
+    );
+  }
+  return (
+    <div className={styles.routeViews}>
+      {views.map((v) => (
+        <div
+          key={v.key}
+          data-view={v.exiting ? "out" : "in"}
+          className={v.exiting ? styles.viewOut : styles.viewIn}
+          inert={v.exiting || undefined}
+          // animationend bubbles — only the view's own fade drops it.
+          onAnimationEnd={v.exiting ? (e) => e.target === e.currentTarget && drop(v.key) : undefined}
+        >
+          <Routes location={v.location}>{children}</Routes>
+        </div>
+      ))}
+    </div>
   );
 }
 

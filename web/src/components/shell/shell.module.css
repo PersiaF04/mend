@@ -2,11 +2,15 @@
    tab bar that replaces the header nav at phone width (390px). */
 
 .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
   display: flex;
   align-items: center;
   gap: 16px;
   padding: 12px 48px;
   border-bottom: 1px solid var(--rule);
+  /* Solid, never blurred (#937). */
   background: var(--surface);
 }
 
@@ -61,8 +65,26 @@
 
 .nav {
   display: flex;
+  position: relative;
   gap: 8px;
   margin-left: auto;
+}
+
+/* Active-tab indicator (#937): a single element measured and translated by
+   Shell.tsx so it slides between items instead of blinking on each. bottom
+   -13px overlaps the topbar's 1px hairline under the active tab. */
+.navInd {
+  position: absolute;
+  left: 0;
+  bottom: -13px;
+  height: 2px;
+  background: var(--thread);
+  opacity: 0;
+  transition: transform var(--dur-route) var(--ease-out), width var(--dur-route) var(--ease-out),
+    opacity var(--dur-hover) var(--ease-out);
+}
+.navInd[data-on] {
+  opacity: 1;
 }
 
 .navLink,
@@ -145,6 +167,51 @@
 }
 .menuItem:hover {
   background: var(--ground);
+}
+
+/* Route transition (#937): the outgoing view fades out as an overlay while the
+   incoming view rises 8px and fades in, both over var(--dur-route). The exiting
+   view is absolutely positioned so its removal never moves the layout. */
+.routeViews {
+  position: relative;
+}
+.viewIn {
+  animation: routeIn var(--dur-route) var(--ease-out);
+}
+.viewOut {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  animation: routeOut var(--dur-route) var(--ease-out) forwards;
+}
+@keyframes routeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes routeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Keep the skip-link target (and anything focused into #main) from hiding
+   under the sticky top bar. */
+:global(#main) {
+  scroll-margin-top: 72px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Instant swap: no rise, no fade, the indicator jumps straight to its spot.
+     The .viewOut fade still runs at ~0ms so animationend drops the old view. */
+  .viewIn,
+  .navInd {
+    animation: none;
+    transition: none;
+  }
 }
 
 /* Bottom tab bar — only rendered under .shell at phone width. */
