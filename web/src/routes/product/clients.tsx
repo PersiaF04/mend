@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from "react-router-dom";
-import type { Client, Workflow } from "@core/types";
+import type { Client, Impact, Workflow } from "@core/types";
 import { useClients, useImpacts, useWorkflows, useWatchSummary, type WatchRun } from "../../lib/hooks.ts";
 import { useLive } from "../../lib/useEvents.ts";
 import { relativeTime } from "../../lib/time.ts";
@@ -66,7 +66,8 @@ export function Automation({ w, risky, runs }: { w: Workflow; risky: boolean; ru
       <span className={styles["mark_" + w.platform]}>{PLATFORM[w.platform]}</span>
       <span className={styles.autoWhat}>{SAYS[w._id] ?? w.name}</span>
       <span className={styles.autoMeta}>
-        {newest ? `Last ran ${relativeTime(newest.at)}` : `Last ran ${LAST_RAN[w._id] ?? "today"}`} · <b className={risky ? styles.tornTxt : styles.heldTxt}>{risky ? "Needs fixing" : "Healthy"}</b>
+        {newest ? `Last ran ${relativeTime(newest.at)}` : `Last ran ${LAST_RAN[w._id] ?? "today"}`} ·{" "}
+        <b className={risky ? styles.tornTxt : styles.heldTxt}><span aria-hidden="true">{risky ? "✗ " : "✓ "}</span>{risky ? "Needs fixing" : "Healthy"}</b>
       </span>
       <span className={styles.autoThread}><RunThread runs={runs ?? []} /></span>
     </li>
@@ -81,8 +82,12 @@ function clientLine(wfs: Workflow[], threads: Record<string, WatchRun[]>): strin
   return rs.length === 0 ? `${autos} · no runs this week` : `${autos} · ${rs.length} runs this week${wrong ? `, ${wrong} wrong` : ""}`;
 }
 
+/** The day a break is real: the live impact's detection, else the first torn run on its thread. */
+export const dayOf = (at: string | Date | undefined) =>
+  at ? new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : undefined;
+
 /** One client; the one that needs you gets the message the team saw and the fix button. */
-export function ClientList({ clients, workflows, atRisk = AT_RISK, threads = {} }: { clients: Client[]; workflows: Workflow[]; atRisk?: ReadonlySet<string>; threads?: Record<string, WatchRun[]> }) {
+export function ClientList({ clients, workflows, atRisk = AT_RISK, threads = {}, impacts = [] }: { clients: Client[]; workflows: Workflow[]; atRisk?: ReadonlySet<string>; threads?: Record<string, WatchRun[]>; impacts?: Impact[] }) {
   if (clients.length === 0)
     return (
       <p className={styles.empty}>
@@ -92,35 +97,43 @@ export function ClientList({ clients, workflows, atRisk = AT_RISK, threads = {} 
   const forClient = (c: Client) => workflows.filter((w) => w.client === c.name);
   const needing = clients.filter((c) => forClient(c).some((w) => atRisk.has(w._id)));
   const calm = clients.filter((c) => !needing.includes(c));
+  const since = (w: Workflow) => dayOf(impacts.find((i) => i.workflowId === w._id)?.detectedAt ?? threads[w._id]?.find((r) => !r.ok)?.at);
+  // #889: the broken automation leads the card's list whatever the fixture order was.
+  const brokenFirst = (wfs: Workflow[]) => [...wfs].sort((a, b) => Number(atRisk.has(b._id)) - Number(atRisk.has(a._id)));
   return (
     // One real element — a fragment would flatten into `.split`'s grid items.
     <div>
       {needing.map((c, idx) => {
         const wfs = forClient(c);
-        const brokeWf = wfs.find((w) => BROKEN[w._id]);
-        const broke = brokeWf ? BROKEN[brokeWf._id] : undefined;
+        const broke = wfs.filter((w) => atRisk.has(w._id));
+        const msgWf = broke.find((w) => BROKEN[w._id]);
+        const msg = msgWf ? BROKEN[msgWf._id] : undefined;
+        const date = broke[0] ? since(broke[0]) : undefined;
         return (
           <article key={c._id} className={styles.need}>
-            <h2 className={styles.needName}>
-              <Link className={styles.nameLink} to={`/clients?id=${c._id}`}>{c.name}</Link>
-            </h2>
+            <header className={styles.needHead}>
+              <h2 className={styles.needName}>
+                <Link className={styles.nameLink} to={`/clients?id=${c._id}`}>{c.name}</Link>
+              </h2>
+              {date && <p className={styles.needStatus}><span aria-hidden="true">✗ </span>Broken since {date}</p>}
+            </header>
             <p className={styles.needWhat}>
-              {clientLine(wfs, threads)}. 1 automation broke{wfs.length > 1 ? ` — the other ${wfs.length - 1} ran fine` : ""}.
-              {broke && ` It has sent this in ${broke.where} since Tuesday:`}
+              {clientLine(wfs, threads)}. {broke.length} automation{broke.length === 1 ? "" : "s"} broke{wfs.length > broke.length ? ` — the other ${wfs.length - broke.length} ran fine` : ""}.
+              {msg && ` It has sent this in ${msg.where}${date ? ` since ${date}` : ""}:`}
             </p>
-            {broke && (
-              <div className={styles.msg} role="img" aria-label={`Message from ${broke.where}: ${broke.text}${broke.bad}`}>
+            {msg && (
+              <div className={styles.msg} role="img" aria-label={`Message from ${msg.where}: ${msg.text}${msg.bad}`}>
                 <span className={styles.av} aria-hidden="true">{c.name[0]}</span>
-                <p className={styles.who}>{broke.where} <small>Today 8:00 am</small></p>
-                <p className={styles.say}>{broke.text}<span className={styles.badTxt}>{broke.bad}</span></p>
+                <p className={styles.who}>{msg.where} <small>Today 8:00 am</small></p>
+                <p className={styles.say}>{msg.text}<span className={styles.badTxt}>{msg.bad}</span></p>
               </div>
             )}
             <div className={styles.actions}>
-              <Link className={idx === 0 ? styles.primary : styles.quiet} {...(idx === 0 ? { "data-primary": true } : {})} to="/approve">See the fix</Link>
+              <Link className={idx === 0 ? styles.primary : styles.ghost} {...(idx === 0 ? { "data-primary": true } : {})} to="/approve">See the fix</Link>
               <p className={styles.note}>Already tested on 20 past invoices.</p>
             </div>
             <ul className={styles.autos}>
-              {wfs.map((w) => <Automation key={w._id} w={w} risky={atRisk.has(w._id)} runs={threads[w._id]} />)}
+              {brokenFirst(wfs).map((w) => <Automation key={w._id} w={w} risky={atRisk.has(w._id)} runs={threads[w._id]} />)}
             </ul>
           </article>
         );
@@ -128,10 +141,10 @@ export function ClientList({ clients, workflows, atRisk = AT_RISK, threads = {} 
       <div className={styles.clientGrid}>
         {calm.map((c) => (
           <section key={c._id} className={styles.clientBlock} aria-label={c.name}>
-            <h3 className={styles.calmName}>
+            <h2 className={styles.calmName}>
               <Link className={styles.nameLink} to={`/clients?id=${c._id}`}>{c.name}</Link>
-            </h3>
-            <p className={styles.clientSum}>{clientLine(forClient(c), threads)}</p>
+            </h2>
+            <p className={styles.clientSum}><b className={styles.heldTxt}><span aria-hidden="true">✓ </span>Held</b> · {clientLine(forClient(c), threads)}</p>
             <ul className={styles.autos}>
               {forClient(c).map((w) => <Automation key={w._id} w={w} risky={atRisk.has(w._id)} runs={threads[w._id]} />)}
             </ul>
@@ -175,10 +188,10 @@ export function Clients() {
             Who Mend looks after, and what each of their automations is doing.{example ? <> <span className={styles.ex}>Example data</span></> : null}
           </p>
         </div>
-        <Link className={styles.textlink} {...(!anyNeed ? { "data-primary": true } : {})} to="/onboarding/client">Add a client</Link>
+        <Link className={anyNeed ? styles.ghost : styles.primary} {...(!anyNeed ? { "data-primary": true } : {})} to="/onboarding/client">Add a client</Link>
       </header>
       <div className={styles.split}>
-        <ClientList clients={clients} workflows={workflows} atRisk={atRisk} threads={example ? demoThreads : watch?.threads ?? {}} />
+        <ClientList clients={clients} workflows={workflows} atRisk={atRisk} threads={example ? demoThreads : watch?.threads ?? {}} impacts={impactState === "live" ? impacts : []} />
         <WatchAside watch={shownWatch} />
       </div>
     </section>

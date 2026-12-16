@@ -1,64 +1,97 @@
+/* #940 Signal: white surfaces, hairline separation, one primary per screen,
+   console-dense rows with mono meta. Shared with workflows.tsx + client-detail. */
 .head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .title { font: 800 var(--fs-3xl)/1.1 var(--sans); letter-spacing: -0.025em; margin: 8px 0 0; }
-.sub { font: 700 var(--fs-2xl)/1.2 var(--sans); margin: 28px 0 0; }
-.primary { font: 600 var(--fs-sm)/1 var(--sans); background: var(--thread); color: var(--on-thread); padding: 10px 18px; border-radius: var(--r2); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
-.quiet { font: 600 var(--fs-sm)/1 var(--sans); color: var(--thread); padding: 10px 0; text-decoration: underline; text-underline-offset: 3px; }
-.quiet:hover { color: var(--paper); }
-.list { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 12px; }
-.card { display: block; background: var(--surface); border-radius: var(--r3); padding: 16px 20px; color: var(--ink); text-decoration: none; }
-.cardName { display: block; font: 700 var(--fs-lg)/1.2 var(--sans); }
-.cardMeta { font-size: var(--fs-xs); color: var(--ink-2); }
-.empty { margin-top: 24px; color: var(--ink-2); }
-.empty a, .secondary { color: var(--thread); }
-.back { display: inline-block; margin-bottom: 8px; color: var(--ink-2); font-size: var(--fs-sm); text-decoration: none; }
-.meta { margin: 6px 0 0; color: var(--ink-2); font-size: var(--fs-sm); }
-.row, .rowRisk { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; background: var(--surface); border-radius: var(--r2); padding: 12px 16px; }
-.rowRisk { border-left: 4px solid var(--torn); }
-.rowName { font-weight: 700; }
-.rowMeta { font-size: var(--fs-xs); color: var(--ink-2); }
-.warning { font-size: var(--fs-xs); color: var(--torn); }
-.secondary { display: inline-block; margin-top: 20px; font-size: var(--fs-sm); }
-
-/* #603 — round-5 voice: the client that needs you, drawn like home's Needs-you card. */
 .lede { font-size: var(--fs-md); color: var(--ink-2); margin: 8px 0 0; max-width: 56ch; }
 .ex { font: 600 var(--fs-xs)/1 var(--sans); color: var(--on-thread); background: var(--ink-2); border-radius: var(--r1); padding: 4px 8px; vertical-align: 2px; white-space: nowrap; }
-.textlink { font: 600 var(--fs-sm) var(--sans); color: var(--ink); text-decoration: underline; text-decoration-color: var(--thread); text-decoration-thickness: 2px; text-underline-offset: 4px; min-height: 44px; display: inline-flex; align-items: center; }
-.need { background: var(--surface); border-radius: var(--r3); padding: 24px; box-shadow: inset 4px 0 0 var(--torn); margin-top: 24px; }
-.needName { font: 800 var(--fs-2xl)/1.2 var(--sans); }
-.nameLink { color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
+.empty { margin-top: 24px; color: var(--ink-2); }
+.empty a { color: var(--thread); }
+
+/* Actions — one filled --thread primary per screen; every other action is
+   white with a hairline. Press scale, hover on the dur/ease tokens. */
+.primary, .ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 18px;
+  font: 600 var(--fs-sm)/1 var(--sans);
+  border-radius: var(--r2);
+  text-decoration: none;
+  transition: transform var(--dur-press) var(--ease-out), background var(--dur-hover), border-color var(--dur-hover);
+}
+.primary { background: var(--thread); color: var(--on-thread); border: 1px solid var(--thread); }
+.primary:hover { background: var(--focus); border-color: var(--focus); }
+.ghost { background: var(--surface); color: var(--ink); border: 1px solid var(--rule); }
+.ghost:hover { border-color: var(--ink-2); }
+.primary:active, .ghost:active { transform: scale(0.97); }
+
+/* Needs-attention card — white card, hairline, the 2px torn edge on the left;
+   "Broken since <date>" is real (impact detection or the first torn run). */
+.need { background: var(--surface); border: 1px solid var(--rule); border-left: 2px solid var(--torn-edge); border-radius: var(--r3); padding: 20px 24px; margin-top: 24px; }
+.needHead { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 16px; flex-wrap: wrap; }
+.needName { font: 700 var(--fs-2xl)/1.2 var(--sans); letter-spacing: -0.02em; margin: 0; }
+.needStatus { margin: 0; font: 500 var(--fs-xs)/1.4 var(--mono); color: var(--torn-edge); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nameLink { color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; transition: color var(--dur-hover); }
 .nameLink:hover { text-decoration: underline; text-decoration-color: var(--thread); text-underline-offset: 4px; }
-.needWhat { margin: 8px 0 16px; color: var(--ink-2); font-size: var(--fs-md); }
-.msg { background: var(--paper); color: var(--paper-ink); border-radius: var(--r3); padding: 16px 24px; display: grid; grid-template-columns: 40px 1fr; gap: 4px 12px; align-items: start; margin-bottom: 20px; }
-.av { grid-row: span 2; width: 40px; height: 40px; border-radius: var(--r3); background: var(--paper-tint); display: grid; place-items: center; font: 800 var(--fs-md)/1 var(--sans); color: var(--paper-ink); }
-.who { font: 600 var(--fs-sm)/1.3 var(--sans); }
-.who small { font-weight: 400; color: var(--paper-ink-2); margin-left: 6px; font-size: var(--fs-xs); }
-.say { font-size: var(--fs-lg); line-height: 1.35; }
+.needWhat { margin: 6px 0 14px; color: var(--ink-2); font-size: var(--fs-md); }
+
+/* The message the team actually saw — code wash + hairline, the wrong field
+   highlighted by the torn tokens (colour plus the visible "undefined"/"NaN"). */
+.msg { background: var(--sunk); border: 1px solid var(--rule); border-radius: var(--r2); padding: 12px 16px; display: grid; grid-template-columns: 32px 1fr; gap: 2px 12px; align-items: start; margin-bottom: 14px; }
+.av { grid-row: span 2; width: 32px; height: 32px; border-radius: var(--r2); background: var(--paper-tint); display: grid; place-items: center; font: 700 var(--fs-sm)/1 var(--sans); color: var(--paper-ink); }
+.who { font: 600 var(--fs-xs)/1.3 var(--sans); }
+.who small { font-weight: 400; color: var(--paper-ink-2); margin-left: 6px; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.say { font-size: var(--fs-md); line-height: 1.4; }
 .badTxt { background: var(--torn-bg); box-shadow: inset 0 -2px 0 var(--torn-edge); padding: 0 4px; border-radius: var(--r1); }
-.actions { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
-.note { font-size: var(--fs-sm); color: var(--ink-2); }
+.actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.note { font-size: var(--fs-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .calmTitle { font: 600 var(--fs-sm)/1 var(--sans); color: var(--ink-2); margin: 32px 0 0; }
-.clientBlock { margin-top: 20px; }
-.calmName { font: 700 var(--fs-lg)/1.2 var(--sans); }
-.autos { list-style: none; margin: 8px 0 0; padding: 0; }
-.auto { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "mark what" ". meta" ". thread"; column-gap: 10px; row-gap: 2px; padding: 12px 0; min-height: 44px; border-bottom: 1px solid var(--rule); }
+
+/* Calm clients — white cards + hairlines, the ✓ held mark and quiet copy. */
+.clientGrid { display: grid; gap: 16px; margin-top: 24px; }
+.clientBlock { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r3); padding: 16px 20px; }
+.calmName { font: 700 var(--fs-lg)/1.2 var(--sans); letter-spacing: -0.01em; margin: 0; }
+.clientSum { margin: 2px 0 0; color: var(--ink-2); font: 400 var(--fs-xs)/1.5 var(--sans); font-variant-numeric: tabular-nums; }
+
+/* Automation rows — console density (44px), hairline separators, a mono meta
+   line with the status word next to its ✓/✗ glyph, then the run thread. */
+.autos { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--rule); }
+.auto {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  grid-template-areas: "mark what" ". meta" ". thread";
+  column-gap: 12px;
+  row-gap: 2px;
+  padding: 8px 0;
+  min-height: 44px;
+  border-bottom: 1px solid var(--rule);
+  animation: row-in var(--dur-row) var(--ease-out) both;
+}
 .auto:last-child { border-bottom: 0; }
+/* First-load stagger — ~20ms a row, capped at the 8th. */
+.auto:nth-child(2) { animation-delay: 20ms; }
+.auto:nth-child(3) { animation-delay: 40ms; }
+.auto:nth-child(4) { animation-delay: 60ms; }
+.auto:nth-child(5) { animation-delay: 80ms; }
+.auto:nth-child(6) { animation-delay: 100ms; }
+.auto:nth-child(7) { animation-delay: 120ms; }
+.auto:nth-child(n+8) { animation-delay: 140ms; }
+@keyframes row-in { from { opacity: 0; transform: translateY(8px); } }
 .autoWhat { grid-area: what; font-size: var(--fs-md); }
-.autoMeta { grid-area: meta; font-size: var(--fs-xs); color: var(--ink-2); }
+.autoMeta { grid-area: meta; font: 400 var(--fs-xs)/1.5 var(--mono); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .autoThread { grid-area: thread; margin-top: 4px; min-width: 0; }
-.clientSum { margin: 2px 0 0; color: var(--ink-2); font: 400 var(--fs-xs)/1.5 var(--sans); }
-.mark_n8n, .mark_make, .mark_zapier { grid-area: mark; align-self: start; padding-top: 4px; font: 800 var(--fs-xs)/1 var(--sans); }
-.mark_n8n { color: var(--pf-n8n); }
-.mark_make { color: var(--pf-make); }
-.mark_zapier { color: var(--pf-zapier); }
-.tornTxt { color: var(--torn); font-weight: 700; }
-.heldTxt { color: var(--held); font-weight: 700; }
+.mark_n8n, .mark_make, .mark_zapier { grid-area: mark; align-self: start; padding-top: 3px; font: 500 var(--fs-xs)/1.4 var(--mono); color: var(--ink-2); }
+.tornTxt { color: var(--torn-edge); font-weight: 600; }
+.heldTxt { color: var(--held-edge); font-weight: 600; }
+
 /* #809 — the 8/4 product split from 1024px: the working list left, the rail
    right; calm clients sit on a two-column grid. Below 1024px it all stacks. */
 @media (min-width: 1024px) {
   .split { display: grid; grid-template-columns: 2fr 1fr; gap: 40px; align-items: start; }
-  .clientGrid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; }
+  .clientGrid { grid-template-columns: 1fr 1fr; column-gap: 32px; }
 }
 @media (max-width: 900px) {
   .need { padding: 16px; }
-  .actions .primary { width: 100%; }
+  .actions .primary, .actions .ghost { width: 100%; }
 }
