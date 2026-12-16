@@ -1,0 +1,54 @@
+/* Motion primitives (#938) — durations, easing and colours come only from tokens. */
+
+.count {
+  font-variant-numeric: tabular-nums;
+}
+
+/* First-load list stagger: rows rise 8px and fade in over --dur-land; the
+   per-row delay comes from the useStagger inline animation-delay. */
+.staggerItem {
+  animation: stagger-in var(--dur-land) var(--ease-out) both;
+}
+@keyframes stagger-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+/* Live-insert row: slides down into place at the top of the list. */
+.newRow {
+  animation: new-row-in var(--dur-row) var(--ease-out) both;
+}
+@keyframes new-row-in {
+  from { opacity: 0; transform: translateY(-8px); }
+}
+
+/* Skeleton: final-box placeholder with a subtle pulse on token colours. */
+.skeleton {
+  display: block;
+  border-radius: var(--r1);
+  background-color: var(--sunk);
+  animation: skeleton-pulse var(--dur-pulse) ease-in-out infinite alternate;
+}
+@keyframes skeleton-pulse {
+  from { background-color: var(--sunk); }
+  to { background-color: var(--rule); }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .staggerItem,
+  .newRow,
+  .skeleton {
+    animation: none;
+  }
+}
