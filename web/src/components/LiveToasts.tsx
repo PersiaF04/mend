@@ -50,8 +50,15 @@ function fire(e: StageEvent, go: (to: string) => { label: string; onClick: () =>
 }
 
 export function LiveToasts() {
+  // The /stage tree is a projector surface with its own story — no toasts, and
+  // no extra SSE client either: the stage pages already hold their own stream,
+  // and another held connection can starve their fetches in the socket pool.
+  if (useLocation().pathname.startsWith("/stage")) return null;
+  return <LiveToastsInner />;
+}
+
+function LiveToastsInner() {
   const navigate = useNavigate();
-  const stage = useLocation().pathname.startsWith("/stage");
   const seen = useRef<Set<string>>(new Set());
   const [mobile, setMobile] = useState(() => typeof matchMedia === "function" && matchMedia("(max-width: 640px)").matches);
 
@@ -65,7 +72,7 @@ export function LiveToasts() {
   }, []);
 
   useEvents(8, (e) => {
-    if (stage || !e.id || seen.current.has(e.id)) return;
+    if (!e.id || seen.current.has(e.id)) return;
     const s = seen.current;
     if (s.size >= SEEN_CAP) s.delete(s.values().next().value!);
     s.add(e.id);
