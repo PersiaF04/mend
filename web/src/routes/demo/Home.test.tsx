@@ -60,9 +60,12 @@ describe("Home", () => {
     expect(container.querySelectorAll("[class*='railPlatform']")).toHaveLength(8);
     expect(container.querySelectorAll("[class*='railRunTorn']")).toHaveLength(1);
     expect(screen.getAllByText("Zapier").length).toBeGreaterThan(0);
-    // Activity is grouped by automation: group names lead their run lists.
+    // Activity is grouped by automation: group names lead their run threads.
     expect(screen.getAllByText(/Order pings/).length).toBeGreaterThanOrEqual(2); // rail entries + group head
-    expect(screen.getAllByText("output checked ✓")).toHaveLength(11); // ok fixture runs
+    // #825: each group's run lines are a RunThread now — one figure per
+    // automation in recent, with the mended run called out in the caption.
+    expect(screen.getAllByRole("figure")).toHaveLength(5);
+    expect(screen.getByText(/3 runs, 1 wrong, mended/)).toBeInTheDocument();
     expect(screen.getByText(/healthy/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View all" })).toBeInTheDocument();
   });
@@ -93,6 +96,19 @@ describe("Home", () => {
     // 7 of the 8 fixture automations are broken — only Order pings ran fine.
     expect(within(list).getByText("Order pings")).toBeInTheDocument();
     expect(list.querySelectorAll("li")).toHaveLength(1);
+  });
+
+  it("names the queue behind the lead card when more than one needs you (#826)", () => {
+    const { container } = render(<MemoryRouter><Home /></MemoryRouter>);
+    // 7 of the 8 fixture automations are broken: Send invoice leads the card,
+    // and the line under it names the next few as links to /workflows.
+    const queue = container.querySelector("[class*='queue']") as HTMLElement;
+    expect(queue).not.toBeNull();
+    expect(queue.textContent).toMatch(/^6 more need you:/);
+    const links = within(queue).getAllByRole("link");
+    expect(links.map((l) => l.textContent)).toEqual(["Renewal alerts", "New leads to sheet", "Weekly invoice batch"]);
+    for (const l of links) expect(l).toHaveAttribute("href", "/workflows");
+    expect(queue.textContent).toMatch(/\+3 more$/);
   });
 
   it("morphs the message and settles the workflow after approve", async () => {
@@ -158,5 +174,37 @@ describe("Home on the API (#640)", () => {
     await screen.findByText("MRR to Sheets");
     const list = container.querySelector("[class*='okList']") as HTMLElement;
     expect(within(list).getByText("MRR to Sheets")).toBeInTheDocument();
+    // #826: exactly one automation needs you — no queue line under the card.
+    expect(container.querySelector("[class*='queue']")).toBeNull();
+  });
+
+  it("shows no queue line when exactly one needs you (#826)", async () => {
+    const body: Record<string, unknown> = {
+      "/api/workflows": [{ _id: "wf-1", client: "Acme Gym", name: "Send invoice", platform: "n8n" }],
+      "/api/impacts": [{ _id: "im-1", workflowId: "wf-1" }],
+      "/api/approvals": { approvals: [] },
+      "/api/watch/summary": { runsCheckedToday: 5, outputsCheckedToday: 5, wrongToday: 0, lastCheckedAt: new Date().toISOString(), recent: [], healthy: 0, unknown: 0, broken: 1 },
+      "/api/me": { user: { login: "demo" } },
+    };
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(body[url]))));
+    const { container } = render(<MemoryRouter><Home /></MemoryRouter>);
+    await screen.findByRole("heading", { name: "Send invoice" });
+    expect(container.querySelector("[class*='queue']")).toBeNull();
+  });
+
+  it("enriches the nothing-needs-you line with the last scan and an activity link (#826)", async () => {
+    const body: Record<string, unknown> = {
+      "/api/workflows": [{ _id: "wf-1", client: "Acme Gym", name: "Send invoice", platform: "n8n" }],
+      "/api/impacts": [],
+      "/api/approvals": { approvals: [] },
+      "/api/watch/summary": { runsCheckedToday: 5, outputsCheckedToday: 5, wrongToday: 0, lastCheckedAt: new Date().toISOString(), recent: [], healthy: 1, unknown: 0, broken: 0 },
+      "/api/me": { user: { login: "demo" } },
+    };
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(body[url]))));
+    render(<MemoryRouter><Home /></MemoryRouter>);
+    const line = await screen.findByText(/Nothing needs you/);
+    expect(line.textContent).toMatch(/Mend read the last 5 messages/);
+    expect(line.textContent).toMatch(/Last checked/);
+    expect(screen.getByRole("link", { name: "See all activity" })).toHaveAttribute("href", "/activity");
   });
 });

@@ -367,7 +367,7 @@
   animation: railIn var(--dur-row) var(--ease-out) backwards;
 }
 
-/* Recent activity grouped by automation — plain rows until RunThread (#809) lands. */
+/* Recent activity grouped by automation — each group's runs draw as a RunThread (#825). */
 .groupHead {
   display: flex;
   align-items: baseline;
@@ -386,64 +386,17 @@
   color: var(--ink-2);
   white-space: nowrap;
 }
-.groupRuns {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-}
 
-/* Recent runs — each a small message chip with its real Slack text. */
 .recent {
   grid-column: 1 / -1;
   margin-top: -8px;
 }
-.recentList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-/* Phone: message text wraps; workflow + time sit on their own line. Nothing clips.
-   Signal rows are hairline-separated, not sunk chips. */
-.run {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  border-top: 1px solid var(--rule);
-  padding: 9px 2px;
-  font-size: var(--fs-xs);
-}
-.run:first-child {
-  border-top: 0;
-  padding-top: 0;
-}
-.runText {
-  color: var(--ink);
-  font-family: var(--mono);
-  overflow-wrap: anywhere;
-}
-.runFoot {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 10px;
-  font-family: var(--mono);
-  font-variant-numeric: tabular-nums;
-}
-.runMeta {
+
+/* #826 — the queue behind the lead needs-you card: the next few by name. */
+.queue {
+  margin: 10px 0 0;
+  font-size: var(--fs-sm);
   color: var(--ink-2);
-}
-.runOk {
-  color: var(--held);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.runBad .runOk {
-  color: var(--torn);
 }
 
 /* The collapsed healthy line replaces the per-workflow rows. */
