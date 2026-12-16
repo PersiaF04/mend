@@ -1,10 +1,13 @@
+/* #465 — the printable monthly client report. #942 — the Signal pass:
+   hairline-bordered stat tiles, tabular mono numbers and ids, ruled fix rows.
+   The print block at the foot keeps the A4 sheet clean (#891). */
 .page {
   max-width: 640px;
   margin: 24px auto 0;
 }
 .h1 {
-  font: 800 var(--fs-3xl)/1.06 var(--sans);
-  letter-spacing: -0.025em;
+  font: 600 var(--fs-3xl)/1.05 var(--sans);
+  letter-spacing: -0.04em;
   margin-top: 8px;
 }
 .say {
@@ -18,20 +21,21 @@
 }
 .stat {
   background: var(--surface);
-  border-radius: var(--r3);
+  border: 1px solid var(--rule);
+  border-radius: var(--r2);
   padding: 16px;
   display: grid;
   gap: 4px;
 }
 /* #891 — the headline stat: breaks Mend caught before they reached the client.
-   Spans the grid and borrows the held-edge accent from siblings' .need card. */
+   Spans the grid and carries a small held edge accent, not a fill (#935). */
 .primary {
   grid-column: 1 / -1;
   padding: 20px 16px;
-  box-shadow: inset 4px 0 0 var(--held);
+  box-shadow: inset 3px 0 0 var(--held);
 }
 .n {
-  font: 800 var(--fs-2xl)/1 var(--sans);
+  font: 500 var(--fs-2xl)/1 var(--mono);
   font-variant-numeric: tabular-nums;
 }
 .primary .n {
@@ -46,7 +50,8 @@
 }
 .h2 {
   font: 600 var(--fs-lg)/1.2 var(--sans);
-  margin: 28px 0 12px;
+  letter-spacing: -0.02em;
+  margin: 28px 0 4px;
 }
 /* #891 — .autos rhythm: even padding, hairline under each row but the last. */
 .tr {
@@ -59,25 +64,27 @@
 .tr:last-child {
   border-bottom: 0;
 }
-.tr b { display: block; margin-bottom: 2px; }
+.tr b { display: block; margin-bottom: 2px; font-weight: 600; }
 .sum {
   color: var(--ink-2);
   font-size: var(--fs-sm);
 }
 .runs {
   color: var(--held);
+  font: 600 var(--fs-sm) var(--mono);
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
 }
 .by {
   grid-column: 1 / -1;
   color: var(--ink-2);
-  font-size: var(--fs-xs);
+  font: 400 var(--fs-xs)/1.5 var(--mono);
 }
 .meta {
   margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
   color: var(--ink-2);
-  font-size: var(--fs-xs);
+  font: 400 var(--fs-xs)/1.6 var(--mono);
 }
 @media (min-width: 700px) {
   .grid {
