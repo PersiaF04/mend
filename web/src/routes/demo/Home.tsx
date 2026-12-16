@@ -129,13 +129,15 @@ export function Home() {
   // The "ran fine" count excludes the one that needs you — and only shows while
   // something does; "Everything ran fine" already covers the all-clear.
   const others = workflows.length - (shown ? 1 : 0);
+  // #827 — the calm section names what ran fine: the workflows not asking for you.
+  const healthyWfs = workflows.filter((w) => !open.includes(w._id));
 
   return (
     <section>
       <p className={styles.meta}>
         <span className={`${styles.live} ${stream === "live" ? styles.on : ""}`}>
           <span className={styles.liveDot} aria-hidden="true" />
-          Watching {plural(workflows.length, "automation")}
+          {stream === "live" ? `Watching ${plural(workflows.length, "automation")}` : "Watching paused"}
         </span>{" "}
         {example && <span className="ex">Example data</span>}
       </p>
@@ -153,9 +155,9 @@ export function Home() {
             {shown && others > 0 ? ` The other ${plural(others, "automation")} ran fine today.` : ""}
           </p>
           <p className={styles.watchLine}>
-            Mend checked <b>{watch.runsCheckedToday}</b> {watch.runsCheckedToday === 1 ? "run" : "runs"} and{" "}
-            <b>{watch.outputsCheckedToday}</b> {watch.outputsCheckedToday === 1 ? "output" : "outputs"} today —{" "}
-            <b className={watch.wrongToday === 0 ? "" : styles.neg}>{watch.wrongToday} wrong</b> · Last checked {checked}
+            Mend checked <b className={styles.num} key={`runs${watch.runsCheckedToday}`}>{watch.runsCheckedToday}</b> {watch.runsCheckedToday === 1 ? "run" : "runs"} and{" "}
+            <b className={styles.num} key={`out${watch.outputsCheckedToday}`}>{watch.outputsCheckedToday}</b> {watch.outputsCheckedToday === 1 ? "output" : "outputs"} today —{" "}
+            <b className={`${styles.num} ${watch.wrongToday === 0 ? "" : styles.neg}`} key={`wrong${watch.wrongToday}`}>{watch.wrongToday} wrong</b> · Last checked {checked}
             {watchExample ? <span className="ex">Example data</span> : null}
           </p>
         </div>
@@ -168,6 +170,12 @@ export function Home() {
           {shown ? (
             <article className={`${styles.need} ${styles.land}`} key={shown.workflow._id}>
               <h2 className={styles.title}>{shown.workflow.name}</h2>
+              <p className={styles.needMeta}>
+                <span className={`${styles.statusPill} ${shown.fixed ? styles.statusHeld : styles.statusTorn}`}>
+                  {shown.fixed ? "✓ fixed" : "✗ broken"}
+                </span>
+                <span className={styles.needId}>{shown.workflow._id}</span>
+              </p>
               <p className={styles.what}>
                 Since Tuesday it has posted this in Slack <b>#renewals</b> every morning:
               </p>
@@ -219,22 +227,35 @@ export function Home() {
         <section aria-labelledby="ok-t">
           <h2 className={styles.section} id="ok-t">Everything else is fine</h2>
           <p className={styles.calmLine}>
-            <b>{watch.healthy} healthy</b>
+            <b className={styles.num} key={watch.healthy}>{watch.healthy} healthy</b>
             {watch.unknown > 0 ? ` · ${watch.unknown} unknown` : ""} ·{" "}
             <Link className="textlink" to="/workflows">View all</Link>
           </p>
+          {healthyWfs.length > 0 && (
+            <ul className={styles.okList}>
+              {healthyWfs.map((w) => (
+                <li className={styles.okItem} key={w._id}>
+                  <span className={styles.tick} aria-hidden="true">✓</span>
+                  {w.name}
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
         </div>
         <aside className={styles.rail} aria-labelledby="rail-t">
           <div className={styles.railHead}>
             <h2 className={`${styles.railTitle} ${styles.live} ${stream === "live" ? styles.on : ""}`} id="rail-t">
               <span className={styles.liveDot} aria-hidden="true" />
-              Mend is watching
+              {stream === "live" ? "Mend is watching" : "Watching paused"}
             </h2>
             {watchExample ? <span className="ex">Example data</span> : null}
           </div>
           {railRuns.length === 0 ? (
-            <p className={styles.quiet}>No runs yet.</p>
+            <>
+              <p className={styles.quiet}>No runs yet.</p>
+              <p className={styles.railHint}>When an automation runs, its real output lands here — newest first.</p>
+            </>
           ) : (
             <ol className={styles.railList}>
               {railRuns.map((r) => (
