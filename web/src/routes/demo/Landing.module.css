@@ -67,6 +67,7 @@
   display: flex;
   gap: 48px;
   align-items: center;
+  justify-content: center;
   font: 600 var(--fs-md)/1.4 var(--sans);
   color: var(--ink-2);
   flex-wrap: wrap;
