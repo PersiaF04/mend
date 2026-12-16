@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { ReactElement } from "react";
+import type { Client, Workflow } from "@core/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ClientList, Clients } from "./clients.tsx";
 
@@ -34,6 +35,33 @@ describe("clients", () => {
     expect(screen.getByText(/Invoice total:/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "See the fix" })).toBeInTheDocument();
     expect(screen.getByText("90-day reliability")).toBeInTheDocument();
+  });
+
+  it("sorts the broken automation first whatever the workflow order (#889)", () => {
+    const client: Client = { _id: "cl-zeta", workspaceId: "ws", name: "Zeta Lab", createdAt: new Date("2026-01-01") };
+    const workflows: Workflow[] = [
+      { _id: "wf-calm", client: "Zeta Lab", name: "Runs fine", platform: "n8n", externalId: "z1", version: 1, vendors: [], fieldPaths: [], nodes: [] },
+      { _id: "wf-broke", client: "Zeta Lab", name: "Sends garbage", platform: "make", externalId: "z2", version: 1, vendors: [], fieldPaths: [], nodes: [] },
+    ];
+    at(<ClientList clients={[client]} workflows={workflows} atRisk={new Set(["wf-broke"])} />);
+    const items = screen.getAllByRole("listitem").map((li) => li.textContent ?? "");
+    expect(items[0]).toContain("Sends garbage");
+    expect(items[1]).toContain("Runs fine");
+  });
+
+  it("dates the break from the real torn run, never an invented day (#940)", () => {
+    const client: Client = { _id: "cl-zeta", workspaceId: "ws", name: "Zeta Lab", createdAt: new Date("2026-01-01") };
+    const workflows: Workflow[] = [
+      { _id: "wf-broke", client: "Zeta Lab", name: "Sends garbage", platform: "make", externalId: "z2", version: 1, vendors: [], fieldPaths: [], nodes: [] },
+    ];
+    const threads = {
+      "wf-broke": [
+        { workflow: "Sends garbage", client: "Zeta Lab", platform: "make", at: "2026-12-03T08:00:00Z", outputText: "ok", ok: true },
+        { workflow: "Sends garbage", client: "Zeta Lab", platform: "make", at: "2026-12-10T08:00:00Z", outputText: "MRR: NaN", ok: false },
+      ],
+    };
+    at(<ClientList clients={[client]} workflows={workflows} atRisk={new Set(["wf-broke"])} threads={threads} />);
+    expect(screen.getByText("Broken since 10 Dec")).toBeInTheDocument();
   });
 });
 
