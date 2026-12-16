@@ -26,11 +26,13 @@ describe("the app shell", () => {
       expect(screen.getAllByRole("link", { name }).length).toBeGreaterThan(0);
   });
 
-  it("shows a signed-out visitor only the logo and a sign-in link (#687)", async () => {
+  it("shows signed-out visitors the demo action before Sign in (#943)", async () => {
     vi.stubGlobal("fetch", () => Promise.reject(new Error("signed out")));
     at("/clients");
     expect(screen.getByRole("link", { name: "Mend home" })).toBeInTheDocument();
-    expect(await screen.findByRole("link", { name: "Sign in" })).toBeInTheDocument();
+    const demo = await screen.findByRole("link", { name: "Break the demo vendor" });
+    const signin = screen.getByRole("link", { name: "Sign in" });
+    expect(demo.compareDocumentPosition(signin) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Clients" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /account/i })).not.toBeInTheDocument();
   });

@@ -56,3 +56,15 @@ describe("app shell transitions (#937)", () => {
     expect(phone).toMatch(/\.tab\s*{[^}]*transition:[^}]*var\(--dur-route\)/);
   });
 });
+
+describe("landing trial v3 chrome (#943)", () => {
+  it("pins the 84px tinted band, full-bleed public padding and 64px phone navbar", () => {
+    const css = read("./shell.module.css");
+    const tokens = read("../../styles/tokens.css");
+    expect(tokens).toContain("--band: oklch(94.5% .022 278)");
+    expect(tokens).toContain("--band-rule: oklch(89% .02 278)");
+    expect(css).toMatch(/\.topbar\s*{[^}]*padding:\s*20px 48px[^}]*background:\s*var\(--band\)/);
+    expect(css).toMatch(/\.topbarPublic\s*{[^}]*max\(24px, calc\(\(100vw - 78rem\) \/ 2 \+ 24px\)\)/);
+    expect(css).toMatch(/@media \(max-width: 900px\)[\s\S]*\.topbar\s*{[^}]*padding:\s*10px 16px/);
+  });
+});

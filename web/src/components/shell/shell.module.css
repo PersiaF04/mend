@@ -8,10 +8,17 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 12px 48px;
-  border-bottom: 1px solid var(--rule);
-  /* Solid, never blurred (#937). */
-  background: var(--surface);
+  padding: 20px 48px;
+  border-bottom: 1px solid var(--band-rule);
+  /* Solid, never blurred (#937). The landing v3 band carries the app shell too. */
+  background: var(--band);
+}
+
+/* Signed-out chrome is full-bleed: the logo stays on the 78rem content edge
+   while actions run to the viewport's right edge (#943). */
+.topbarPublic {
+  padding-left: max(24px, calc((100vw - 78rem) / 2 + 24px));
+  padding-right: clamp(24px, 3vw, 48px);
 }
 
 .logo {
@@ -230,8 +237,9 @@
 }
 
 @media (max-width: 900px) {
+  /* 44px controls + 20px band padding = the approved 64px phone navbar. */
   .topbar {
-    padding: 8px 16px;
+    padding: 10px 16px;
     gap: 8px;
   }
   /* The inline nav is replaced by the bottom bar on a phone. */
@@ -287,16 +295,42 @@
   }
 }
 
-/* Signed-out visitors get a plain link instead of account chrome. */
-.signinLink {
+/* Signed-out visitors get the demo action first, then Sign in at the far right (#943). */
+.publicActions {
   margin-left: auto;
-  font: 600 var(--fs-sm)/1 var(--sans);
-  color: var(--ink);
-  text-decoration: none;
-  padding: 8px 14px;
-  border: 1px solid var(--rule);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.demoLink,
+.signinLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
   border-radius: var(--r2);
+  font: 600 var(--fs-sm)/1 var(--sans);
+  text-decoration: none;
+}
+.demoLink {
+  background: var(--thread);
+  color: var(--on-thread);
+}
+.demoLink:hover {
+  background: var(--focus);
+}
+.signinLink {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--rule);
 }
 .signinLink:hover {
-  background: var(--surface);
+  border-color: var(--ink-2);
+}
+
+@media (max-width: 600px) {
+  /* The hero still offers Break; the 390px band keeps only the sign-in action. */
+  .demoLink {
+    display: none;
+  }
 }

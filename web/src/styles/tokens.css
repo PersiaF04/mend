@@ -11,6 +11,9 @@
   --warn: oklch(58% .15 75); --warn-bg: oklch(95% .06 75); --warn-edge: oklch(45% .13 75);
   --sky: oklch(55% .13 235); --sky-bg: oklch(95% .03 235); --sky-edge: oklch(44% .11 235);
   --paper-tint: oklch(96% .01 270);
+  --band: oklch(94.5% .022 278); --band-rule: oklch(89% .02 278);
+  --lilac-line: oklch(80% .1 300); --lilac-halo: oklch(80% .14 300 / .14); --lilac-glow: oklch(72% .2 300 / .28);
+  --window-shade: oklch(30% .08 270 / .24);
   --paper: oklch(100% 0 0); --paper-ink: oklch(19% .03 268); --paper-ink-2: oklch(46% .04 262);
   --focus: oklch(50% .25 275);
   /* platform marks (#603) — each brand said once, never reused for meaning */
@@ -39,6 +42,7 @@
   --warn: oklch(72% .15 75); --warn-bg: oklch(72% .15 75 / .18); --warn-edge: oklch(80% .15 75);
   --sky: oklch(70% .13 235); --sky-bg: oklch(70% .13 235 / .18); --sky-edge: oklch(78% .12 235);
   --paper-tint: oklch(24% .012 278);
+  --band: oklch(22% .018 278); --band-rule: oklch(34% .03 278);
   --paper: oklch(98.5% .004 262); --paper-ink: oklch(19% .03 268); --paper-ink-2: oklch(46% .04 262);
   --focus: oklch(72% .18 275);
 }
