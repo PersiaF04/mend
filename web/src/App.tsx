@@ -1,5 +1,5 @@
 import { Route, useLocation } from "react-router-dom";
-import { BottomNav, RouteViews, TopBar } from "./components/shell/Shell.tsx";
+import { BottomNav, RouteScroll, RouteViews, TopBar } from "./components/shell/Shell.tsx";
 import { Shortcuts } from "./components/shortcuts/Shortcuts.tsx";
 import { RouteMeta } from "./lib/meta.tsx";
 import { Activity } from "./routes/product/activity.tsx";
@@ -91,6 +91,7 @@ export function App() {
         Skip to content
       </a>
       <RouteMeta />
+      <RouteScroll />
       <Shortcuts />
       {!noChrome && <TopBar />}
       <main id="main" className={stage ? styles.wrapStage : styles.wrap}>

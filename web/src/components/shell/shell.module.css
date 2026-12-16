@@ -70,20 +70,24 @@
   margin-left: auto;
 }
 
-/* Active-tab indicator (#937): a single element measured and translated by
-   Shell.tsx so it slides between items instead of blinking on each. bottom
-   -13px overlaps the topbar's 1px hairline under the active tab. */
-.navInd {
+/* Active-item indicator (#937): a single element measured and translated by
+   Shell.tsx so it slides between items instead of blinking on each. In the top
+   bar it rides the bottom hairline; in the phone tab bar the top one. */
+.navInd,
+.tabInd {
   position: absolute;
   left: 0;
-  bottom: -13px;
   height: 2px;
   background: var(--thread);
   opacity: 0;
   transition: transform var(--dur-route) var(--ease-out), width var(--dur-route) var(--ease-out),
     opacity var(--dur-hover) var(--ease-out);
 }
-.navInd[data-on] {
+.navInd {
+  bottom: -13px;
+}
+.navInd[data-on],
+.tabInd[data-on] {
   opacity: 1;
 }
 
@@ -169,9 +173,10 @@
   background: var(--ground);
 }
 
-/* Route transition (#937): the outgoing view fades out as an overlay while the
-   incoming view rises 8px and fades in, both over var(--dur-route). The exiting
-   view is absolutely positioned so its removal never moves the layout. */
+/* Route transition (#937): the outgoing view fades out in half --dur-route
+   (120ms) as an overlay while the incoming view rises 8px and fades in over
+   --dur-route (240ms). The exiting view is absolutely positioned so its unmount
+   can never shift the layout — the entering view defines the box throughout. */
 .routeViews {
   position: relative;
 }
@@ -184,7 +189,7 @@
   left: 0;
   right: 0;
   pointer-events: none;
-  animation: routeOut var(--dur-route) var(--ease-out) forwards;
+  animation: routeOut calc(var(--dur-route) / 2) var(--ease-out) forwards;
 }
 @keyframes routeIn {
   from {
@@ -208,7 +213,9 @@
   /* Instant swap: no rise, no fade, the indicator jumps straight to its spot.
      The .viewOut fade still runs at ~0ms so animationend drops the old view. */
   .viewIn,
-  .navInd {
+  .navInd,
+  .tabInd,
+  .tab {
     animation: none;
     transition: none;
   }
@@ -259,6 +266,10 @@
     min-height: 52px;
     text-decoration: none;
     color: var(--ink-2);
+    transition: color var(--dur-route) var(--ease-out);
+  }
+  .tabInd {
+    top: -1px;
   }
   .tabActive {
     color: var(--thread);
