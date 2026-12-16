@@ -241,6 +241,10 @@
   .switcherName {
     max-width: 80px;
   }
+  /* With the inline nav hidden, push search and the account menu to the right edge. */
+  .switcher {
+    margin-right: auto;
+  }
   .userName {
     display: none;
   }
