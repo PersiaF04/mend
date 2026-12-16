@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Landing } from "./Landing.tsx";
@@ -34,5 +34,15 @@ describe("the signed-out landing", () => {
     renderLanding();
     fireEvent.click(screen.getByRole("button", { name: "or try the demo" }));
     expect(await screen.findByText("Workspace onboarding")).toBeInTheDocument();
+  });
+
+  it("floats the real incident window over the strands: report vs message, cause, proof, approve", () => {
+    renderLanding();
+    const win = screen.getByRole("img", { name: /Send invoice workflow for Acme Ltd/ });
+    expect(win).toHaveTextContent(/✓ Success/);
+    expect(win).toHaveTextContent(/Renewal due: undefined/);
+    expect(win).toHaveTextContent(/invoice\.parent\.subscription_details\.subscription/);
+    expect(win).toHaveTextContent(/50 \/ 50 past runs pass/);
+    expect(within(win).getByRole("link", { name: "Approve fix" })).toHaveAttribute("href", "/approve");
   });
 });
