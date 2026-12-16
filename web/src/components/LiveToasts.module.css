@@ -1,0 +1,31 @@
+/* Live toasts (#948) — Signal tokens only; accent: torn = break, held = verified. */
+.toast {
+  font: 500 var(--fs-xs) / 1.5 var(--sans);
+}
+
+.description {
+  color: var(--ink-2);
+}
+
+.mono {
+  font: var(--fs-xs) var(--mono);
+}
+
+.action {
+  background: var(--ink);
+  color: var(--surface);
+  border-radius: var(--r1);
+  font: 600 var(--fs-xs) / 1 var(--sans);
+}
+
+.action:focus-visible {
+  outline: 2px solid var(--focus);
+}
+
+/* Status accent — a 3px left edge, the rest stays a hairline. */
+.torn {
+  box-shadow: inset 3px 0 0 var(--torn);
+}
+.held {
+  box-shadow: inset 3px 0 0 var(--held);
+}
