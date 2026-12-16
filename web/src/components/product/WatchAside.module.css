@@ -1,6 +1,24 @@
-/* #809 — the 8/4 split's right rail: today's honest counts above the live rail. */
+/* #809 + #941 — the 8/4 split's right rail: today's honest counts above the
+   live Atlas rail. Signal: a white surface and one hairline, mono meta. */
 .aside { display: grid; gap: 20px; align-content: start; min-width: 0; }
-.today { background: var(--surface); border-radius: var(--r3); padding: 20px 24px; }
-.todayTitle { margin: 0 0 8px; font: 700 var(--fs-lg)/1.2 var(--sans); }
-.todaySum { margin: 0; color: var(--ink-2); font: 400 var(--fs-sm)/1.5 var(--sans); }
+.today { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r3); padding: 16px 20px; }
+.todayTitle { margin: 0 0 10px; font: 700 var(--fs-xs)/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-2); }
+.todaySum { margin: 0; color: var(--ink-2); font: 400 var(--fs-xs)/1.6 var(--mono); font-variant-numeric: tabular-nums; }
+.todaySum b { color: var(--ink); font-weight: 600; }
 .wrong { color: var(--torn); }
+
+/* #886 — while the first summary is loading the same space holds quiet bars
+   (skeleton-shaped, no shimmer), so nothing jumps when the numbers land. */
+.calm { min-height: 68px; display: grid; align-content: center; }
+.calmBars { display: grid; gap: 10px; }
+.calmBars span { display: block; height: 14px; border-radius: var(--r1); background: var(--sunk); }
+.calmBars span:nth-child(2) { width: 76%; }
+.calmBars span:nth-child(3) { width: 48%; }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* #886 — EventRail still renders its placeholder <p> while no write has
+   landed; the aside hides it and carries this line instead, so the empty
+   rail explains itself in the page's words without touching the rail. */
+.rail :global(aside > p) { display: none; }
+.railEmpty { display: none; margin: 10px 2px 0; color: var(--ink-2); font: 400 var(--fs-sm)/1.5 var(--sans); }
+.rail:has(:global(aside > p)) .railEmpty { display: block; }
