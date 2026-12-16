@@ -1,150 +1,72 @@
+/* The Signal landing (#943): one loud moving motif — the strands canvas — behind a quiet,
+   exact hero. The incident window and section structure land in the next slices. */
 .page {
-  max-width: 560px;
-  margin-inline: auto;
-  padding: 48px 0;
-  display: grid;
-  gap: 24px;
+  position: relative;
 }
 
-.h1 {
-  font: 800 var(--fs-3xl)/1.1 var(--sans);
-  letter-spacing: -0.025em;
-  margin: 0;
-}
-
-.lede {
-  font-size: var(--fs-md);
-  color: var(--ink-2);
-  margin: 0;
-  max-width: 52ch;
+.strands {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 44rem;
+  pointer-events: none;
 }
 
 .hero {
-  background: var(--sunk);
-  border-radius: var(--r3);
-  padding: 20px;
+  position: relative;
+  max-width: 78rem;
+  margin-inline: auto;
+  padding: 96px 24px 0;
 }
 
-.heroLabel {
-  font: 600 var(--fs-xs)/1 var(--sans);
+.live {
+  font: 500 var(--fs-xs)/1.6 var(--mono);
   color: var(--ink-2);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   margin: 0;
 }
 
-@media (min-width: 1100px) {
-  .page {
-    max-width: 720px;
-    padding: 80px 0;
-  }
-  .h1 {
-    font-size: var(--fs-4xl);
-  }
-}
-
-/* #737 — three before→after proof rows; the counter animates only while the replay runs. */
-.rows {
-  list-style: none;
-  margin: 14px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-.row {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  font-size: var(--fs-xs);
-  opacity: 0;
-  transform: translateY(6px);
-  transition: opacity var(--dur-land, 400ms) var(--ease-out, ease), transform var(--dur-land, 400ms) var(--ease-out, ease);
-}
-.row.in {
-  opacity: 1;
-  transform: none;
-}
-.date {
-  color: var(--ink-2);
-  font-family: var(--mono);
-  white-space: nowrap;
-}
-.flip {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-  font-family: var(--mono);
-}
-.before {
-  color: var(--ink-2);
-  text-decoration: line-through;
-  white-space: nowrap;
-}
-.arrow {
-  color: var(--ink-2);
-}
-.now {
-  color: var(--held);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.count {
-  margin: 14px 0 14px;
-  font-size: var(--fs-sm);
-  color: var(--ink-2);
+.live b {
+  color: var(--ink);
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
-.count b {
-  color: var(--ink);
-  font-family: var(--mono);
-}
-/* #828 — the page's bottom edge: a ruled footer so the signed-out screen
-   finishes deliberately instead of ending on a floating text row. */
-.footer {
-  margin-top: 16px;
-  border-top: 1px solid var(--rule);
-  padding-top: 16px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 24px;
-}
-.note {
-  margin: 0;
-  font-size: var(--fs-sm);
-  color: var(--ink-2);
-}
-.details {
-  margin: 0;
-  font-size: var(--fs-sm);
-  color: var(--ink-2);
-}
-.details :global(.textlink) {
-  background: none;
-  border: 0;
-  padding: 0;
-  cursor: pointer;
+
+.h1 {
+  margin: 20px 0 0;
+  font: 600 var(--fs-5xl)/1 var(--sans);
+  letter-spacing: -0.045em;
+  max-width: 15ch;
 }
 
-@media (max-width: 520px) {
-  .flip {
-    flex-direction: column;
-    gap: 2px;
-  }
-  .arrow {
-    display: none;
-  }
-  .now {
-    white-space: normal;
-  }
+.lede {
+  margin: 24px 0 0;
+  font-size: var(--fs-lg);
+  color: var(--ink-2);
+  max-width: 34rem;
 }
-@media (prefers-reduced-motion: reduce) {
-  .row {
-    opacity: 1;
-    transform: none;
-    transition: none;
+
+.ctas {
+  margin-top: 32px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.footer {
+  position: relative;
+  max-width: 78rem;
+  margin-inline: auto;
+  padding: 32px 24px 64px;
+}
+
+@media (max-width: 600px) {
+  .strands {
+    height: 30rem;
+    opacity: 0.6;
+  }
+  .hero {
+    padding-top: 48px;
+  }
+  .h1 {
+    font-size: var(--fs-3xl);
   }
 }
