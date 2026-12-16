@@ -10,6 +10,7 @@ import { ProofReplay } from "../../components/proof/ProofReplay.tsx";
 import { GateChips, type FixGate } from "../../components/gate/GateChips.tsx";
 import { StageClocks, type StageTimings } from "./StageClocks.tsx";
 import { InvestigationPanel } from "../../components/evidence/InvestigationPanel.tsx";
+import { Strands, type StrandMood } from "../../components/strands/Strands.tsx";
 import styles from "./Stage.module.css";
 
 const LAST_GOOD = "Acme Gym · $1,200.00";
@@ -212,9 +213,17 @@ export function Stage() {
   const silentFor = Math.max(0, now - lastHeard);
   const lost = state === "closed" || silentFor > 30_000;
 
+  // #945: the small strand header mirrors the live beat — calm flow, the red
+  // kink while it breaks, the green fill once the proof lands, straight once approved.
+  const strandMood: StrandMood =
+    heroId === "watching" || lost ? "calm"
+    : heroId === "broken" || heroId === "proving" ? "broken"
+    : heroId === "approval" ? "proving" : "fixed";
+
   return (
     <section className={styles.page}>
       <header className={styles.heroWrap}>
+        <Strands className={styles.strands} mood={strandMood} progress={heroId === "approval" ? 1 : 0} />
         <p className={`${styles.fresh} ${lost ? styles.freshLost : ""}`}>{lost ? "No heartbeat" : `Updated ${Math.round(silentFor / 1000)}s ago`}</p>
         <h1 className={`${styles.hero} ${lost ? styles.heroLost : styles[`hero_${hero.tone}`]}`}>
           {lost ? `Connection lost · last: ${hero.label}` : hero.label}
