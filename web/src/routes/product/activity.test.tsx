@@ -35,4 +35,13 @@ describe("the activity log", () => {
     // still newest first at the tail
     expect(rows()[EVENTS.length - 1]).toHaveTextContent("Persia signed in · 9:02");
   });
+
+  it("keys each fix chain by its mono id with a glyph + status word (#942)", () => {
+    render(<Activity />);
+    const rail = screen.getByRole("complementary", { name: "Fix chains" });
+    expect(within(rail).getByText("fix-invoice")).toBeInTheDocument();
+    // glyph is aria-hidden inside the status span — read the pair off data-step
+    const states = [...within(rail).getByRole("list").querySelectorAll("span[data-step]")].map((s) => s.textContent);
+    expect(states).toEqual(["✓ applied", "↺ opened", "✗ rejected"]);
+  });
 });

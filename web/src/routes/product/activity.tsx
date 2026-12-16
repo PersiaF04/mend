@@ -118,6 +118,8 @@ export function Activity() {
   // #811 — right rail: each fix as an opened → approved → applied chain, every
   // step an anchor link to its entry in the timeline.
   const stepLabel: Record<string, string> = { create: "opened", approve: "approved", apply: "applied", reject: "rejected" };
+  // chain status glyph: done ✓, rejected ✗, still moving ↺ — always next to the word (#942)
+  const chainGlyph: Record<string, string> = { apply: "✓", reject: "✗" };
   const byFix = new Map<string, AuditEvent[]>();
   for (const e of rows) {
     if (e.target.type !== "fix") continue;
@@ -163,19 +165,29 @@ export function Activity() {
         <h2 className={styles.railTitle}>Fix chains</h2>
         {chains.length ? (
           <ol className={styles.chainList}>
-            {chains.map((chain) => (
-              <li key={chain[0].target.id} className={styles.chain}>
-                <p className={styles.chainName}>{summary(chain.find((s) => s.action === "create") ?? chain[0])}</p>
-                <p className={styles.chainSteps}>
-                  {chain.map((s, i) => (
-                    <Fragment key={s._id}>
-                      {i > 0 && <span aria-hidden="true"> → </span>}
-                      <a className={styles.chainLink} data-step={s.action} href={`#ev-${s._id}`}>{stepLabel[s.action] ?? s.action}</a>
-                    </Fragment>
-                  ))}
-                </p>
-              </li>
-            ))}
+            {chains.map((chain) => {
+              const last = chain[chain.length - 1];
+              return (
+                <li key={chain[0].target.id} className={styles.chain}>
+                  <p className={styles.chainHead}>
+                    <code className={styles.chainId}>{chain[0].target.id}</code>
+                    <span className={styles.chainState} data-step={last.action}>
+                      <span aria-hidden="true">{chainGlyph[last.action] ?? "↺"}</span>{" "}
+                      {stepLabel[last.action] ?? last.action}
+                    </span>
+                  </p>
+                  <p className={styles.chainName}>{summary(chain.find((s) => s.action === "create") ?? chain[0])}</p>
+                  <p className={styles.chainSteps}>
+                    {chain.map((s, i) => (
+                      <Fragment key={s._id}>
+                        {i > 0 && <span aria-hidden="true"> → </span>}
+                        <a className={styles.chainLink} data-step={s.action} href={`#ev-${s._id}`}>{stepLabel[s.action] ?? s.action}</a>
+                      </Fragment>
+                    ))}
+                  </p>
+                </li>
+              );
+            })}
           </ol>
         ) : (
           <p className={styles.railNote}>No fixes tracked yet — each fix Mend opens will chain here.</p>
