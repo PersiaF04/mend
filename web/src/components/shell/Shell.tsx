@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { NavLink, Routes, useLocation, useNavigationType, type Location } from "react-router-dom";
 import { useTheme } from "../../lib/theme.ts";
 import { apiBase } from "../../lib/api.ts";
 import { CommandPalette } from "../palette/CommandPalette.tsx";
@@ -65,9 +65,52 @@ function Menu({ label, aria, className, items }: { label: ReactNode; aria?: stri
   );
 }
 
+type Ind = { x: number; w: number; on: boolean };
+
+/**
+ * Position and width of the nav item marked aria-current="page" (#937). The
+ * indicator is one element that slides between items via transform; re-measures
+ * on route change, resize and after web fonts settle (they shift link widths).
+ */
+function useNavIndicator(ref: RefObject<HTMLElement | null>, rendered: boolean): Ind {
+  const { pathname } = useLocation();
+  const [ind, setInd] = useState<Ind>({ x: 0, w: 0, on: false });
+  useLayoutEffect(() => {
+    const measure = () => {
+      const nav = ref.current;
+      const active = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!nav || !active) {
+        setInd((i) => (i.on ? { ...i, on: false } : i));
+        return;
+      }
+      const box = active.getBoundingClientRect();
+      setInd({ x: box.left - nav.getBoundingClientRect().left, w: box.width, on: true });
+    };
+    measure();
+    document.fonts?.ready.then(measure).catch(() => {});
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [pathname, rendered, ref]);
+  return ind;
+}
+
+/** The sliding active-item bar shared by the top nav and the phone tab bar. */
+function NavInd({ ind, className }: { ind: Ind; className: string }) {
+  return (
+    <span
+      className={className}
+      data-on={ind.on || undefined}
+      style={{ width: ind.w, transform: `translateX(${ind.x}px)` }}
+      aria-hidden="true"
+    />
+  );
+}
+
 export function TopBar() {
   const me = useMe();
   const [theme, setTheme] = useTheme();
+  const navRef = useRef<HTMLElement | null>(null);
+  const ind = useNavIndicator(navRef, !!me?.user);
 
   const switchWorkspace = async (workspaceId: string) => {
     const r = await fetch(`${apiBase()}/api/session/workspace`, {
@@ -132,12 +175,13 @@ export function TopBar() {
           ...(me ? [{ to: "/onboarding/workspace", name: "New workspace" }] : [{ to: "/sign-in", name: "Sign in" }]),
         ]}
       />
-      <nav className={styles.nav} aria-label="Product">
+      <nav className={styles.nav} aria-label="Product" ref={navRef}>
         {TABS.map((t) => (
           <NavLink key={t.to} to={t.to!} className={({ isActive }) => (isActive ? styles.navActive : styles.navLink)}>
             {t.name}
           </NavLink>
         ))}
+        <NavInd ind={ind} className={styles.navInd} />
       </nav>
       <CommandPalette />
       <Menu
@@ -154,13 +198,90 @@ export function TopBar() {
   );
 }
 
+type View = { key: string; location: Location; exiting?: boolean };
+
+/** Same document = same view: a hash jump is same-page, a search change isn't. */
+const sameRoute = (a: Location, b: Location) => a.pathname === b.pathname && a.search === b.search;
+
+/**
+ * Route transition (#937): wraps the routed outlet. On a route change the
+ * outgoing view keeps its mounted DOM (no refetch), fades out over 120ms as an
+ * inert overlay and unmounts on animationend; the incoming view rises 8px and
+ * fades in over var(--dur-route). Absolute overlay = no layout shift.
+ */
+export function RouteViews({ children }: { children: ReactNode }) {
+  const location = useLocation();
+  const [views, setViews] = useState<View[]>([{ key: location.key, location }]);
+  const drop = (key: string) => setViews((vs) => vs.filter((v) => v.key !== key));
+  const current = views.at(-1);
+  if (current && current.location.key !== location.key) {
+    // Adjusting state during render keeps the old view's DOM mounted (React docs:
+    // "storing information from previous renders"). A same-document navigation
+    // (re-click or hash jump) keeps the mounted view and never animates.
+    setViews(
+      sameRoute(current.location, location)
+        ? [{ key: current.key, location }]
+        : [{ ...current, exiting: true }, { key: location.key, location }],
+    );
+  }
+  return (
+    <div className={styles.routeViews}>
+      {views.map((v) => (
+        <div
+          key={v.key}
+          data-view={v.exiting ? "out" : "in"}
+          className={v.exiting ? styles.viewOut : styles.viewIn}
+          inert={v.exiting || undefined}
+          // animationend bubbles — only the view's own fade drops it.
+          onAnimationEnd={v.exiting ? (e) => e.target === e.currentTarget && drop(v.key) : undefined}
+        >
+          <Routes location={v.location}>{children}</Routes>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Scroll restoration (#937): a new route lands at the top; POP (back/forward)
+ * restores the position saved when that location was left. A hash-only jump is
+ * left to the browser's own anchor handling.
+ */
+export function RouteScroll() {
+  const location = useLocation();
+  const action = useNavigationType();
+  const positions = useRef(new Map<string, number>());
+  const last = useRef(location);
+  useEffect(() => {
+    const h = window.history;
+    h.scrollRestoration = "manual";
+    return () => {
+      h.scrollRestoration = "auto";
+    };
+  }, []);
+  useLayoutEffect(() => {
+    positions.current.set(last.current.key, window.scrollY);
+    const anchor = sameRoute(last.current, location) && location.hash !== "";
+    last.current = location;
+    if (anchor) return;
+    try {
+      window.scrollTo(0, action === "POP" ? (positions.current.get(location.key) ?? 0) : 0);
+    } catch {
+      /* jsdom has no scrolling */
+    }
+  }, [location, action]);
+  return null;
+}
+
 /** Fixed bottom tab bar — CSS hides it above 900px and on `exclude`d routes. */
 export function BottomNav({ exclude }: { exclude: string[] }) {
   const { pathname } = useLocation();
   const me = useMe();
+  const navRef = useRef<HTMLElement | null>(null);
+  const ind = useNavIndicator(navRef, !!me?.user && !exclude.includes(pathname));
   if (exclude.includes(pathname) || !me?.user) return null;
   return (
-    <nav className={styles.bottomnav} aria-label="Product">
+    <nav className={styles.bottomnav} aria-label="Product" ref={navRef}>
       {TABS.map((t) => (
         <NavLink key={t.to} to={t.to!} className={({ isActive }) => `${styles.tab} ${isActive ? styles.tabActive : ""}`}>
           <svg className={styles.tabIcon} viewBox="0 0 24 24" aria-hidden="true">
@@ -169,6 +290,7 @@ export function BottomNav({ exclude }: { exclude: string[] }) {
           <span className={styles.tabLabel}>{t.name}</span>
         </NavLink>
       ))}
+      <NavInd ind={ind} className={styles.tabInd} />
     </nav>
   );
 }

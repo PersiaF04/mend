@@ -2,11 +2,15 @@
    tab bar that replaces the header nav at phone width (390px). */
 
 .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
   display: flex;
   align-items: center;
   gap: 16px;
   padding: 12px 48px;
   border-bottom: 1px solid var(--rule);
+  /* Solid, never blurred (#937). */
   background: var(--surface);
 }
 
@@ -61,8 +65,30 @@
 
 .nav {
   display: flex;
+  position: relative;
   gap: 8px;
   margin-left: auto;
+}
+
+/* Active-item indicator (#937): a single element measured and translated by
+   Shell.tsx so it slides between items instead of blinking on each. In the top
+   bar it rides the bottom hairline; in the phone tab bar the top one. */
+.navInd,
+.tabInd {
+  position: absolute;
+  left: 0;
+  height: 2px;
+  background: var(--thread);
+  opacity: 0;
+  transition: transform var(--dur-route) var(--ease-out), width var(--dur-route) var(--ease-out),
+    opacity var(--dur-hover) var(--ease-out);
+}
+.navInd {
+  bottom: -13px;
+}
+.navInd[data-on],
+.tabInd[data-on] {
+  opacity: 1;
 }
 
 .navLink,
@@ -147,6 +173,54 @@
   background: var(--ground);
 }
 
+/* Route transition (#937): the outgoing view fades out in half --dur-route
+   (120ms) as an overlay while the incoming view rises 8px and fades in over
+   --dur-route (240ms). The exiting view is absolutely positioned so its unmount
+   can never shift the layout — the entering view defines the box throughout. */
+.routeViews {
+  position: relative;
+}
+.viewIn {
+  animation: routeIn var(--dur-route) var(--ease-out);
+}
+.viewOut {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  animation: routeOut calc(var(--dur-route) / 2) var(--ease-out) forwards;
+}
+@keyframes routeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes routeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Keep the skip-link target (and anything focused into #main) from hiding
+   under the sticky top bar. */
+:global(#main) {
+  scroll-margin-top: 72px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Instant swap: no rise, no fade, the indicator jumps straight to its spot.
+     The .viewOut fade still runs at ~0ms so animationend drops the old view. */
+  .viewIn,
+  .navInd,
+  .tabInd,
+  .tab {
+    animation: none;
+    transition: none;
+  }
+}
+
 /* Bottom tab bar — only rendered under .shell at phone width. */
 .bottomnav {
   display: none;
@@ -192,6 +266,10 @@
     min-height: 52px;
     text-decoration: none;
     color: var(--ink-2);
+    transition: color var(--dur-route) var(--ease-out);
+  }
+  .tabInd {
+    top: -1px;
   }
   .tabActive {
     color: var(--thread);

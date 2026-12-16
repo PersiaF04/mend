@@ -1,5 +1,5 @@
-import { Route, Routes, useLocation } from "react-router-dom";
-import { BottomNav, TopBar } from "./components/shell/Shell.tsx";
+import { Route, useLocation } from "react-router-dom";
+import { BottomNav, RouteScroll, RouteViews, TopBar } from "./components/shell/Shell.tsx";
 import { Shortcuts } from "./components/shortcuts/Shortcuts.tsx";
 import { LiveToasts } from "./components/LiveToasts.tsx";
 import { RouteMeta } from "./lib/meta.tsx";
@@ -92,6 +92,7 @@ export function App() {
         Skip to content
       </a>
       <RouteMeta />
+      <RouteScroll />
       <Shortcuts />
       <LiveToasts />
       {!noChrome && <TopBar />}
@@ -99,7 +100,7 @@ export function App() {
         <ErrorBoundary>
         {/* One /api/me read for every role gate on the pages below (#259). */}
         <RoleProvider>
-        <Routes>
+        <RouteViews>
           {demoRoutes.map((r) => (
             <Route key={r.path} path={r.path} element={r.element} />
           ))}
@@ -107,7 +108,7 @@ export function App() {
             <Route key={r.path} path={r.path} element={r.element} />
           ))}
           <Route path="*" element={<NotFound />} />
-        </Routes>
+        </RouteViews>
         </RoleProvider>
         </ErrorBoundary>
       </main>
