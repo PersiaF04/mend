@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Activity, EVENTS, PAGE_SIZE } from "./activity.tsx";
 
 afterEach(cleanup); // vitest runs globals:false, so RTL's auto-cleanup never registers
@@ -43,5 +43,33 @@ describe("the activity log", () => {
     // glyph is aria-hidden inside the status span — read the pair off data-step
     const states = [...within(rail).getByRole("list").querySelectorAll("span[data-step]")].map((s) => s.textContent);
     expect(states).toEqual(["✓ applied", "↺ opened", "✗ rejected"]);
+  });
+
+  it("staggers each page of rows in as it lands, never replaying shown ones (#988)", () => {
+    render(<Activity />);
+    expect(rows().map((r) => r.style.animationDelay)).toEqual(["0ms", "20ms", "40ms", "60ms", "80ms", "100ms", "120ms", "140ms"]);
+    for (const r of rows()) expect(r.className).toContain("staggerItem");
+    loadMore();
+    // The second page restarts at 0ms, so it rises as its own group.
+    expect(rows()[PAGE_SIZE].style.animationDelay).toBe("0ms");
+    expect(rows()[PAGE_SIZE + 1].style.animationDelay).toBe("20ms");
+  });
+
+  it("holds the next page's space with Skeleton rows while it loads (#988)", async () => {
+    const page = { events: EVENTS.slice(0, 3).map((e) => ({ ...e, at: e.at.toISOString() })), nextCursor: "c1" };
+    vi.stubGlobal("fetch", vi.fn((url: string) =>
+      url === "/api/audit" ? Promise.resolve(new Response(JSON.stringify(page))) : new Promise<Response>(() => {})));
+    try {
+      const { container } = render(<Activity />);
+      await waitFor(() => expect(rows()).toHaveLength(3)); // the live first page has landed
+      loadMore();
+      expect(await screen.findByRole("button", { name: "Loading more…" })).toBeDisabled();
+      const list = screen.getByRole("list", { name: "Activity timeline" });
+      expect(list.querySelectorAll("[class*='skeleton']")).toHaveLength(3);
+      expect(rows()).toHaveLength(3); // skeletons are presentation, not rows
+      expect(container.querySelector("[aria-busy='true']")).toBe(list);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
