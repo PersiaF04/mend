@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import type { Client, ConnectionView, Workflow } from "@core/types";
 import { Automation, dayOf } from "./clients.tsx";
+import type { Format } from "@number-flow/react";
 import { RunThread } from "../../components/RunThread.tsx";
+import { CountUp, Skeleton, useStagger } from "../../components/motion/index.ts";
 import { Sparkline, type ReliabilityPoint } from "../../components/sparkline/Sparkline.tsx";
 import { demoThreads, demoWatch } from "../../fixtures/demo.ts";
 import { useImpacts, useWatchSummary } from "../../lib/hooks.ts";
@@ -26,6 +28,7 @@ type LoadState =
 const STATUS: Record<ConnectionView["status"], string> = { connected: "Connected", error: "Needs attention", untested: "Not tested" };
 /** Status glyph beside the word — state is never colour alone (#935). */
 const STATUS_GLYPH: Record<ConnectionView["status"], string> = { connected: "✓ ", error: "✗ ", untested: "– " };
+const UPTIME: Format = { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 };
 
 async function readError(res: Response, fallback: string): Promise<string> {
   try { return ((await res.json()) as { error?: { message?: string } }).error?.message || fallback; } catch { return fallback; }
@@ -41,6 +44,11 @@ export function ClientDetailPage() {
   const { data: watch, state: watchState, reload: reloadWatch } = useWatchSummary(demoWatch);
   const { data: impacts, state: impactState, reload } = useImpacts([]);
   useLive(() => (reload(), reloadWatch()));
+  const { row } = useStagger();
+  const rowProps = (i: number) => {
+    const s = row(i);
+    return { className: `${styles.row} ${s.className}`, style: s.style };
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -87,7 +95,16 @@ export function ClientDetailPage() {
     }
   };
 
-  if (state.kind === "loading") return <p className={styles.muted}>Loading client…</p>;
+  // #988: the page's own boxes pulse while it loads, so nothing jumps when it lands.
+  if (state.kind === "loading") {
+    return (
+      <section className={styles.page} aria-busy="true">
+        <Skeleton width={96} height="1.25rem" />
+        <Skeleton width="min(20rem, 70%)" height="2.5rem" label="Loading client…" />
+        {[0, 1, 2].map((i) => <Skeleton key={i} width="100%" height={140} radius="var(--r3)" />)}
+      </section>
+    );
+  }
   if (state.kind === "unauth") {
     return (
       <section className={styles.page}>
@@ -144,7 +161,7 @@ export function ClientDetailPage() {
         <h2 id="h-reliability" className={styles.sectionTitle}>90-day reliability</h2>
         {reliability ? (
           <div className={styles.reliability}>
-            <p className={styles.metric}>{(reliability.uptime90d * 100).toFixed(1)}%</p>
+            <p className={styles.metric}><CountUp value={reliability.uptime90d} format={UPTIME} locales="en-GB" /></p>
             <Sparkline series={reliability.series} breakDay={reliability.incidents[0]?.detectedAt?.slice(0, 10)} label="90-day uptime trend" />
           </div>
         ) : <p className={styles.muted}>Reliability history isn't live for this workspace yet.</p>}
@@ -155,8 +172,8 @@ export function ClientDetailPage() {
         {testNote && <p className={styles.alert} role="alert">{testNote}</p>}
         {connections.length === 0 ? <p className={styles.muted}>No platforms connected yet.</p> : (
           <ul className={styles.list}>
-            {connections.map((c) => (
-              <li key={c._id} className={styles.row}>
+            {connections.map((c, i) => (
+              <li key={c._id} {...rowProps(i)}>
                 <div className={styles.rowMain}>
                   <span className={styles.rowTitle}><span className={listStyles["mark_" + c.platform]}>{c.platform}</span></span>
                   <span className={styles.mono}>{c.baseUrl} · ••••{c.secretLast4}</span>
@@ -179,8 +196,8 @@ export function ClientDetailPage() {
         <h2 id="h-workflows" className={styles.sectionTitle}>Workflows</h2>
         {workflows.length === 0 ? <p className={styles.muted}>No workflows tracked for this client yet.</p> : (
           <ul className={styles.list}>
-            {workflows.map((w) => (
-              <li key={w._id} className={styles.row}>
+            {workflows.map((w, i) => (
+              <li key={w._id} {...rowProps(i)}>
                 <div className={styles.rowMain}>
                   <span className={styles.rowTitle}>{w.name}</span>
                   <span className={styles.muted}><span className={listStyles["mark_" + w.platform]}>{w.platform}</span>{w.vendors.length ? ` · ${w.vendors.join(", ")}` : ""}</span>
