@@ -2,7 +2,10 @@
  * Sign in with GitHub (#149): the OAuth web flow, with a random `state` kept in a
  * short-lived signed cookie (CSRF protection), then a session for "github:<id>".
  * Env: GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET. The OAuth app's callback URL is
- * https://<host>/api/auth/github/callback.
+ * https://<host>/api/auth/github/callback. When the app answers on more than one
+ * address, set GITHUB_CALLBACK_URL to the OAuth app's exact callback: /start then
+ * moves the visitor to that host first, so the state cookie is set where GitHub
+ * sends them back (a cookie on another host was the "sign-in expired" error).
  */
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { Ctx, Route } from "../product/route.ts";
@@ -52,9 +55,14 @@ export const githubRoutes: Route[] = [
     /^\/api\/auth\/github\/start$/,
     async (ctx) => {
       const { id } = config(ctx.env);
+      const callback = ctx.env.GITHUB_CALLBACK_URL ? new URL(ctx.env.GITHUB_CALLBACK_URL) : null;
+      // First hop, lower-cased like URL.host, so the callback host itself never redirects to itself.
+      const host = String(ctx.req.headers["x-forwarded-host"] ?? ctx.req.headers.host ?? "").split(",")[0].trim().toLowerCase();
+      if (callback && host && callback.host !== host) return redirect(ctx, `${callback.origin}/api/auth/github/start${ctx.url.search}`, []);
       const state = randomBytes(24).toString("base64url");
       const signed = sign({ state, exp: Math.floor(ctx.now().getTime() / 1000) + STATE_TTL }, sessionSecret(ctx.env), "oauth_state");
       const q = new URLSearchParams({ client_id: id, scope: "read:user", state, allow_signup: "true" });
+      if (callback) q.set("redirect_uri", callback.href);
       redirect(ctx, `https://github.com/login/oauth/authorize?${q}`, [cookieHeader(STATE, signed, STATE_TTL)]);
     },
   ],
@@ -68,7 +76,8 @@ export const githubRoutes: Route[] = [
       const given = ctx.url.searchParams.get("state") ?? "";
       const code = ctx.url.searchParams.get("code");
       if (!saved || saved.exp * 1000 < ctx.now().getTime() || !sameState(given, saved.state) || !code) {
-        throw new HttpError(400, "bad_oauth_state", "sign-in expired or was tampered with; start again");
+        // A person, not a script, lands here: send them to the sign-in page to say so and try again.
+        return redirect(ctx, "/sign-in?error=github", [cookieHeader(STATE, "", 0)]);
       }
       const user = await githubUser(ctx, code);
       const uid = `github:${user.id}`;
