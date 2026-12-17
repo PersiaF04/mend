@@ -2,6 +2,7 @@ import { useSearchParams } from "react-router-dom";
 import type { Client } from "@core/types";
 import { useClients } from "../../lib/hooks.ts";
 import { useApi } from "../../lib/useApi.ts";
+import { CountUp, useStagger } from "../../components/motion/index.ts";
 import styles from "./Report.module.css";
 
 /** Mirrors ReportModelSchema (src/report/model.ts, #395) for the client report page. */
@@ -84,6 +85,8 @@ export function Report() {
     ["Silent breaks caught", r.stats.silentBreaksCaught],
     ["Bad records after a fix", r.stats.badRecordsAfterFix],
   ];
+  // #988: the tiles then the proven fixes rise in 20ms apart as the page first shows.
+  const { row } = useStagger();
 
   return (
     <section className={styles.page}>
@@ -95,9 +98,9 @@ export function Report() {
       </p>
 
       <div className={styles.grid}>
-        {stats.map(([label, n]) => (
-          <div className={`${styles.stat}${label === "Breaks caught first" ? ` ${styles.primary}` : ""}`} key={label}>
-            <span className={styles.n}>{n}</span>
+        {stats.map(([label, n], i) => (
+          <div className={`${styles.stat}${label === "Breaks caught first" ? ` ${styles.primary}` : ""} ${row(i).className}`} style={row(i).style} key={label}>
+            <span className={styles.n}><CountUp value={n} /></span>
             <span className={styles.statLabel}>{label}</span>
           </div>
         ))}
@@ -105,8 +108,8 @@ export function Report() {
 
       <h2 className={styles.h2}>Fixes proven this month</h2>
       <div className={styles.table} role="table" aria-label="Fixes proven">
-        {r.fixesProven.map((f) => (
-          <div className={styles.tr} role="row" key={f.workflow}>
+        {r.fixesProven.map((f, i) => (
+          <div className={`${styles.tr} ${row(stats.length + i).className}`} style={row(stats.length + i).style} role="row" key={f.workflow}>
             <div role="cell">
               <b>{f.workflow}</b>
               <small className={styles.sum}>{f.summary}</small>

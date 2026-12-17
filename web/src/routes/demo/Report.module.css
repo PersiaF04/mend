@@ -97,6 +97,11 @@
     max-width: none;
     margin-top: 0;
   }
+  /* #988: paper gets the final state — no row caught mid-rise. */
+  .grid .stat,
+  .table .tr {
+    animation: none;
+  }
   .stat,
   .tr {
     break-inside: avoid;
