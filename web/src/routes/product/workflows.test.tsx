@@ -20,6 +20,15 @@ describe("workflows", () => {
       expect(screen.getByText(name)).toBeInTheDocument();
   });
 
+  it("staggers the rows in on first load, need-fixing first, capped at 8 (#988)", () => {
+    const { container } = at();
+    const rows = [...container.querySelectorAll<HTMLElement>("ul > li[class*='staggerItem']")];
+    expect(rows.length).toBe(container.querySelectorAll("ul > li").length);
+    expect(rows[0].className).toContain("need");
+    expect(rows.slice(0, 3).map((r) => r.style.animationDelay)).toEqual(["0ms", "20ms", "40ms"]);
+    expect(rows.at(-1)!.style.animationDelay).toBe("140ms"); // rows past the 8th share the last slot
+  });
+
   it("reads the platform filter from the URL", () => {
     at("/workflows?platform=n8n");
     expect(screen.getByText("Retries a failed card and emails the account")).toBeInTheDocument();
