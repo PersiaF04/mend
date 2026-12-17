@@ -3,6 +3,15 @@
   font: 500 var(--fs-xs) / 1.5 var(--sans);
 }
 
+/* #988: a toast is a newly arrived row, so it enters on NewRow's clock
+   (--dur-row, --ease-out) instead of sonner's 400ms ease. Only timing changes:
+   sonner's removal/swipe rules still set their own transitions, and its
+   prefers-reduced-motion rule (!important) still drops all movement. */
+.toast[data-sonner-toast] {
+  transition-duration: var(--dur-row);
+  transition-timing-function: var(--ease-out);
+}
+
 .description {
   color: var(--ink-2);
 }
