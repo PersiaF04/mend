@@ -47,16 +47,16 @@ function send(res, status, body, headers = {}) {
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
-    let raw = '';
-    req.setEncoding('utf8');
+    const chunks = [];
+    let size = 0;
     req.on('data', (d) => {
-      raw += d;
-      if (raw.length > MAX_BODY) {
+      size += d.length;
+      if (size > MAX_BODY) {
         req.removeAllListeners('data').resume();
         reject(new Error('too large'));
-      }
+      } else chunks.push(d);
     });
-    req.on('end', () => resolve(raw));
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
     req.on('error', reject);
   });
 }
@@ -96,7 +96,7 @@ export function createWorker(env = process.env) {
       return send(res, 413, { error: 'body too large' });
     }
     const { task, url } = body ?? {};
-    if (typeof task !== 'string' || !task.trim() || typeof url !== 'string') {
+    if (typeof task !== 'string' || !task.trim() || task.includes('\0') || typeof url !== 'string') {
       return send(res, 400, { error: 'task and url are required strings' });
     }
     let host;
@@ -111,16 +111,19 @@ export function createWorker(env = process.env) {
     if (busy) return send(res, 429, { error: 'busy' }, { 'retry-after': '30' });
 
     busy = true;
-    const args = ['crawl', '--json', '--max-steps', '15', '--timeout', '120', '--task', task, '--url', url];
-    const child = run(bin, args);
-    let timedOut = false;
-    const timer = setTimeout(() => ((timedOut = true), killTree(child)), timeoutMs);
-    const onClose = () => killTree(child);
-    res.on('close', onClose);
-    const { code, out } = await collect(child);
-    clearTimeout(timer);
-    res.off('close', onClose);
-    busy = false;
+    let code, out, timedOut = false;
+    try {
+      const args = ['crawl', '--json', '--max-steps', '15', '--timeout', '120', '--task', task, '--url', url];
+      const child = run(bin, args);
+      const timer = setTimeout(() => ((timedOut = true), killTree(child)), timeoutMs);
+      const onClose = () => killTree(child);
+      res.on('close', onClose);
+      ({ code, out } = await collect(child));
+      clearTimeout(timer);
+      res.off('close', onClose);
+    } finally {
+      busy = false;
+    }
     if (res.destroyed) return;
     if (timedOut) return send(res, 504, { error: 'autocua timed out' });
     if (code === 3) return send(res, 503, { error: 'autocua environment missing' });
@@ -143,6 +146,8 @@ export function createWorker(env = process.env) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  // Loopback by default: the tunnel (or a TLS proxy) is the only way in, so the token never crosses plain HTTP.
   const port = Number(process.env.PORT) || 8790;
-  createWorker().listen(port, () => console.log(`autocua-worker listening on :${port}`));
+  const host = process.env.HOST || '127.0.0.1';
+  createWorker().listen(port, host, () => console.log(`autocua-worker listening on ${host}:${port}`));
 }
