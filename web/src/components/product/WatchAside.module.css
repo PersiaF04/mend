@@ -7,14 +7,9 @@
 .todaySum b { color: var(--ink); font-weight: 600; }
 .wrong { color: var(--torn); }
 
-/* #886 — while the first summary is loading the same space holds quiet bars
-   (skeleton-shaped, no shimmer), so nothing jumps when the numbers land. */
-.calm { min-height: 68px; display: grid; align-content: center; }
-.calmBars { display: grid; gap: 10px; }
-.calmBars span { display: block; height: 14px; border-radius: var(--r1); background: var(--sunk); }
-.calmBars span:nth-child(2) { width: 76%; }
-.calmBars span:nth-child(3) { width: 48%; }
-.sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* #886 — while the first summary is loading the same space holds the motion
+   kit's Skeleton bars (#988), so nothing jumps when the numbers land. */
+.calm { min-height: 68px; display: grid; gap: 10px; align-content: center; }
 
 /* #886 — EventRail still renders its placeholder <p> while no write has
    landed; the aside hides it and carries this line instead, so the empty
