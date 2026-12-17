@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { act, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { toast } from "sonner";
@@ -75,5 +77,19 @@ describe("LiveToasts (#948)", () => {
     FakeSource.last.emit("flagged", { stage: "flagged", collection: "impacts", doc: impact }, "c0");
     await flush();
     expect(container.querySelectorAll('[data-sonner-toast][data-visible="true"]')).toHaveLength(3);
+  });
+
+  it("enters on the motion kit's row clock, not sonner's own timing (#988)", async () => {
+    vi.stubGlobal("EventSource", FakeSource);
+    const { container } = at("/workflows");
+    FakeSource.last.emit("flagged", { stage: "flagged", collection: "impacts", doc: impact }, "m1");
+    await screen.findByText("Mend caught a break in Acme Ltd");
+    // The toast carries the class the timing rule targets…
+    expect(container.querySelector("[data-sonner-toast]")!.className).toContain("toast");
+    // …and that rule moves only on tokens: --dur-row with --ease-out, like NewRow.
+    const css = readFileSync(fileURLToPath(import.meta.url).replace(/\.test\.tsx$/, ".module.css"), "utf8");
+    const rule = /\.toast\[data-sonner-toast\]\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(rule).toMatch(/transition-duration:\s*var\(--dur-row\)/);
+    expect(rule).toMatch(/transition-timing-function:\s*var\(--ease-out\)/);
   });
 });
