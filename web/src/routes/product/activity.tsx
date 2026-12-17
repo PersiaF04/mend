@@ -2,6 +2,7 @@ import { Fragment, useState } from "react";
 import type { AuditEvent } from "@core/types";
 import { apiGet } from "../../lib/api.ts";
 import { useAudit } from "../../lib/hooks.ts";
+import { Skeleton, useStagger } from "../../components/motion/index.ts";
 import styles from "./activity.module.css";
 
 export const PAGE_SIZE = 8;
@@ -107,6 +108,11 @@ export function Activity() {
     }
   }
 
+  // #988: each page of rows rises in 20ms apart as it lands — the first page on
+  // load, the next on Load more; rows already shown never replay.
+  const { row } = useStagger();
+  const at = new Map(rows.map((e, i) => [e._id, row(i % PAGE_SIZE)]));
+
   const groups: { day: string; items: AuditEvent[] }[] = [];
   for (const e of rows) {
     const day = dayName(e.at);
@@ -148,7 +154,7 @@ export function Activity() {
               {g.day}
             </li>
             {g.items.map((e) => (
-              <li className={styles.item} key={e._id} id={`ev-${e._id}`}>
+              <li className={`${styles.item} ${at.get(e._id)!.className}`} style={at.get(e._id)!.style} key={e._id} id={`ev-${e._id}`}>
                 <span className={`${styles.dot} ${e.actor === "system" ? styles.mend : styles.person}`} aria-hidden="true" />
                 <span className={styles.body}>
                   <strong>{actorName(e.actor)}</strong> {summary(e)} {auto(e) ? <span className={styles.auto}>{auto(e)}</span> : null}
@@ -158,6 +164,12 @@ export function Activity() {
               </li>
             ))}
           </Fragment>
+        ))}
+        {/* While the next page is on its way, its first rows hold their space. */}
+        {busy && [0, 1, 2].map((i) => (
+          <li role="presentation" className={styles.item} key={`skeleton-${i}`}>
+            <Skeleton width={i === 2 ? "60%" : "100%"} height="1.25rem" />
+          </li>
         ))}
       </ol>
 
