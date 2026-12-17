@@ -3,6 +3,13 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ClientDetailPage } from "./client-detail.tsx";
 
+// NumberFlow is a custom element jsdom never upgrades — render the formatted value.
+vi.mock("@number-flow/react", () => ({
+  default: ({ value, format, locales }: { value: number; format?: Intl.NumberFormatOptions; locales?: string }) => (
+    <span data-testid="number-flow">{new Intl.NumberFormat(locales, format).format(value)}</span>
+  ),
+}));
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -61,8 +68,21 @@ describe("client detail page (#240)", () => {
     expect(screen.queryByText("Unrelated")).not.toBeInTheDocument();
     expect(screen.getByText("Caught before customers")).toBeInTheDocument();
 
+    // #988: the uptime rolls with CountUp; connection and workflow rows stagger in.
+    expect(screen.getByTestId("number-flow")).toHaveTextContent("99.6%");
+    expect(screen.getByText("Send invoice").closest("li")!.className).toContain("staggerItem");
+    expect(screen.getByText(/n8n\.acme\.example/).closest("li")!.className).toContain("staggerItem");
+
     fireEvent.click(screen.getByRole("button", { name: "Test" }));
     expect(await screen.findByText("Connected")).toBeInTheDocument();
+  });
+
+  it("holds the page's boxes with Skeletons while it loads (#988)", () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(() => new Promise<Response>(() => {}));
+    const { container } = open();
+    expect(screen.getByRole("status")).toHaveTextContent("Loading client…");
+    expect(container.querySelector("[aria-busy='true']")).toBeInTheDocument();
+    expect(container.querySelectorAll("[class*='skeleton']")).toHaveLength(5);
   });
 
   it("shows an honest empty state when the reliability endpoint is not live yet", async () => {
