@@ -91,3 +91,8 @@ test('a second crawl while busy is 429, and the timeout kills the process', asyn
   assert.equal(alive(Number(readFileSync(pidfile, 'utf8'))), false);
   assert.equal((await crawl({ task: 'again', url: 'https://docs.example.com/' })).status, 200);
 });
+
+test('a NUL in the task is 400 and never holds the crawl slot', async () => {
+  assert.equal((await crawl({ task: 'a\0b', url: 'https://docs.example.com/' })).status, 400);
+  assert.equal((await crawl({ task: 'next', url: 'https://docs.example.com/' })).status, 200);
+});
