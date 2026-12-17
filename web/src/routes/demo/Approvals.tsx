@@ -6,6 +6,7 @@ import { apiGet, apiPost } from "../../lib/api.ts";
 import { useApprovals, useImpacts, useWorkflows } from "../../lib/hooks.ts";
 import { relativeTime } from "../../lib/time.ts";
 import { RequireRole } from "../../components/product/RoleGate.tsx";
+import { useStagger } from "../../components/motion/index.ts";
 import styles from "./Approvals.module.css";
 
 /** One fix Mend has proved and is waiting on a person for. */
@@ -50,6 +51,12 @@ export function Approvals() {
   const approvals = approvalsData.approvals;
   const [done, setDone] = useState<Record<string, "approved" | "rejected">>({});
   const [busy, setBusy] = useState<string | null>(null);
+  // #988: the queue then the decided rows rise in 20ms apart as they first show.
+  const { row } = useStagger();
+  const rise = (base: string, i: number) => {
+    const s = row(i);
+    return { className: `${base} ${s.className}`, style: s.style };
+  };
 
   const workflow = (id: string) => workflows.find((w) => w._id === id);
   const impact = (id: string) => impacts.find((i) => i.workflowId === id);
@@ -144,7 +151,7 @@ export function Approvals() {
       {waiting.length === 0 && <p className={styles.empty}>Nothing waiting — the queue is clear.</p>}
       <ul className={styles.queue}>
         {waiting.map((p, i) => (
-          <li className={styles.card} key={p.proofId}>
+          <li {...rise(styles.card, i)} key={p.proofId}>
             <p className={styles.pid}>{p.proofId}</p>
             <p className={styles.who}>
               {p.client} · {p.workflow}
@@ -177,8 +184,8 @@ export function Approvals() {
 
       <h2 className={styles.h2}>Decided {approvalsState === "fixture" && <span className="ex">Example data</span>}</h2>
       <ul className={styles.decided}>
-        {approvals.map((a) => (
-          <li className={styles.row} key={a._id}>
+        {approvals.map((a, i) => (
+          <li {...rise(styles.row, waiting.length + i)} key={a._id}>
             <span className={a.decision === "approved" ? styles.ok : styles.no} aria-hidden="true">
               {a.decision === "approved" ? "✓" : "✗"}
             </span>

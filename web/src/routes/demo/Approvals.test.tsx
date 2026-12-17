@@ -51,6 +51,16 @@ describe("Approvals", () => {
     expect(screen.getByText(/Unpaid invoice reminders/)).toBeInTheDocument();
   });
 
+  it("staggers the queue then the decided rows in on first load (#988)", async () => {
+    stubMe("engineer");
+    const { container } = page();
+    await screen.findByRole("button", { name: "Approve" });
+    const rows = [...container.querySelectorAll<HTMLElement>("ul > li")];
+    expect(rows.length).toBe(2); // one waiting card, one decided row
+    for (const r of rows) expect(r.className).toContain("staggerItem");
+    expect(rows.map((r) => r.style.animationDelay)).toEqual(["0ms", "20ms"]);
+  });
+
   it("lets a viewer read the card but not decide it (#259)", async () => {
     stubMe("viewer");
     page();
