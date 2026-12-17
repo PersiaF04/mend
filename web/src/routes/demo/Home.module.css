@@ -186,18 +186,6 @@
   animation: pulse var(--dur-pulse) var(--ease-out) 1;
 }
 
-/* Counts tick to their new value instead of jumping — the keyed <b> remounts
-   and replays this (no dependency). */
-@keyframes tick {
-  from {
-    opacity: 0.35;
-  }
-}
-.num {
-  font-variant-numeric: tabular-nums;
-  animation: tick var(--dur-count) var(--ease-out);
-}
-
 /* Approve morphs the broken message into the fixed one (bad → good). */
 :global(.msg .say) span {
   transition: background var(--dur-morph) var(--ease-out), box-shadow var(--dur-morph) var(--ease-out);
@@ -206,7 +194,6 @@
 @media (prefers-reduced-motion: reduce) {
   .land,
   .pulse,
-  .num,
   .live.on .liveDot,
   :global(.msg .say) span {
     transition: none;
@@ -357,16 +344,6 @@
 }
 
 /* A run arriving live slides down into the top of the rail, --dur-row ease-out. */
-@keyframes railIn {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-}
-.fresh {
-  animation: railIn var(--dur-row) var(--ease-out) backwards;
-}
-
 /* Recent activity grouped by automation — each group's runs draw as a RunThread (#825). */
 .groupHead {
   display: flex;
@@ -450,10 +427,5 @@
 @media (max-width: 1024px) {
   .cols {
     grid-template-columns: 1fr;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .fresh {
-    animation: none;
   }
 }

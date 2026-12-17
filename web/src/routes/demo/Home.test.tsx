@@ -5,6 +5,10 @@ import type { StageEvent } from "../../lib/useEvents.ts";
 import { Home } from "./Home.tsx";
 
 vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+// NumberFlow is a custom element jsdom never upgrades — render the value plainly.
+vi.mock("@number-flow/react", () => ({
+  default: ({ value, suffix }: { value: number; suffix?: string }) => <span data-testid="number-flow">{value}{suffix}</span>,
+}));
 
 /** jsdom has no EventSource — a minimal stub the tests can push frames through. */
 let lastSource: FakeEventSource | undefined;
@@ -127,6 +131,45 @@ describe("Home on the API (#640)", () => {
     render(<MemoryRouter><Home /></MemoryRouter>);
     // 8 fixture workflows, 7 broken → the other SEVEN ran fine, not the total.
     expect(screen.getByText(/The other 7 automations ran fine today\./)).toBeInTheDocument();
+  });
+
+  it("rolls the counts with CountUp and staggers the first-load rail rows (#988)", () => {
+    const { container } = render(<MemoryRouter><Home /></MemoryRouter>);
+    expect(screen.getAllByTestId("number-flow")).toHaveLength(4); // runs, outputs, wrong, healthy
+    const rows = container.querySelectorAll("[class*='railList'] > li");
+    expect(rows.length).toBe(8);
+    for (const row of rows) expect(row.className).toContain("staggerItem");
+    expect((rows[2] as HTMLElement).style.animationDelay).toBe("40ms");
+    expect(container.querySelector("[class*='newRow']")).toBeNull();
+  });
+
+  it("slides a run that lands after first load in as a NewRow (#988)", async () => {
+    const at = new Date().toISOString();
+    const run = (outputText: string, min: number) => ({ workflow: `Ping ${min}`, client: "Acme Gym", platform: "n8n", at: `2026-12-17T00:0${min}:00Z`, ok: true, outputText });
+    const summary = (recent: unknown[]) => ({ runsCheckedToday: 1, outputsCheckedToday: 1, wrongToday: 0, lastCheckedAt: at, recent, healthy: 1, unknown: 0, broken: 0 });
+    let calls = 0;
+    vi.stubGlobal("fetch", vi.fn(async (url: string) =>
+      url === "/api/watch/summary"
+        ? new Response(JSON.stringify(summary(calls++ === 0 ? [run("First run", 1)] : [run("Late run arrived", 2), run("First run", 1)])))
+        : Promise.reject(new Error("offline"))));
+    render(<MemoryRouter><Home /></MemoryRouter>);
+    // The first loaded run staggers in — it replaced the fixture rows, it didn't "arrive".
+    expect((await screen.findByText("First run")).closest("li")!.className).toContain("staggerItem");
+    lastSource!.emit("flagged", impact("wf-bronte-zapier")); // the stream refreshes the summary
+    const text = await screen.findByText("Late run arrived");
+    expect(text.closest("li")!.className).toContain("newRow");
+    expect(text.closest("li")!.className).not.toContain("staggerItem");
+  });
+
+  it("renders the final counts with no NumberFlow under reduced motion (#988)", () => {
+    window.matchMedia = vi.fn(() => ({ matches: true })) as unknown as typeof window.matchMedia;
+    try {
+      render(<MemoryRouter><Home /></MemoryRouter>);
+      expect(screen.queryByTestId("number-flow")).toBeNull();
+      expect(screen.getByText("0 wrong")).toBeInTheDocument();
+    } finally {
+      delete (window as { matchMedia?: unknown }).matchMedia;
+    }
   });
 
   it("shows the watch numbers instead of a fixed tally (#705)", () => {
