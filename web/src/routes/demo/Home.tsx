@@ -7,6 +7,7 @@ import { useImpacts, useMe, useWatchSummary, useWorkflows } from "../../lib/hook
 import { useEvents, type StageEvent } from "../../lib/useEvents.ts";
 import { relativeTime } from "../../lib/time.ts";
 import { RunThread } from "../../components/RunThread.tsx";
+import { CountUp, NewRow, useStagger } from "../../components/motion/index.ts";
 import styles from "./Home.module.css";
 
 const runKey = (r: WatchRun) => `${r.workflow}|${r.at}`;
@@ -125,13 +126,12 @@ export function Home() {
       return { name, client: runs[0].client, runs: thread?.length ? thread : runs };
     });
   }, [watch.recent, watch.threads, workflows]);
-  const seen = useRef<Set<string> | null>(null);
-  if (seen.current === null) seen.current = new Set(allRuns.map(runKey));
-  const fresh = new Set(allRuns.map(runKey).filter((k) => !seen.current!.has(k)));
-  useEffect(() => {
-    const s = seen.current!;
-    for (const k of allRuns.map(runKey)) s.add(k);
-  });
+  // The rail's first loaded runs stagger in (#988); a run that lands after
+  // that slides in as a NewRow. Each row's path is fixed, so none replays.
+  const firstRuns = useRef<Set<string> | null>(null);
+  if (firstRuns.current === null && watchState !== "loading") firstRuns.current = new Set(allRuns.map(runKey));
+  const arrived = (r: WatchRun) => firstRuns.current !== null && !firstRuns.current.has(runKey(r));
+  const stagger = useStagger();
   const shown = morphing ?? (open.length ? card(open[0], false) : null);
   const brokeMore = open.length - 1;
   // #826 — the queue behind the lead card names the next few needing you.
@@ -167,9 +167,9 @@ export function Home() {
             {shown && others > 0 ? ` The other ${plural(others, "automation")} ran fine today.` : ""}
           </p>
           <p className={styles.watchLine}>
-            Mend checked <b className={styles.num} key={`runs${watch.runsCheckedToday}`}>{watch.runsCheckedToday}</b> {watch.runsCheckedToday === 1 ? "run" : "runs"} and{" "}
-            <b className={styles.num} key={`out${watch.outputsCheckedToday}`}>{watch.outputsCheckedToday}</b> {watch.outputsCheckedToday === 1 ? "output" : "outputs"} today —{" "}
-            <b className={`${styles.num} ${watch.wrongToday === 0 ? "" : styles.neg}`} key={`wrong${watch.wrongToday}`}>{watch.wrongToday} wrong</b> · Last checked {checked}
+            Mend checked <b><CountUp value={watch.runsCheckedToday} /></b> {watch.runsCheckedToday === 1 ? "run" : "runs"} and{" "}
+            <b><CountUp value={watch.outputsCheckedToday} /></b> {watch.outputsCheckedToday === 1 ? "output" : "outputs"} today —{" "}
+            <b className={watch.wrongToday === 0 ? "" : styles.neg}><CountUp value={watch.wrongToday} suffix=" wrong" /></b> · Last checked {checked}
             {watchExample ? <span className="ex">Example data</span> : null}
           </p>
         </div>
@@ -245,7 +245,7 @@ export function Home() {
         <section aria-labelledby="ok-t">
           <h2 className={styles.section} id="ok-t">Everything else is fine</h2>
           <p className={styles.calmLine}>
-            <b className={styles.num} key={watch.healthy}>{watch.healthy} healthy</b>
+            <b><CountUp value={watch.healthy} suffix=" healthy" /></b>
             {watch.unknown > 0 ? ` · ${watch.unknown} unknown` : ""} ·{" "}
             <Link className="textlink" to="/workflows">View all</Link>
           </p>
@@ -276,23 +276,31 @@ export function Home() {
             </>
           ) : (
             <ol className={styles.railList}>
-              {railRuns.map((r) => (
-                <li key={runKey(r)} className={`${styles.railRun} ${r.ok ? "" : styles.railRunTorn} ${fresh.has(runKey(r)) ? styles.fresh : ""}`}>
-                  <span
-                    className={`${styles.railPlatform} ${styles[`mark_${r.platform}`] ?? ""}`}
-                    title={PLATFORM_NAME[r.platform] ?? r.platform}
-                    aria-hidden="true"
-                  >
-                    {PLATFORM_MARK[r.platform] ?? r.platform.slice(0, 2)}
-                  </span>
-                  <span className={styles.visuallyHidden}>{PLATFORM_NAME[r.platform] ?? r.platform}</span>
-                  <span className={styles.railRunText}>{r.outputText}</span>
-                  <span className={styles.railRunMeta}>
-                    <span>{r.workflow} · {r.client} · {relativeTime(r.at, now)}</span>
-                    <span className={`${styles.railRunMark} ${r.ok ? styles.held : styles.torn}`}>{r.ok ? "held" : "torn"}</span>
-                  </span>
-                </li>
-              ))}
+              {railRuns.map((r, i) => {
+                const cls = `${styles.railRun} ${r.ok ? "" : styles.railRunTorn}`;
+                const body = (
+                  <>
+                    <span
+                      className={`${styles.railPlatform} ${styles[`mark_${r.platform}`] ?? ""}`}
+                      title={PLATFORM_NAME[r.platform] ?? r.platform}
+                      aria-hidden="true"
+                    >
+                      {PLATFORM_MARK[r.platform] ?? r.platform.slice(0, 2)}
+                    </span>
+                    <span className={styles.visuallyHidden}>{PLATFORM_NAME[r.platform] ?? r.platform}</span>
+                    <span className={styles.railRunText}>{r.outputText}</span>
+                    <span className={styles.railRunMeta}>
+                      <span>{r.workflow} · {r.client} · {relativeTime(r.at, now)}</span>
+                      <span className={`${styles.railRunMark} ${r.ok ? styles.held : styles.torn}`}>{r.ok ? "held" : "torn"}</span>
+                    </span>
+                  </>
+                );
+                if (arrived(r)) {
+                  return <NewRow as="li" key={runKey(r)} className={cls}>{body}</NewRow>;
+                }
+                const s = stagger.row(i);
+                return <li key={runKey(r)} className={`${cls} ${s.className}`} style={s.style}>{body}</li>;
+              })}
             </ol>
           )}
         </aside>
