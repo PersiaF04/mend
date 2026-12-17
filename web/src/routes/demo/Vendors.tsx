@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { demoChange, demoImpacts } from "../../fixtures/demo.ts";
 import { useImpacts } from "../../lib/hooks.ts";
 import { useApi } from "../../lib/useApi.ts";
+import { CountUp, useStagger } from "../../components/motion/index.ts";
 import styles from "./Vendors.module.css";
 
 /** One upcoming vendor change on the calendar (#466). Severity is the worst hit it
@@ -62,6 +63,9 @@ export function Vendors() {
     for (const i of impacts) byChange.set(i.changeId, (byChange.get(i.changeId) ?? new Set<string>()).add(i.workflowId));
     return byChange;
   }, [impacts]);
+  // #988: rows rise in 20ms apart down the calendar as it first shows.
+  const { row } = useStagger();
+  let n = 0;
   const groups = new Map<string, VendorEntry[]>();
   for (const e of [...data].sort((a, b) => a.date.localeCompare(b.date))) {
     groups.set(e.date, [...(groups.get(e.date) ?? []), e]);
@@ -79,8 +83,9 @@ export function Vendors() {
           <ul className={styles.list}>
             {entries.map((e) => {
               const hits = e.changeId ? (hitCount.get(e.changeId)?.size ?? 0) : 0;
+              const s = row(n++);
               return (
-                <li key={e.title} className={styles.row}>
+                <li key={e.title} className={`${styles.row} ${s.className}`} style={s.style}>
                   <span className={styles.badge} data-sev={e.severity}>{SEVERITY[e.severity]}</span>
                   <div className={styles.main}>
                     <p className={styles.vendor}>{e.vendor}</p>
@@ -88,7 +93,7 @@ export function Vendors() {
                     <p className={styles.note}>{e.note}</p>
                     {hits > 0 && (
                       <Link className={styles.impact} to="/workflows?risk=1">
-                        {hits} {hits === 1 ? "automation" : "automations"} would break
+                        <CountUp value={hits} /> {hits === 1 ? "automation" : "automations"} would break
                       </Link>
                     )}
                   </div>
