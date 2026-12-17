@@ -49,6 +49,25 @@ describe("clients", () => {
     expect(items[1]).toContain("Runs fine");
   });
 
+  it("staggers the client cards in on first load, needs-you first (#988)", () => {
+    const { container } = at(<Clients />);
+    const cards = [...container.querySelectorAll<HTMLElement>("[class*='staggerItem']")];
+    // The three fixture clients each need you: one card each, 20ms apart.
+    expect(cards.map((c) => c.querySelector("h2")?.textContent)).toEqual(["Acme Gym", "Bloom Dental", "Kite SaaS"]);
+    expect(cards.map((c) => c.style.animationDelay)).toEqual(["0ms", "20ms", "40ms"]);
+  });
+
+  it("continues the stagger from the needs-you cards into the calm ones (#988)", () => {
+    const [acme, bloom] = ["Acme Gym", "Bloom Dental"].map((name, i): Client => ({ _id: `cl-${i}`, workspaceId: "ws", name, createdAt: new Date("2026-01-01") }));
+    const workflows: Workflow[] = [
+      { _id: "wf-a", client: "Acme Gym", name: "A", platform: "n8n", externalId: "a", version: 1, vendors: [], fieldPaths: [], nodes: [] },
+      { _id: "wf-b", client: "Bloom Dental", name: "B", platform: "n8n", externalId: "b", version: 1, vendors: [], fieldPaths: [], nodes: [] },
+    ];
+    at(<ClientList clients={[bloom, acme]} workflows={workflows} atRisk={new Set(["wf-a"])} />);
+    expect(screen.getByRole("heading", { name: "Acme Gym" }).closest("article")!.style.animationDelay).toBe("0ms");
+    expect(screen.getByRole("region", { name: "Bloom Dental" }).style.animationDelay).toBe("20ms");
+  });
+
   it("dates the break from the real torn run, never an invented day (#940)", () => {
     const client: Client = { _id: "cl-zeta", workspaceId: "ws", name: "Zeta Lab", createdAt: new Date("2026-01-01") };
     const workflows: Workflow[] = [
