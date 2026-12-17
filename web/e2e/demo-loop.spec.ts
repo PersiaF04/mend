@@ -141,13 +141,13 @@ test("the stage loop: tap → bad run → proof → approve → patch published"
     await expect(hero).toContainText("Verified", { timeout: 30_000 });
 
     // #799: the paired fix clocks render only when the engine's stageTimings
-    // field (#798) is present on the status poll — present → both slots, else none.
+    // field (#798) is present on the status poll — present → both slots; absent or {} → none.
     const latest = await ctx.request
       .get(`${APP}/api/stage/status`)
       .then((r) => (r.ok() ? r.json() : null))
       .catch(() => null);
-    const timings = (latest as { stageTimings?: unknown } | null)?.stageTimings;
-    if (timings) {
+    const timings = (latest as { stageTimings?: { first?: unknown; second?: unknown } } | null)?.stageTimings;
+    if (timings?.first || timings?.second) {
       await expect(stage.getByText("First fix")).toBeVisible({ timeout: 45_000 });
       await expect(stage.getByText("Second fix")).toBeVisible({ timeout: 45_000 });
     } else {
