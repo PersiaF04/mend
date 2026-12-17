@@ -56,7 +56,8 @@ export const githubRoutes: Route[] = [
     async (ctx) => {
       const { id } = config(ctx.env);
       const callback = ctx.env.GITHUB_CALLBACK_URL ? new URL(ctx.env.GITHUB_CALLBACK_URL) : null;
-      const host = String(ctx.req.headers["x-forwarded-host"] ?? ctx.req.headers.host ?? "");
+      // First hop, lower-cased like URL.host, so the callback host itself never redirects to itself.
+      const host = String(ctx.req.headers["x-forwarded-host"] ?? ctx.req.headers.host ?? "").split(",")[0].trim().toLowerCase();
       if (callback && host && callback.host !== host) return redirect(ctx, `${callback.origin}/api/auth/github/start${ctx.url.search}`, []);
       const state = randomBytes(24).toString("base64url");
       const signed = sign({ state, exp: Math.floor(ctx.now().getTime() / 1000) + STATE_TTL }, sessionSecret(ctx.env), "oauth_state");
