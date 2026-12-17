@@ -2,18 +2,16 @@ name: load
 
 # k6 against the API server on Atlas Local, seeded with the demo world and fake
 # embeddings. Informational: not a required check. Results go to the job summary.
+# Nightly and on demand, not on every PR and merge: it is informational and was
+# flaky enough to go red on most PRs of the 15 Dec merge wave.
 on:
-  pull_request:
-    # Docs-only PRs skip this suite (it is not a required check).
-    paths-ignore: ["docs/**", "**/*.md", "media/**"]
-  push:
-    branches: [main]
+  schedule:
+    - cron: "17 3 * * *"
   workflow_dispatch:
 
-# A new push to a PR cancels that PR's older run of this workflow; pushes to main all run.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
 
 jobs:
   k6:

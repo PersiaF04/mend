@@ -10,7 +10,9 @@ test("every pull_request workflow cancels a PR's superseded runs", () => {
     .filter((f) => f.endsWith(".yml"))
     .filter((f) => {
       const y = readFileSync(new URL(f, dir), "utf8");
-      return /^\s+pull_request:/m.test(y) && !/cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}/.test(y);
+      // `true` cancels on main too (a merge wave only needs its newest commit tested).
+      const cancels = /cancel-in-progress: (true|\$\{\{ github\.event_name == 'pull_request' \}\})$/m.test(y);
+      return /^\s+pull_request:/m.test(y) && !cancels;
     });
   assert.deepEqual(missing, []);
 });
