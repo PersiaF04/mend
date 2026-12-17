@@ -1,0 +1,48 @@
+name: atlas-local
+description: >
+  Start Atlas Local on localhost:27017 and wait until it is healthy. Replaces a `services:`
+  container, whose pull gives up after ~7s when Docker Hub's token service answers 429 or a
+  spurious "incorrect username or password" (#990). Pulls are anonymous unless both Docker Hub
+  inputs are set; a failed login falls back to anonymous instead of failing the job.
+inputs:
+  image:
+    description: Image to run, pinned to a version and digest.
+    default: mongodb/mongodb-atlas-local:9.0.9@sha256:23db2d006b786e51d1d290f99ab68421ad3c2fe99e16423d08414f9da2008ece
+  dockerhub-username:
+    description: Optional Docker Hub user for authenticated (higher rate limit) pulls.
+    default: ""
+  dockerhub-token:
+    description: Optional Docker Hub access token, used only with dockerhub-username.
+    default: ""
+runs:
+  using: composite
+  steps:
+    - name: Start Atlas Local
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}
+        DH_USER: ${{ inputs.dockerhub-username }}
+        DH_TOKEN: ${{ inputs.dockerhub-token }}
+      run: |
+        # A private config dir: no stale credential on the runner reaches the registry.
+        export DOCKER_CONFIG="$RUNNER_TEMP/atlas-local-docker"
+        mkdir -p "$DOCKER_CONFIG"
+        if [ -n "$DH_USER" ] && [ -n "$DH_TOKEN" ]; then
+          echo "$DH_TOKEN" | docker login -u "$DH_USER" --password-stdin >/dev/null \
+            || { echo "::warning::Docker Hub login failed; pulling anonymously"; docker logout >/dev/null 2>&1 || true; }
+        fi
+        for delay in 10 20 30 45 60 0; do
+          docker pull --quiet "$IMAGE" && break
+          [ "$delay" = 0 ] && { echo "::error::Could not pull $IMAGE from Docker Hub"; exit 1; }
+          echo "::warning::Pull failed; retrying in ${delay}s"
+          sleep "$delay"
+        done
+        docker run -d --name atlas-local -p 27017:27017 --health-interval 2s "$IMAGE" >/dev/null
+        for _ in $(seq 1 90); do
+          status=$(docker inspect -f '{{.State.Health.Status}}' atlas-local)
+          [ "$status" = healthy ] && { echo "Atlas Local is healthy"; exit 0; }
+          sleep 2
+        done
+        docker logs --tail 50 atlas-local
+        echo "::error::Atlas Local did not become healthy in 3 minutes"
+        exit 1
