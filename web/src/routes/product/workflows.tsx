@@ -4,6 +4,7 @@ import { useImpacts, useWatchSummary, useWorkflows, type WatchRun, type WatchSum
 import { useLive } from "../../lib/useEvents.ts";
 import { demoThreads, demoWatch } from "../../fixtures/demo.ts";
 import { RunThread } from "../../components/RunThread.tsx";
+import { useStagger } from "../../components/motion/index.ts";
 import { WatchAside } from "../../components/product/WatchAside.tsx";
 import { PLATFORM } from "./clients.tsx";
 import styles from "./workflows.module.css";
@@ -51,12 +52,14 @@ const BROKEN: Record<string, { where: string; text: string; bad: string }> = {
 };
 
 /** One automation; a broken one shows the message the team saw and the fix. */
-function Row({ w, risky, first, runs }: { w: Workflow; risky: boolean; first: boolean; runs?: WatchRun[] }) {
+type Stagger = { className: string; style: { animationDelay: string } };
+
+function Row({ w, risky, first, runs, stagger }: { w: Workflow; risky: boolean; first: boolean; runs?: WatchRun[]; stagger: Stagger }) {
   const broken = BROKEN[w._id];
   const mark = <span className={`${styles.mark} ${styles["pf_" + w.platform]}`}>{PLATFORM[w.platform]}</span>;
   if (!risky)
     return (
-      <li className={styles.row}>
+      <li className={`${styles.row} ${stagger.className}`} style={stagger.style}>
         {mark}
         <span className={styles.what}>{SAYS[w._id] ?? w.name}</span>
         <span className={styles.status}><span className={styles.gHeld} aria-hidden="true">✓</span> ran fine</span>
@@ -67,7 +70,7 @@ function Row({ w, risky, first, runs }: { w: Workflow; risky: boolean; first: bo
       </li>
     );
   return (
-    <li className={styles.need}>
+    <li className={`${styles.need} ${stagger.className}`} style={stagger.style}>
       <div className={styles.needHead}>
         {mark}
         <p className={styles.needWhat}>
@@ -102,6 +105,8 @@ export function Workflows({ workflows = WORKFLOWS, atRisk = AT_RISK, example = t
   );
   const needing = rows.filter((w) => atRisk.has(w._id));
   const calm = rows.filter((w) => !atRisk.has(w._id));
+  // #988: rows rise in 20ms apart as the list first shows, need-fixing first.
+  const { row } = useStagger();
 
   const set = (key: string, value: string) => {
     const next = new URLSearchParams(params);
@@ -159,7 +164,7 @@ export function Workflows({ workflows = WORKFLOWS, atRisk = AT_RISK, example = t
             {needing.length > 0 && <h2 className={styles.group}>Need fixing</h2>}
             {needing.length > 0 && (
               <ul className={styles.autos}>
-                {needing.map((w, i) => <Row key={w._id} w={w} risky first={i === 0} runs={threads[w._id]} />)}
+                {needing.map((w, i) => <Row key={w._id} w={w} risky first={i === 0} runs={threads[w._id]} stagger={row(i)} />)}
               </ul>
             )}
             {riskOnly ? (
@@ -169,7 +174,7 @@ export function Workflows({ workflows = WORKFLOWS, atRisk = AT_RISK, example = t
                 {calm.length > 0 && <h2 className={styles.group}>Ran fine</h2>}
                 {calm.length > 0 && (
                   <ul className={styles.autos}>
-                    {calm.map((w) => <Row key={w._id} w={w} risky={false} first={false} runs={threads[w._id]} />)}
+                    {calm.map((w, i) => <Row key={w._id} w={w} risky={false} first={false} runs={threads[w._id]} stagger={row(needing.length + i)} />)}
                   </ul>
                 )}
               </>
