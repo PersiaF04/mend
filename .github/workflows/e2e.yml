@@ -19,11 +19,6 @@ jobs:
   storyline:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    services:
-      mongo:
-        image: mongodb/mongodb-atlas-local:latest
-        ports:
-          - 27017:27017
     env:
       MONGODB_URI: mongodb://localhost:27017/mend?directConnection=true
       PORT: "3000"
@@ -36,6 +31,11 @@ jobs:
       N8N_API_KEY: e2e-n8n-key
     steps:
       - uses: actions/checkout@v4
+      # Atlas Local (Search, Vector Search, $rankFusion) on :27017, pulled with retries (#990).
+      - uses: ./.github/actions/atlas-local
+        with:
+          dockerhub-username: ${{ secrets.DOCKERHUB_USERNAME }}
+          dockerhub-token: ${{ secrets.DOCKERHUB_TOKEN }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
