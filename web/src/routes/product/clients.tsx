@@ -6,6 +6,7 @@ import { relativeTime } from "../../lib/time.ts";
 import { demoThreads, demoWatch } from "../../fixtures/demo.ts";
 import { NewWorkspaceEmpty } from "../../components/product/NewWorkspaceEmpty.tsx";
 import { RunThread } from "../../components/RunThread.tsx";
+import { useStagger } from "../../components/motion/index.ts";
 import { WatchAside } from "../../components/product/WatchAside.tsx";
 import { ClientDetail } from "./client-detail.tsx";
 import styles from "./clients.module.css";
@@ -88,6 +89,13 @@ export const dayOf = (at: string | Date | undefined) =>
 
 /** One client; the one that needs you gets the message the team saw and the fix button. */
 export function ClientList({ clients, workflows, atRisk = AT_RISK, threads = {}, impacts = [] }: { clients: Client[]; workflows: Workflow[]; atRisk?: ReadonlySet<string>; threads?: Record<string, WatchRun[]>; impacts?: Impact[] }) {
+  // #988: client cards stagger in on first load, needs-you first; the CSS
+  // animation runs on mount only, so reloads never replay it.
+  const { row } = useStagger();
+  const card = (base: string, i: number) => {
+    const s = row(i);
+    return { className: `${base} ${s.className}`, style: s.style };
+  };
   if (clients.length === 0)
     return (
       <p className={styles.empty}>
@@ -110,7 +118,7 @@ export function ClientList({ clients, workflows, atRisk = AT_RISK, threads = {},
         const msg = msgWf ? BROKEN[msgWf._id] : undefined;
         const date = broke[0] ? since(broke[0]) : undefined;
         return (
-          <article key={c._id} className={styles.need}>
+          <article key={c._id} {...card(styles.need, idx)}>
             <header className={styles.needHead}>
               <h2 className={styles.needName}>
                 <Link className={styles.nameLink} to={`/clients?id=${c._id}`}>{c.name}</Link>
@@ -139,8 +147,8 @@ export function ClientList({ clients, workflows, atRisk = AT_RISK, threads = {},
         );
       })}
       <div className={styles.clientGrid}>
-        {calm.map((c) => (
-          <section key={c._id} className={styles.clientBlock} aria-label={c.name}>
+        {calm.map((c, i) => (
+          <section key={c._id} {...card(styles.clientBlock, needing.length + i)} aria-label={c.name}>
             <h2 className={styles.calmName}>
               <Link className={styles.nameLink} to={`/clients?id=${c._id}`}>{c.name}</Link>
             </h2>
