@@ -78,4 +78,11 @@ describe("the signed-out landing", () => {
     expect(within(win).getByText("Fixed · approved")).toBeInTheDocument();
     expect(screen.getByText(/past runs pass · fix approved/)).toBeInTheDocument();
   });
+
+  it("closes with the v3 footer band (#943)", () => {
+    renderLanding();
+    const footer = screen.getByRole("contentinfo");
+    expect(within(footer).getByRole("link", { name: "mend" })).toHaveAttribute("href", "/");
+    expect(within(footer).getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/sign-in");
+  });
 });

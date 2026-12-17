@@ -130,7 +130,7 @@ export function TopBar() {
 
   if (!me?.user) {
     return (
-      <header className={styles.topbar}>
+      <header className={`${styles.topbar} ${styles.topbarPublic}`}>
         <NavLink to="/" className={styles.logo} aria-label="Mend home">
           <svg className={styles.logoMark} viewBox="0 0 30 30" aria-hidden="true">
             <path d="M3 15h24" stroke="var(--ink-2)" strokeWidth="4" strokeLinecap="round" />
@@ -138,7 +138,10 @@ export function TopBar() {
           </svg>
           Mend
         </NavLink>
-        <NavLink to="/sign-in" className={styles.signinLink}>Sign in</NavLink>
+        <div className={styles.publicActions}>
+          <NavLink to="/stage/break" className={styles.demoLink}>Break the demo vendor</NavLink>
+          <NavLink to="/sign-in" className={styles.signinLink}>Sign in</NavLink>
+        </div>
       </header>
     );
   }

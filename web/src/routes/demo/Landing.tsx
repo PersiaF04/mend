@@ -110,7 +110,11 @@ export function Landing() {
         </div>
       </section>
       <footer className={styles.footer}>
-        <Link className="textlink" to="/sign-in">Sign in</Link>
+        <div className={styles.footerInner}>
+          <Link className={styles.footerLogo} to="/">mend</Link>
+          <p className={styles.footerNote}>Watches n8n, Zapier and Make · reads vendor changes from Stripe, HubSpot and your vendors</p>
+          <Link className={styles.footerLink} to="/sign-in">Sign in</Link>
+        </div>
       </footer>
     </section>
   );
