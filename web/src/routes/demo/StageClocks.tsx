@@ -1,20 +1,23 @@
 import { useEffect, useRef, useState } from "react";
+import type { StageTimings } from "@core/types";
 import styles from "./StageClocks.module.css";
 
-/** #799 — the #798 contract: server-measured timings on /api/stage/status.
- * Lane U ships the field; until it lands the board renders nothing. */
-export interface StageTimings {
-  first?: { incidentId: string; detectedAt: string; verifiedAt?: string; approvedBy?: string };
-  second?: { incidentId: string; detectedAt: string; verifiedAt?: string; fromMemory: true; fixId: string; method: "rankFusion" | "app-rrf"; queryMs?: number };
-}
+/** #799 — the #798 contract (#801): server-measured timings on /api/stage/status. */
+export type { StageTimings };
 
 type Entry = { detectedAt: string; verifiedAt?: string };
 
-const fmtMs = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
+export const fmtMs = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
 
-/** verifiedAt − detectedAt, or the open count-up against the server clock —
- * never a value that wasn't measured. */
-function slotMs(entry: Entry | undefined, serverNow: number): number | null {
+/** Server "now": the poll's checkedAt plus local time elapsed since it arrived.
+ * Without a server stamp there is no offset to apply, so it falls back to local. */
+export function serverNowMs(anchor: { at: number; got: number } | null, localNow: number): number {
+  return anchor ? anchor.at + (localNow - anchor.got) : localNow;
+}
+
+/** verifiedAt − detectedAt (frozen once verified), or the open count-up against
+ * the server clock — never a value that wasn't measured. */
+export function slotMs(entry: Entry | undefined, serverNow: number): number | null {
   if (!entry) return null;
   const det = Date.parse(entry.detectedAt);
   const end = entry.verifiedAt ? Date.parse(entry.verifiedAt) : serverNow;
@@ -46,8 +49,8 @@ export function StageClocks({ timings, checkedAt }: { timings?: StageTimings | n
   const c = checkedAt ? Date.parse(checkedAt) : NaN;
   if (!Number.isFinite(c)) anchor.current = null;
   else if (anchor.current?.at !== c) anchor.current = { at: c, got: Date.now() };
-  if (!shown) return null;
-  const serverNow = anchor.current ? anchor.current.at + (nowMs - anchor.current.got) : nowMs;
+  if (!shown || (!shown.first && !shown.second)) return null;
+  const serverNow = serverNowMs(anchor.current, nowMs);
   const slot = (name: string, tag: string, e: Entry | undefined) => {
     const ms = slotMs(e, serverNow);
     return (
